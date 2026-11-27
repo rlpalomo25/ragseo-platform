@@ -82,16 +82,14 @@ class GscClient:
         if not self.enabled:
             raise GscNotConfigured("GSC adapter is disabled (SEO_SOURCES_ENABLED / GSC_ENABLED)")
         if not self.credentials_path or not os.path.isfile(self.credentials_path):
-            raise GscNotConfigured("GSC service-account file is missing (GSC_CREDENTIALS_FILE)")
+            raise GscNotConfigured("GSC credential file is missing (GSC_CREDENTIALS_FILE)")
 
     def _get_service(self):
         if self._service is None:
-            from google.oauth2 import service_account
+            from app.services.google_credentials import load_google_credentials
             from googleapiclient.discovery import build
 
-            credentials = service_account.Credentials.from_service_account_file(
-                self.credentials_path, scopes=[SCOPE]
-            )
+            credentials = load_google_credentials(self.credentials_path, [SCOPE])
             # static_discovery avoids a network call for the discovery document.
             self._service = build(
                 "searchconsole", "v1", credentials=credentials, cache_discovery=False, static_discovery=True

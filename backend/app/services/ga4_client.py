@@ -100,18 +100,16 @@ class Ga4Client:
         if not self.enabled:
             raise Ga4NotConfigured("GA4 adapter is disabled (SEO_SOURCES_ENABLED / GA4_ENABLED)")
         if not self.credentials_path or not os.path.isfile(self.credentials_path):
-            raise Ga4NotConfigured("GA4 service-account file is missing (GA4_CREDENTIALS_FILE)")
+            raise Ga4NotConfigured("GA4 credential file is missing (GA4_CREDENTIALS_FILE)")
         if not self.property_id.isdigit():
             raise Ga4NotConfigured("GA4 property IDs must be numeric, not measurement IDs (G-XXXX)")
 
     def _get_service(self):
         if self._service is None:
-            from google.oauth2 import service_account
+            from app.services.google_credentials import load_google_credentials
             from google.analytics.data_v1beta import BetaAnalyticsDataClient
 
-            credentials = service_account.Credentials.from_service_account_file(
-                self.credentials_path, scopes=[SCOPE]
-            )
+            credentials = load_google_credentials(self.credentials_path, [SCOPE])
             self._service = BetaAnalyticsDataClient(credentials=credentials)
         return self._service
 
