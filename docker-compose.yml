@@ -76,7 +76,7 @@ services:
       EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
       EMBEDDING_CONTEXT_LENGTH: ${EMBEDDING_CONTEXT_LENGTH:-2048}
       ENVIRONMENT: ${ENVIRONMENT:-development}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:6969,http://192.168.0.19:6969}
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     depends_on:
       db:
@@ -97,11 +97,13 @@ services:
       # Dev bind-mount: app code is live, so code fixes deploy on `up -d`
       # without image rebuilds (the image still bakes a copy for prod runs).
       - ./backend/app:/app/app:ro
+      - ./backend/alembic:/app/alembic:ro
       # Test suite is NOT in the image (backend/.dockerignore excludes it), so the
       # only way to run pytest here is to mount it. `docker compose exec backend
-      # python -m pytest -m "not integration"` — an image rebuild is NOT required.
+      # pip install -r requirements-dev.txt && python -m pytest -m "not integration"`.
       - ./backend/tests:/app/tests:ro
       - ./backend/pytest.ini:/app/pytest.ini:ro
+      - ./backend/requirements-dev.txt:/app/requirements-dev.txt:ro
     restart: unless-stopped
 
   celery-worker:
@@ -134,6 +136,7 @@ services:
       # uploads the API writes, or every upload is marked `missing` within the hour.
       - ./doctrine_uploads:/app/uploads/doctrine
       - ./backend/app:/app/app:ro
+      - ./backend/alembic:/app/alembic:ro
     restart: unless-stopped
 
   frontend:
@@ -142,12 +145,12 @@ services:
       args:
         # Baked into the client bundle by the Dockerfile ARG; dev has no
         # reverse proxy, so the browser must call the backend cross-origin
-        # (CORS_ORIGINS already allows http://localhost:3000, cookies included).
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        # (CORS_ORIGINS allows http://localhost:6969 and http://192.168.0.19:6969, cookies included).
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://192.168.0.19:8000}
     ports:
-      - "3000:3000"
+      - "6969:3000"
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_API_URL: http://192.168.0.19:8000
     depends_on:
       - backend
     restart: unless-stopped
