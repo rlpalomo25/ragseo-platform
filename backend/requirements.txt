@@ -17,5 +17,5 @@ python-multipart==0.0.9
 # Official Google clients for the measured-source connectors (GSC / GA4).
 # Pinned here, never installed in the browser; adapters stay behind kill switches.
 google-auth==2.35.0
-google-api-python-client==2.149.0
+google-api-python-client==2.202.0
 google-analytics-data==0.20.0
