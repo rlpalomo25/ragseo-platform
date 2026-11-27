@@ -121,6 +121,10 @@ def test_provisional_and_final_are_separate_rows(db_session, monkeypatch, tmp_pa
 
 
 def test_kill_switch_prevents_any_client_call(db_session, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "seo_sources_enabled", False)
+    monkeypatch.setattr(settings, "gsc_enabled", False)
+
     class ExplodingClient:
         def query(self, *args, **kwargs):
             raise AssertionError("client must not be called while disabled")

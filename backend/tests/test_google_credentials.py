@@ -52,7 +52,8 @@ def test_oauth_token_env_override(oauth_client, tmp_path, monkeypatch):
     assert creds.refresh_token == "from-env"
 
 
-def test_oauth_missing_token_is_explicit(oauth_client):
+def test_oauth_missing_token_is_explicit(oauth_client, monkeypatch):
+    monkeypatch.delenv("GOOGLE_OAUTH_TOKEN_FILE", raising=False)
     with pytest.raises(GoogleCredentialError, match="google_oauth_token.py"):
         load_google_credentials(str(oauth_client), SCOPES)
 

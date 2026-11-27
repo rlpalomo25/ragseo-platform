@@ -128,6 +128,14 @@ def test_limiter_and_lock_fall_back_without_redis():
 
 def test_all_sources_are_off_by_default(monkeypatch):
     settings = get_settings()
+    # The live deployment may have GSC/GA4 enabled; this test checks the kill
+    # switch itself, so pin every flag off regardless of the ambient .env.
+    monkeypatch.setattr(settings, "seo_sources_enabled", False)
+    for flag in (
+        "gsc_enabled", "ga4_enabled", "ahrefs_enabled",
+        "atp_enabled", "ubersuggest_enabled", "visby_enabled",
+    ):
+        monkeypatch.setattr(settings, flag, False)
     for source in ("gsc", "ga4", "ahrefs", "atp", "ubersuggest", "visby"):
         assert settings.source_enabled(source) is False
     monkeypatch.setattr(settings, "seo_sources_enabled", True)

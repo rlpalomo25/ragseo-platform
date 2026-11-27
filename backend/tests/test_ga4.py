@@ -198,3 +198,20 @@ def test_admin_endpoints_are_role_gated(db_session, client, admin_user, test_use
 
     summary = client.get(f"/api/ga4/summary?property_id={PROPERTY}&day={DAY.isoformat()}")
     assert summary.status_code == 200 and summary.json()["finalized"] is None
+
+
+def test_proto_plus_metadata_is_normalised():
+    """The live GA4 client returns proto-plus objects, not protobuf messages."""
+    from google.analytics.data_v1beta.types import Metadata, MetricMetadata
+
+    from app.services.ga4_client import Ga4Client, _to_dict
+
+    message = Metadata(
+        name="properties/123/metadata",
+        metrics=[MetricMetadata(api_name="sessions", ui_name="Sessions")],
+    )
+    assert _to_dict(message)["metrics"][0]["api_name"] == "sessions"
+
+    client = Ga4Client(PROPERTY, report_fn=lambda _request: {})
+    client.get_metadata = lambda: _to_dict(message)
+    assert "sessions" in client.supported_metrics()

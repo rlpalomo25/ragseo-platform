@@ -58,8 +58,18 @@ def _to_dict(value: Any) -> dict[str, Any]:
     try:
         from google.protobuf.json_format import MessageToDict
 
+        # google-analytics-data returns proto-plus messages. The protobuf
+        # JsonFormat helper only accepts the underlying pb message, so unwrap
+        # it first (a plain dict/injected fake needs no conversion).
+        try:
+            from proto.message import Message as ProtoMessage
+
+            if isinstance(value, ProtoMessage):
+                value = type(value).pb(value)
+        except ImportError:
+            pass
         return MessageToDict(value, preserving_proto_field_name=True)
-    except (ImportError, TypeError, ValueError):
+    except (ImportError, TypeError, ValueError, AttributeError):
         return {}
 
 
@@ -145,7 +155,12 @@ class Ga4Client:
 
     def supported_metrics(self) -> set[str]:
         metadata = self.get_metadata()
-        return {entry.get("apiName", "") for entry in metadata.get("metrics", []) if entry.get("apiName")}
+        names = set()
+        for entry in metadata.get("metrics", []):
+            name = entry.get("apiName") or entry.get("api_name")
+            if name:
+                names.add(name)
+        return names
 
     def run_report(
         self,
