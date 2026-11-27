@@ -1,0 +1,101 @@
+"""Runtime token provider for the official Visby MCP server.
+
+The token JSON is produced once by ``scripts/visby_oauth.py`` using MCP OAuth
+(dynamic client registration + PKCE + refresh grant). This module only reads
+that file and mints access tokens server-to-server; it never drives a browser,
+a session cookie, a CAPTCHA or 2FA.
+
+Refreshed tokens are cached in process memory. The cache is deliberately not
+written back to the read-only secrets mount; on restart the refresh token in
+the original file is used again.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import threading
+import time
+from typing import Any
+
+import httpx
+
+DEFAULT_TOKEN_FILE = "/app/secrets/visby-oauth.json"
+TOKEN_FILE_ENV = "VISBY_OAUTH_TOKEN_FILE"
+_cache: dict[str, Any] | None = None
+_lock = threading.Lock()
+
+
+class VisbyOAuthError(RuntimeError):
+    error_code = "oauth_required"
+
+
+class VisbyRefreshError(VisbyOAuthError):
+    error_code = "oauth_refresh_failed"
+
+
+def _token_path() -> str:
+    return os.environ.get(TOKEN_FILE_ENV) or DEFAULT_TOKEN_FILE
+
+
+def _load() -> dict[str, Any]:
+    path = _token_path()
+    try:
+        with open(path, encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, ValueError) as exc:
+        raise VisbyOAuthError(
+            f"Visby OAuth token file is missing or invalid ({path}). "
+            "Run python scripts/visby_oauth.py to authorise the MCP server."
+        ) from exc
+    missing = {"access_token", "refresh_token", "token_endpoint", "client_id"} - payload.keys()
+    if missing:
+        raise VisbyOAuthError(f"Visby token file is missing fields: {', '.join(sorted(missing))}")
+    return payload
+
+
+def _expired(payload: dict[str, Any]) -> bool:
+    expires_at = payload.get("expires_at")
+    if not expires_at:
+        return False  # unknown lifetime: rely on the client's 401 refresh path
+    return float(expires_at) <= time.time() + 30
+
+
+def _refresh(payload: dict[str, Any]) -> dict[str, Any]:
+    data = {
+        "grant_type": "refresh_token",
+        "refresh_token": payload["refresh_token"],
+        "client_id": payload["client_id"],
+    }
+    scope = payload.get("scope")
+    if scope:
+        data["scope"] = scope
+    try:
+        response = httpx.post(payload["token_endpoint"], data=data, timeout=30)
+    except httpx.HTTPError as exc:
+        raise VisbyRefreshError(f"Visby token refresh failed: {exc}") from exc
+    if response.status_code >= 400:
+        raise VisbyRefreshError(
+            f"Visby token refresh returned HTTP {response.status_code}; "
+            "human re-authorisation is required."
+        )
+    token = response.json()
+    access = token.get("access_token")
+    if not access:
+        raise VisbyRefreshError("Visby token refresh returned no access_token")
+    updated = dict(payload)
+    updated["access_token"] = access
+    updated["refresh_token"] = token.get("refresh_token") or payload["refresh_token"]
+    updated["expires_at"] = time.time() + float(token.get("expires_in") or 3600)
+    return updated
+
+
+def visby_token_provider(force_refresh: bool = False) -> str:
+    """Return a bearer token for the Visby MCP client, refreshing when needed."""
+    global _cache
+    with _lock:
+        if _cache is None:
+            _cache = _load()
+        if force_refresh or _expired(_cache):
+            _cache = _refresh(_cache)
+        return str(_cache["access_token"])

@@ -25,6 +25,7 @@ from app.services.source_runs import (
     canonical_json, fail_run, finish_run, record_observation, request_fingerprint, start_run,
 )
 from app.services.visby_client import VisbyMcpClient
+from app.services.visby_oauth import visby_token_provider
 
 TRAFFIC_ONLY_ENGINES = frozenset({"perplexity", "copilot"})
 CSV_HEADERS = {
@@ -252,7 +253,7 @@ def sync_mcp_summary(
     if not _guard(settings):
         return {"skipped": "not_approved"}
     if snapshot is None:
-        client = client or VisbyMcpClient()
+        client = client or VisbyMcpClient(token_provider=visby_token_provider)
         result = client.call_tool("get_visibility_summary", {"project_id": project_id})
         snapshot = result["data"]
     fingerprint = request_fingerprint("visby", "visibility_summary", {"project_id": project_id, "snapshot": canonical_json(snapshot)})
