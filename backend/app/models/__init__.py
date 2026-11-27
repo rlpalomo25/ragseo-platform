@@ -1,6 +1,16 @@
+from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
+from app.models.atp import (
+    AtpParentSearch,
+    AtpProviderSearch,
+    AtpReportSnapshot,
+    AtpWorkspace,
+    KeywordIdea,
+    KeywordIdeaObservation,
+)
 from app.models.audit import AuditLog
 from app.models.calendar import ContentCalendarEntry
 from app.models.document import DocReference, Document
+from app.models.gsc import GscProperty
 from app.models.external import (
     AIOverviewImpressions,
     ApiSyncRun,
@@ -19,12 +29,32 @@ from app.models.external import (
     SourceQuotaLedger,
     TopPage,
 )
+from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.models.user import Session, User
+from app.models.visby import (
+    VisbyBrandMention,
+    VisbyCitation,
+    VisbyCompetitorBenchmark,
+    VisbyMetricDictionary,
+    VisbyObservation,
+    VisbyProject,
+    VisbyPrompt,
+    VisbyPromptSetVersion,
+    VisbyTrafficDaily,
+)
 
 __all__ = [
     "AIOverviewImpressions",
+    "AhrefsRankSnapshot",
+    "AhrefsRefDomain",
+    "AhrefsUsage",
     "ApiSyncRun",
+    "AtpParentSearch",
+    "AtpProviderSearch",
+    "AtpReportSnapshot",
+    "AtpWorkspace",
     "AuditLog",
     "Backlink",
     "CallTracking",
@@ -37,7 +67,13 @@ __all__ = [
     "DomainReport",
     "ExternalExport",
     "GA4Event",
+    "Ga4Connection",
+    "Ga4DailyMetric",
+    "Ga4RealtimeSnapshot",
+    "GscProperty",
     "KeywordEstimate",
+    "KeywordIdea",
+    "KeywordIdeaObservation",
     "LeadSummary",
     "LearningSignal",
     "MetricObservation",
@@ -47,5 +83,17 @@ __all__ = [
     "SourceConnection",
     "SourceQuotaLedger",
     "TopPage",
+    "UbersuggestBacklink",
+    "UbersuggestKeyword",
+    "UbersuggestTopPage",
     "User",
+    "VisbyBrandMention",
+    "VisbyCitation",
+    "VisbyCompetitorBenchmark",
+    "VisbyMetricDictionary",
+    "VisbyObservation",
+    "VisbyProject",
+    "VisbyPrompt",
+    "VisbyPromptSetVersion",
+    "VisbyTrafficDaily",
 ]

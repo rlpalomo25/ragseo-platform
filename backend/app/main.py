@@ -3,7 +3,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.middleware import RequestBodyLimitMiddleware
-from app.routers import agents, audit, auth, calendar, documents, ingest, jobs, learning, stats, users
+from app.routers import (
+    agents, ahrefs, atp, audit, auth, calendar, documents, ga4, gsc, ingest, jobs,
+    learning, stats, ubersuggest, users, visby,
+)
 
 settings = get_settings()
 app = FastAPI(
@@ -44,6 +47,12 @@ app.include_router(stats.router, prefix="/api", tags=["stats"])
 app.include_router(ingest.router, prefix="/api", tags=["ingest"])
 app.include_router(learning.router, prefix="/api", tags=["learning"])
 app.include_router(calendar.router, prefix="/api", tags=["calendar"])
+app.include_router(gsc.router, prefix="/api", tags=["gsc"])
+app.include_router(ga4.router, prefix="/api", tags=["ga4"])
+app.include_router(ahrefs.router, prefix="/api", tags=["ahrefs"])
+app.include_router(atp.router, prefix="/api", tags=["atp"])
+app.include_router(ubersuggest.router, prefix="/api", tags=["ubersuggest"])
+app.include_router(visby.router, prefix="/api", tags=["visby"])
 
 
 @app.get("/api/health")

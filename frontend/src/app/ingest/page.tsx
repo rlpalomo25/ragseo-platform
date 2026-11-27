@@ -7,6 +7,12 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ExternalDataCard } from "@/components/ingest/ExternalDataCard";
+import { SourceGscCard } from "@/components/ingest/SourceGscCard";
+import { SourceGa4Card } from "@/components/ingest/SourceGa4Card";
+import { SourceAhrefsCard } from "@/components/ingest/SourceAhrefsCard";
+import { SourceAtpCard } from "@/components/ingest/SourceAtpCard";
+import { SourceUbersuggestCard } from "@/components/ingest/SourceUbersuggestCard";
+import { SourceVisbyCard } from "@/components/ingest/SourceVisbyCard";
 import {
   useIngestStatus,
   runReingest,
@@ -103,6 +109,12 @@ function IngestContent() {
           <FileTable files={data.files} />
 
           <ExternalDataCard />
+          <SourceGscCard />
+          <SourceGa4Card />
+          <SourceAhrefsCard />
+          <SourceAtpCard />
+          <SourceUbersuggestCard />
+          <SourceVisbyCard />
         </>
       )}
     </div>

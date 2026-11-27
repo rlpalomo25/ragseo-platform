@@ -54,5 +54,48 @@ celery_app.conf.update(
             "task": "pipeline.sweep_stale",
             "schedule": crontab(minute="*/5"),
         },
+        # GSC: D-3 is final; D-2/D-1 stay provisional until they age into final.
+        # Both tasks no-op unless the source kill switches are on.
+        "gsc-daily-finalize": {
+            "task": "gsc.daily_finalize",
+            "schedule": crontab(minute=10, hour=4),
+        },
+        "gsc-provisional-refresh": {
+            "task": "gsc.provisional_refresh",
+            "schedule": crontab(minute=40, hour=6),
+        },
+        # GA4: D-3 final, D-2/D-1 provisional. Realtime is admin-triggered only.
+        "ga4-daily-refresh": {
+            "task": "ga4.daily_refresh",
+            "schedule": crontab(minute=20, hour=4),
+        },
+        "ga4-stale-check": {
+            "task": "ga4.stale_check",
+            "schedule": crontab(minute=0, hour=7),
+        },
+        # Paid sources: beat entries no-op until their written approval flags
+        # and kill switches are both enabled.
+        "ahrefs-usage-check": {
+            "task": "ahrefs.usage_check",
+            "schedule": crontab(minute=0, hour=3),
+        },
+        "ahrefs-domain-sweep": {
+            "task": "ahrefs.domain_sweep",
+            "schedule": crontab(minute=0, hour=5, day_of_week=1),
+        },
+        "atp-workspace-check": {
+            "task": "atp.workspace_check",
+            "schedule": crontab(minute=30, hour=3),
+        },
+        # Ubersuggest/Visby also stay inert until their written-approval flags
+        # and kill switches are enabled; no browser automation is scheduled.
+        "ubersuggest-weekly-sweep": {
+            "task": "ubersuggest.domain_sweep",
+            "schedule": crontab(minute=15, hour=4, day_of_week=2),
+        },
+        "visby-weekly-summary": {
+            "task": "visby.project_sweep",
+            "schedule": crontab(minute=0, hour=7, day_of_week=1),
+        },
     },
 )

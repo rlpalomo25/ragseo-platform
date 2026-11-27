@@ -21,6 +21,22 @@ end
 return 0
 """
 
+# Counting semaphore: GA4 allows at most N simultaneous calls per property.
+_ACQUIRE_SLOT = """
+local n = tonumber(redis.call('get', KEYS[1]) or '0')
+if n >= tonumber(ARGV[1]) then return 0 end
+redis.call('incr', KEYS[1])
+redis.call('expire', KEYS[1], ARGV[2])
+return 1
+"""
+
+_RELEASE_SLOT = """
+local n = tonumber(redis.call('get', KEYS[1]) or '0')
+if n <= 0 then return 0 end
+redis.call('decr', KEYS[1])
+return 1
+"""
+
 
 class SourceLimiter:
     def __init__(self, redis_url: str | None = None):
@@ -28,6 +44,7 @@ class SourceLimiter:
         self._client: redis.Redis | None = None
         self._counts: dict[str, tuple[float, int]] = {}
         self._locks: dict[str, tuple[str, float]] = {}
+        self._slots: dict[str, tuple[int, float]] = {}
 
     @property
     def client(self) -> redis.Redis | None:
@@ -101,10 +118,43 @@ class SourceLimiter:
         if current and current[0] == token:
             self._locks.pop(name, None)
 
+    def acquire_slot(self, name: str, limit: int, ttl_seconds: int = 120) -> bool:
+        """One concurrent permit, shared across workers when Redis is available."""
+        if limit <= 0:
+            return False
+        client = self.client
+        if client is not None:
+            try:
+                return bool(client.eval(_ACQUIRE_SLOT, 1, f"seo:slot:{name}", limit, ttl_seconds))
+            except RedisError:
+                pass
+
+        now = time.monotonic()
+        count, expiry = self._slots.get(name, (0, now + ttl_seconds))
+        if now >= expiry:
+            count = 0
+        if count >= limit:
+            self._slots[name] = (count, expiry)
+            return False
+        self._slots[name] = (count + 1, now + ttl_seconds)
+        return True
+
+    def release_slot(self, name: str) -> None:
+        client = self.client
+        if client is not None:
+            try:
+                client.eval(_RELEASE_SLOT, 1, f"seo:slot:{name}")
+            except RedisError:
+                pass
+        count, expiry = self._slots.get(name, (0, 0))
+        if count > 0:
+            self._slots[name] = (count - 1, expiry)
+
     def reset(self) -> None:
         """Test helper: drop process-local state without touching shared Redis."""
         self._counts.clear()
         self._locks.clear()
+        self._slots.clear()
 
     @contextlib.contextmanager
     def lock(self, name: str, ttl_seconds: int = 60):
@@ -133,3 +183,15 @@ def allow_request(
 
 def source_lock(source: str, key: str, ttl_seconds: int = 60):
     return limiter.lock(f"{source}:{key}", ttl_seconds)
+
+
+@contextlib.contextmanager
+def source_slot(source: str, key: str, limit: int, ttl_seconds: int = 120):
+    """Fail-closed concurrency gate; yields whether a permit was granted."""
+    name = f"{source}:{key}"
+    granted = limiter.acquire_slot(name, limit, ttl_seconds=ttl_seconds)
+    try:
+        yield granted
+    finally:
+        if granted:
+            limiter.release_slot(name)

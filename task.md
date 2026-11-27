@@ -91,8 +91,8 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 - [x] No service/depends_on/volume changes needed; container healthy, `/api/tags` 200
 - [x] Verified keyword doctrine search still works (`GET /api/docs/search?q=doctrine` returns embedded docs)
 
-Six-source SEO connectors remain a separate backlog; Phase 0 is not started. The plan
-and research live in `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`.
+Six-source SEO connectors are now an active implementation track. The authoritative
+plan and research live in `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`.
 
 ## Step 8 — prod portability
 
@@ -100,10 +100,10 @@ and research live in `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`.
 - [x] Align dev CORS to `localhost:6969,192.168.0.19:6969`; prod keeps same-origin Caddy default and an unset `NEXT_PUBLIC_API_URL`
 - [x] Note/resolve Caddy port 80 conflict: host 80 is taken by `pihole`; prod mapping is now `${CADDY_HTTP_PORT:-80}:80` (validate with `CADDY_HTTP_PORT=8083`)
 
-## Step 9 — celery-beat (separate backlog)
+## Step 9 — celery-beat (done with SEO Phase 0)
 
-- [ ] Add `celery-beat` service to both compose files
-- [ ] Start and verify beat scheduler
+- [x] Add `celery-beat` service to both compose files
+- [x] Start and verify beat scheduler
 
 ## Step 10 — final verification
 
@@ -114,3 +114,98 @@ and research live in `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`.
 Note: the merge of W into O duplicated one `ContentCalendarEntry.__table__` line in
 `backend/tests/conftest.py`; the duplicate broke teardown and cascaded into 279
 failures/errors. Fixed and re-verified (348 passed).
+
+# Execution checklist — six-source SEO connectors (Phases 0–6, 2026-11-26/27)
+
+Authoritative plan and research:
+`/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/implementation_plan_seo_sources.md`.
+Rules: official APIs / MCP / paid CSV only — no scraping, browser automation, CAPTCHA/2FA
+bypass or undocumented internal endpoints. Credentials stay backend-only. Every adapter
+starts disabled, and paid sources additionally require a recorded written-approval flag.
+Measured GSC/GA4 facts and third-party estimates never share a KPI.
+
+## Phase 0 — foundations (commit `0af2ffa`)
+
+- [x] `celery-beat` service in dev + prod compose; named tasks for every source
+- [x] Shared source env block (credentials, caps, kill switches, approval gates)
+- [x] Read-only credential mounts; pinned Google client libraries
+- [x] `0013_source_foundations`: provenance columns, `metric_observations`,
+      `source_runs`, `source_quota_ledger`, `v_measured_metrics` / `v_estimated_metrics`
+- [x] `source_runs.py` (ledger, fingerprints, observation/quota helpers) and
+      `source_limits.py` (Redis locks, rate limits, concurrency slots)
+- [x] Seven foundation tests; all adapters default-off
+
+## Phase 1 — Google Search Console (measured)
+
+- [x] `0014_gsc_api`, `GscProperty`, exact `siteUrl` allowlist, `webmasters.readonly`
+- [x] Explicit `type` / `rowLimit` / `startRow` / `dataState`; D-3 `final`, D-2/D-1 `all`
+- [x] Detail rows never summed into KPIs; provisional rows flagged, not silent
+- [x] Admin card + tests; backend/frontend gated by `GSC_ENABLED`
+
+## Phase 2 — Google Analytics 4 (measured)
+
+- [x] `0015_ga4_api`, numeric property IDs only, `BetaAnalyticsDataClient`
+- [x] `analytics.readonly`; `runReport` / `getMetadata` / `runRealtimeReport`
+- [x] ≤5 concurrent requests/property; realtime never enters history; key events never
+      auto-mapped to leads; `has_other_row` / sampled / thresholded preserved
+- [x] Admin card + tests; import path and fake-report shape corrected
+
+## Phase 3 — Ahrefs (estimate, code-only)
+
+- [x] `0016_ahrefs_api`, allowlisted v3 endpoints, bearer auth, keyset pagination
+- [x] `max(50, row_cost × rows)` unit accounting, cache HIT = 0, monthly cap fail-closed
+- [x] `AHREFS_MIRROR_APPROVED` gate, PAYG off by default, "Data by Ahrefs" attribution
+- [x] No numeric `spam_score`; admin card + tests
+
+## Phase 4 — AnswerThePublic (estimate, code-only)
+
+- [x] `0017_atp_api`, scoped `atp_pk_live_` PAT gate, `/api/public/v1` only
+- [x] Beta-tolerant raw payloads; completion requires `status=completed` + `snapshot`
+- [x] 24h dedupe; null volume/CPC preserved; `ATP_STORAGE_APPROVED` gate
+- [x] Admin card + tests
+
+## Phase 5 — Ubersuggest (estimate, code-only)
+
+- [x] `0018_ubersuggest_estimates`, official MCP tools only (12 allowlisted tools)
+- [x] OAuth with one refresh-and-retry on 401; 429/quota errors never retried blindly;
+      tool-level `isError` recorded, not treated as success
+- [x] 150 daily searches / 250 monthly credits, same-day subject dedupe, bounded concurrency
+- [x] Hash-idempotent paid CSV import with explicit header specs and declared row caps;
+      unexpected headers fail loudly; nulls preserved
+- [x] `UBERSUGGEST_TERMS_APPROVED` gate; admin card (MCP queue + CSV upload) + 5 tests
+
+## Phase 6 — Visby (estimate, code-only)
+
+- [x] `0019_visby_snapshots`, append-only versioned snapshots keyed to an export hash
+- [x] Official Prompt Visibility CSV + five documented MCP tools only; no REST guessing
+- [x] Explicit engine roles: Perplexity/Copilot are traffic sources, never visibility engines
+- [x] Prompt-set / competitor-set / methodology versions recorded; a methodology change is
+      not treated as a real trend; null visibility scores stay null
+- [x] `visibility_fusion_daily` view keeps Visby estimates beside (never summed with) GSC facts
+- [x] `VISBY_STORAGE_APPROVED` gate; admin card (MCP queue + CSV upload) + 6 tests
+
+## Verification results (2026-11-26/27)
+
+- Targeted source tests: **42 passed** (GSC/GA4/Ahrefs/ATP/Ubersuggest/Visby/foundations/tasks)
+- Full backend `pytest -m "not integration" -q`: **386 passed**
+- `alembic current`: **`0019_visby_snapshots (head)`**
+- Frontend `npx tsc --noEmit` + `npm run lint`: clean
+- Intopia contrast script: **44/44 pass** (no failures)
+- Live stack: all containers up incl. `celery-beat` (`beat: Starting...`); rebuilt from
+  `docker compose -f docker-compose.yml up -d --build frontend`, then `--build` worker/beat
+  (a plain `up -d celery-worker celery-beat` reused a stale pre-0019 image and made beat loop)
+- HTTP: `:6969` `/`, `/login`, `/calendar`, `/calendar?new=1`, `/ingest` all 200;
+  backend `/api/health` 200; admin login 200; `/api/{ahrefs,atp,ubersuggest,visby}/status` 200
+  and all report `enabled:false` / `approved:false` (default-off gates intact)
+
+## Still blocked (no credentials or written permission supplied)
+
+- GSC: GCP project, service-account file and exact `siteUrl` strings
+- GA4: numeric property IDs and service-account file
+- Ahrefs: paid tier, API key, unit cap / PAYG decision and written mirroring permission
+- ATP: paid plan, scoped PAT and written storage confirmation
+- Ubersuggest: owned account, written NP Digital permission and paid-account confirmation
+  of MCP response shapes / CSV headers
+- Visby: paid plan / engine choice, written Visby permission and explicit decision against
+  browser automation
+

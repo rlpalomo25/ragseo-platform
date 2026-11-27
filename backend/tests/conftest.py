@@ -7,6 +7,15 @@ import pytest
 from app.database import Base, get_db
 from app.main import app
 from app.models.agent_task import AgentTask
+from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
+from app.models.atp import (
+    AtpParentSearch,
+    AtpProviderSearch,
+    AtpReportSnapshot,
+    AtpWorkspace,
+    KeywordIdea,
+    KeywordIdeaObservation,
+)
 from app.models.audit import AuditLog
 from app.models.calendar import ContentCalendarEntry
 from app.models.chunk import DocChunk
@@ -29,10 +38,17 @@ from app.models.external import (
     SourceQuotaLedger,
     TopPage,
 )
+from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
+from app.models.gsc import GscProperty
 from app.models.job import AgentJob, JobStage
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.models.user import Session as UserSession
 from app.models.user import User
+from app.models.visby import (
+    VisbyBrandMention, VisbyCitation, VisbyCompetitorBenchmark, VisbyMetricDictionary,
+    VisbyObservation, VisbyProject, VisbyPrompt, VisbyPromptSetVersion, VisbyTrafficDaily,
+)
 from fastapi.testclient import TestClient
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import create_engine
@@ -59,9 +75,16 @@ ALL_TABLES = [
     DocChunk.__table__,
     AgentJob.__table__,
     JobStage.__table__,
-    # api_sync_runs must precede external_exports: the latter now has a FK to it.
+    # Parent tables (runs/registry) must precede the tables that reference them.
     ApiSyncRun.__table__,
+    GscProperty.__table__,
+    Ga4Connection.__table__,
     ExternalExport.__table__,
+    AhrefsUsage.__table__,
+    AhrefsRankSnapshot.__table__,
+    AhrefsRefDomain.__table__,
+    Ga4DailyMetric.__table__,
+    Ga4RealtimeSnapshot.__table__,
     SearchConsoleDim.__table__,
     SearchConsoleDaily.__table__,
     AIOverviewImpressions.__table__,
@@ -69,6 +92,24 @@ ALL_TABLES = [
     Backlink.__table__,
     TopPage.__table__,
     CallTracking.__table__,
+    AtpWorkspace.__table__,
+    AtpParentSearch.__table__,
+    AtpProviderSearch.__table__,
+    AtpReportSnapshot.__table__,
+    KeywordIdea.__table__,
+    KeywordIdeaObservation.__table__,
+    UbersuggestKeyword.__table__,
+    UbersuggestBacklink.__table__,
+    UbersuggestTopPage.__table__,
+    VisbyProject.__table__,
+    VisbyPromptSetVersion.__table__,
+    VisbyPrompt.__table__,
+    VisbyObservation.__table__,
+    VisbyBrandMention.__table__,
+    VisbyCitation.__table__,
+    VisbyCompetitorBenchmark.__table__,
+    VisbyTrafficDaily.__table__,
+    VisbyMetricDictionary.__table__,
     LeadSummary.__table__,
     GA4Event.__table__,
     DomainReport.__table__,

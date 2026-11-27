@@ -1,13 +1,29 @@
 import logging
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from app.celery_app import celery_app
+from app.config import get_settings
+from app.services.ahrefs_sync import check_usage as ahrefs_check_usage
+from app.services.ahrefs_sync import sync_rank_snapshot, sync_refdomains
+from app.services.atp_sync import check_workspace as atp_check_workspace
+from app.services.atp_sync import run_search as atp_run_search
+from app.services.atp_sync import snapshot_report as atp_snapshot_report
+from app.services.ubersuggest_sync import sync_mcp_report as ubersuggest_mcp_report
+from app.services.visby_sync import sync_mcp_summary as visby_mcp_summary
 from app.database import session_scope
 from app.services.agent_runner import run_agent
 from app.services.agents.auditor import run_auditor
 from app.services.agents.router import run_router
 from app.services.agents.writer import run_writer
 from app.services.auth_service import prune_expired_sessions
+from app.services.ga4_sync import (
+    capture_realtime,
+    ensure_connections,
+    stale_connections,
+    sync_ga4_day,
+)
+from app.services.gsc_sync import ensure_properties, sync_gsc_day
 from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.orchestrator import advance_job, sweep_stale_tasks
 
@@ -82,3 +98,216 @@ def sweep_stale_tasks_task(self):
         if stats["stale_tasks"]:
             logger.info("Sweep reclaimed %d stale running tasks", stats["stale_tasks"])
         return stats
+
+
+@celery_app.task(name="gsc.daily_sync")
+def gsc_daily_sync(site_url: str, day: str, provisional: bool = False, search_type: str = "web"):
+    """One property/day pull. Beat and the admin endpoint enqueue this name."""
+    with session_scope() as db:
+        return sync_gsc_day(
+            db,
+            site_url=site_url,
+            day=date.fromisoformat(day),
+            provisional=provisional,
+            search_type=search_type,
+        )
+
+
+@celery_app.task(name="gsc.daily_finalize")
+def gsc_daily_finalize():
+    """D-3 is authoritative in GSC; finalize it once per configured property."""
+    settings = get_settings()
+    if not settings.source_enabled("gsc"):
+        return {"skipped": "disabled"}
+    day = datetime.utcnow().date() - timedelta(days=3)
+    results = []
+    with session_scope() as db:
+        for prop in ensure_properties(db):
+            results.append(
+                sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=False)
+            )
+    return {"day": day.isoformat(), "results": results}
+
+
+@celery_app.task(name="gsc.provisional_refresh")
+def gsc_provisional_refresh():
+    """D-2/D-1 are provisional; refresh without treating them as final totals."""
+    settings = get_settings()
+    if not settings.source_enabled("gsc"):
+        return {"skipped": "disabled"}
+    today = datetime.utcnow().date()
+    results = []
+    with session_scope() as db:
+        properties = ensure_properties(db)
+        for offset in (1, 2):
+            day = today - timedelta(days=offset)
+            for prop in properties:
+                results.append(
+                    sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=True)
+                )
+    return {"days": [(today - timedelta(days=o)).isoformat() for o in (1, 2)], "results": results}
+
+
+@celery_app.task(name="gsc.backfill")
+def gsc_backfill(site_url: str, from_day: str, to_day: str):
+    """Bounded re-pull for a property. Final data only; max 30 days per call."""
+    settings = get_settings()
+    if not settings.source_enabled("gsc"):
+        return {"skipped": "disabled"}
+    start, end = date.fromisoformat(from_day), date.fromisoformat(to_day)
+    if (end - start).days > 30 or end < start:
+        raise ValueError("GSC backfill window must be 0-30 days, end >= start")
+    results = []
+    with session_scope() as db:
+        for offset in range((end - start).days + 1):
+            day = start + timedelta(days=offset)
+            results.append(sync_gsc_day(db, site_url=site_url, day=day, provisional=False))
+    return {"site_url": site_url, "results": results}
+
+
+@celery_app.task(name="ga4.daily_sync")
+def ga4_daily_sync(property_id: str, day: str, provisional: bool = False):
+    """One property/day GA4 pull. Uses the same named task from the admin UI."""
+    with session_scope() as db:
+        return sync_ga4_day(
+            db,
+            property_id=property_id,
+            day=date.fromisoformat(day),
+            provisional=provisional,
+        )
+
+
+@celery_app.task(name="ga4.daily_refresh")
+def ga4_daily_refresh():
+    """D-3 final, D-2/D-1 provisional; realtime is deliberately excluded."""
+    settings = get_settings()
+    if not settings.source_enabled("ga4"):
+        return {"skipped": "disabled"}
+    today = datetime.utcnow().date()
+    schedule = [(3, False), (2, True), (1, True)]
+    results = []
+    with session_scope() as db:
+        properties = ensure_connections(db)
+        for offset, provisional in schedule:
+            day = today - timedelta(days=offset)
+            for prop in properties:
+                results.append(
+                    sync_ga4_day(
+                        db,
+                        property_id=prop.property_id,
+                        day=day,
+                        provisional=provisional,
+                    )
+                )
+    return {"days": [(today - timedelta(days=o)).isoformat() for o, _ in schedule], "results": results}
+
+
+@celery_app.task(name="ga4.realtime_snapshot")
+def ga4_realtime_snapshot(property_id: str):
+    """Operational only: writes ga4_realtime_snapshots, never KPI history."""
+    with session_scope() as db:
+        return capture_realtime(db, property_id=property_id)
+
+
+@celery_app.task(name="ga4.stale_check")
+def ga4_stale_check():
+    """Alert (via logs) when a configured GA4 connection has gone stale."""
+    with session_scope() as db:
+        stale = stale_connections(db)
+        for row in stale:
+            logger.warning(
+                "GA4 connection %s has no successful sync since %s",
+                row.property_id,
+                row.last_success_at,
+            )
+        if not get_settings().source_enabled("ga4"):
+            return {"skipped": "disabled", "stale": len(stale)}
+        return {"stale": len(stale)}
+
+
+@celery_app.task(name="ahrefs.rank_snapshot")
+def ahrefs_rank_snapshot(domain: str, day: str | None = None):
+    with session_scope() as db:
+        return sync_rank_snapshot(db, domain=domain, day=date.fromisoformat(day) if day else None)
+
+
+@celery_app.task(name="ahrefs.refdomains")
+def ahrefs_refdomains(domain: str, day: str | None = None):
+    with session_scope() as db:
+        return sync_refdomains(db, domain=domain, day=date.fromisoformat(day) if day else None)
+
+
+@celery_app.task(name="ahrefs.usage_check")
+def ahrefs_usage_check():
+    with session_scope() as db:
+        return ahrefs_check_usage(db)
+
+
+@celery_app.task(name="ahrefs.domain_sweep")
+def ahrefs_domain_sweep():
+    """Bounded daily sweep; no-op until approval and domain list are configured."""
+    settings = get_settings()
+    if not (settings.source_enabled("ahrefs") and settings.source_approved("ahrefs")):
+        return {"skipped": "not_approved"}
+    results = []
+    with session_scope() as db:
+        for domain in settings.ahrefs_domain_list:
+            results.append(sync_rank_snapshot(db, domain=domain))
+    return {"results": results}
+
+
+@celery_app.task(name="atp.workspace_check")
+def atp_workspace_check():
+    with session_scope() as db:
+        return atp_check_workspace(db)
+
+
+@celery_app.task(name="atp.search")
+def atp_search(keyword: str, language: str = "en", region: str = "us", provider: str = "gweb"):
+    with session_scope() as db:
+        return atp_run_search(db, keyword=keyword, language=language, region=region, provider=provider)
+
+
+@celery_app.task(name="atp.report")
+def atp_report(parent_search_id: str):
+    with session_scope() as db:
+        return atp_snapshot_report(db, parent_search_id=parent_search_id)
+
+
+@celery_app.task(name="ubersuggest.mcp_report")
+def ubersuggest_report(domain: str, report_type: str, lang: str = "en", loc_id: str = "2840"):
+    with session_scope() as db:
+        return ubersuggest_mcp_report(db, domain=domain, report_type=report_type, lang=lang, loc_id=loc_id)
+
+
+@celery_app.task(name="visby.summary_sync")
+def visby_summary(domain: str, project_id: str):
+    with session_scope() as db:
+        return visby_mcp_summary(db, domain=domain, project_id=project_id)
+
+
+@celery_app.task(name="ubersuggest.domain_sweep")
+def ubersuggest_domain_sweep():
+    """Weekly, bounded MCP sweep. No-op until kill switch and approval are set."""
+    settings = get_settings()
+    if not (settings.source_enabled("ubersuggest") and settings.source_approved("ubersuggest")):
+        return {"skipped": "not_approved"}
+    results = []
+    with session_scope() as db:
+        for domain in settings.ubersuggest_domain_list:
+            for report_type in ("domain_keywords", "top_pages", "backlinks"):
+                results.append(ubersuggest_mcp_report(db, domain=domain, report_type=report_type))
+    return {"results": results}
+
+
+@celery_app.task(name="visby.project_sweep")
+def visby_project_sweep():
+    """Weekly snapshot sweep; no browser automation, no CAPTCHA/2FA bypass."""
+    settings = get_settings()
+    if not (settings.source_enabled("visby") and settings.source_approved("visby")):
+        return {"skipped": "not_approved"}
+    results = []
+    with session_scope() as db:
+        for domain in settings.visby_domain_list:
+            results.append(visby_mcp_summary(db, domain=domain, project_id=domain))
+    return {"results": results}

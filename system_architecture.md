@@ -151,6 +151,67 @@ working tree was not modified.
   the `ragseo-theme` localStorage key. These are machine contracts; changing them would
   break ingestion, auth, deployment or saved theme preferences.
 
+## SEO source connectors (Phases 0–6)
+
+Six sources are wired end to end but remain deliberately inert until credentials and
+written approval are supplied. The authoritative plan is in
+`/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/implementation_plan_seo_sources.md`.
+
+### Non-negotiable rules
+
+- Official APIs / MCP servers / paid CSV exports only. No scraping, browser automation,
+  CAPTCHA or 2FA bypass, and no undocumented internal endpoints.
+- Credentials and API keys live only in the backend (env + read-only `./secrets` mounts);
+  the browser bundle never sees them.
+- Every adapter has a kill switch (default off). Paid sources also require a separate
+  written-approval flag: `AHREFS_MIRROR_APPROVED`, `ATP_STORAGE_APPROVED`,
+  `UBERSUGGEST_TERMS_APPROVED`, `VISBY_STORAGE_APPROVED` — enforced by
+  `Settings.source_approved()`.
+- All observations are append-only and carry provenance (`provenance_source`,
+  `import_method`, `capture_method`, `request_fingerprint`, `data_as_of`). A rerun of the
+  same request is deduped via `source_runs`; a CSV re-import is deduped by file hash.
+- Measured (GSC/GA4) and estimated (Ahrefs/ATP/Ubersuggest/Visby) numbers never mix:
+  `v_measured_metrics` and `v_estimated_metrics` are the only curated read surfaces, and
+  `metric_observations.signal_family` / `is_estimate` are immutable per source family.
+- A missing vendor value stays `NULL`; it is never coerced to `0`. Provisional / sampled /
+  thresholded data is flagged rather than silently treated as final.
+
+### Storage and services
+
+- Migrations `0013_source_foundations` → `0019_visby_snapshots` add the provenance ledger,
+  source run/quota tables, GSC properties, GA4 connections, and per-vendor estimate tables.
+  Single Alembic head: `0019_visby_snapshots`.
+- `app/services/source_runs.py` owns the run ledger, request fingerprints and observation /
+  quota writes; `source_limits.py` owns Redis-backed locks, rate limits and concurrency slots.
+- `celery-beat` schedules the source sweeps. Paid-source beat entries no-op until their kill
+  switch and approval flag are both on. **When changing migrations, rebuild worker and beat
+  with `--build`** — they bake the Alembic script directory and do not mount `backend/alembic`,
+  so a plain `up -d` can leave them on a stale image that cannot locate the new head.
+- Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,Atp,Ubersuggest,Visby}Card.tsx`
+  and is mounted on `/ingest`. Every card shows enabled/approval state and the exact env
+  flag needed to activate it; none can bypass the backend gate.
+
+### Per-source boundaries
+
+- **GSC** — exact `siteUrl` strings only, `webmasters.readonly`; explicit `type`, `rowLimit`,
+  `startRow`, `dataState`; D-3 final, D-2/D-1 provisional. Detail rows are stored for drill-down
+  but never summed into the KPI tiles.
+- **GA4** — numeric property IDs only, `BetaAnalyticsDataClient`, `analytics.readonly`,
+  ≤5 concurrent requests/property, realtime isolated from history; key events are never
+  auto-mapped to leads.
+- **Ahrefs** — v3 endpoints only, keyset pagination, `max(50, row_cost × rows)` unit accounting
+  with cache HIT = 0, monthly cap fail-closed with PAYG off; "Data by Ahrefs" attribution;
+  no numeric spam score.
+- **ATP** — scoped `atp_pk_live_` PAT and `/api/public/v1` only; raw beta fields preserved;
+  completion requires `status=completed` plus a `snapshot`; 24h dedupe.
+- **Ubersuggest** — 12 allowlisted MCP tools, no REST/internal endpoints; 401 triggers one
+  token refresh + retry, 429/quota errors are not blindly retried, tool `isError` is recorded.
+  150 daily searches / 250 monthly credits; hash-idempotent CSV with explicit header specs.
+- **Visby** — official Prompt Visibility CSV + five documented MCP tools; versioned,
+  append-only snapshots with prompt/competitor/methodology versions; Perplexity and Copilot
+  are traffic-only sources. `visibility_fusion_daily` shows Visby estimates next to GSC facts
+  side by side, never summed into one score.
+
 ## Verification commands
 
 ```

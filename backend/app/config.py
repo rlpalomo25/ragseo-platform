@@ -51,23 +51,37 @@ class Settings(BaseSettings):
     ga4_credentials_file: str = ""
     # Numeric GA4 property IDs (not measurement IDs like G-XXXX).
     ga4_property_ids: str = ""
+    # Optional "123456789=example.com" pairs; unlisted IDs fall back to the ID.
+    ga4_domain_map: str = ""
     ga4_max_concurrency: int = 5
     ga4_row_limit: int = 10000
     ahrefs_enabled: bool = False
     ahrefs_api_key: str = ""
+    ahrefs_domains: str = ""
     ahrefs_monthly_unit_cap: int = 200000  # Lite; recommended starting tier
     ahrefs_payg_enabled: bool = False
     ahrefs_rate_limit_per_minute: int = 60
+    # Written human approval for a local mirror / redistribution. Never implied
+    # by the kill switch: paid sources stay inert until this is explicitly set.
+    ahrefs_mirror_approved: bool = False
     atp_enabled: bool = False
     atp_api_key: str = ""
     atp_workspace_id: str = ""
     atp_rate_limit_per_minute: int = 50
+    atp_storage_approved: bool = False
     ubersuggest_enabled: bool = False
     ubersuggest_mcp_url: str = ""
     ubersuggest_daily_searches: int = 150  # Individual plan
     ubersuggest_monthly_credits: int = 250  # Individual plan
+    ubersuggest_terms_approved: bool = False
+    ubersuggest_domains: str = ""
+    ubersuggest_rate_limit_per_minute: int = 30  # MCP calls share web-app quotas
     visby_enabled: bool = False
     visby_mcp_url: str = ""
+    visby_storage_approved: bool = False
+    visby_domains: str = ""
+    visby_visibility_engines: str = "chatgpt,claude,google_ai_overview"
+    visby_rate_limit_per_minute: int = 30
 
     environment: str = "development"  # "development" | "production"
     cors_origins: str = "http://localhost:3000"
@@ -112,6 +126,31 @@ class Settings(BaseSettings):
         return self.gsc_credentials_file or self.google_application_credentials
 
     @property
+    def ahrefs_domain_list(self) -> list[str]:
+        return self._split_csv(self.ahrefs_domains)
+
+    @property
+    def ubersuggest_domain_list(self) -> list[str]:
+        return self._split_csv(self.ubersuggest_domains)
+
+    @property
+    def visby_domain_list(self) -> list[str]:
+        return self._split_csv(self.visby_domains)
+
+    @property
+    def visby_visibility_engine_list(self) -> list[str]:
+        return self._split_csv(self.visby_visibility_engines)
+
+    @property
+    def ga4_domain_map_dict(self) -> dict[str, str]:
+        mapping: dict[str, str] = {}
+        for item in self._split_csv(self.ga4_domain_map):
+            if "=" in item:
+                property_id, domain = item.split("=", 1)
+                mapping[property_id.strip()] = domain.strip()
+        return mapping
+
+    @property
     def ga4_credentials_path(self) -> str:
         return self.ga4_credentials_file or self.google_application_credentials
 
@@ -120,6 +159,20 @@ class Settings(BaseSettings):
         if not self.seo_sources_enabled:
             return False
         return bool(getattr(self, f"{source}_enabled", False))
+
+    def source_approved(self, source: str) -> bool:
+        """Extra written-permission gate for commercial sources.
+
+        Google's first-party APIs need no extra flag. Paid/vendor adapters do:
+        a human must record the approval in config before any request is sent.
+        """
+        flag = {
+            "ahrefs": "ahrefs_mirror_approved",
+            "atp": "atp_storage_approved",
+            "ubersuggest": "ubersuggest_terms_approved",
+            "visby": "visby_storage_approved",
+        }.get(source)
+        return True if flag is None else bool(getattr(self, flag, False))
 
     @property
     def embeddings_enabled(self) -> bool:

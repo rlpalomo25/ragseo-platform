@@ -26,6 +26,7 @@ from sqlalchemy import (
 )
 
 from app.database import Base
+from app.models.gsc import GscDetailMixin
 
 
 def _now():
@@ -103,7 +104,7 @@ class ExternalExport(Base):
     )
 
 
-class SearchConsoleDim(ProvenanceMixin, Base):
+class SearchConsoleDim(ProvenanceMixin, GscDetailMixin, Base):
     """GSC top queries / pages / countries / devices / search appearance."""
 
     __tablename__ = "search_console_dims"
@@ -123,7 +124,7 @@ class SearchConsoleDim(ProvenanceMixin, Base):
     __table_args__ = (Index("ix_sc_dim_domain_type", "domain", "dim_type"),)
 
 
-class SearchConsoleDaily(ProvenanceMixin, Base):
+class SearchConsoleDaily(ProvenanceMixin, GscDetailMixin, Base):
     __tablename__ = "search_console_daily"
 
     id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
