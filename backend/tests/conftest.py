@@ -13,6 +13,7 @@ from app.models.chunk import DocChunk
 from app.models.document import DocReference, Document
 from app.models.external import (
     AIOverviewImpressions,
+    ApiSyncRun,
     Backlink,
     CallTracking,
     DomainMetric,
@@ -21,8 +22,11 @@ from app.models.external import (
     GA4Event,
     KeywordEstimate,
     LeadSummary,
+    MetricObservation,
     SearchConsoleDaily,
     SearchConsoleDim,
+    SourceConnection,
+    SourceQuotaLedger,
     TopPage,
 )
 from app.models.job import AgentJob, JobStage
@@ -55,6 +59,8 @@ ALL_TABLES = [
     DocChunk.__table__,
     AgentJob.__table__,
     JobStage.__table__,
+    # api_sync_runs must precede external_exports: the latter now has a FK to it.
+    ApiSyncRun.__table__,
     ExternalExport.__table__,
     SearchConsoleDim.__table__,
     SearchConsoleDaily.__table__,
@@ -67,6 +73,9 @@ ALL_TABLES = [
     GA4Event.__table__,
     DomainReport.__table__,
     DomainMetric.__table__,
+    SourceConnection.__table__,
+    SourceQuotaLedger.__table__,
+    MetricObservation.__table__,
     ContentPublication.__table__,
     ContentCalendarEntry.__table__,
     ContentPerformanceSnapshot.__table__,

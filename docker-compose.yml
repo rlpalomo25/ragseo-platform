@@ -1,3 +1,36 @@
+# One source-credential environment block shared by the API, worker and beat.
+# Credentials stay in the backend: the browser never sees these values. Everything
+# defaults to disabled, so a fresh clone cannot call a paid or gated vendor.
+x-source-env: &source-env
+  SEO_SOURCES_ENABLED: ${SEO_SOURCES_ENABLED:-false}
+  GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+  GSC_ENABLED: ${GSC_ENABLED:-false}
+  GSC_CREDENTIALS_FILE: ${GSC_CREDENTIALS_FILE:-}
+  GSC_PROPERTIES: ${GSC_PROPERTIES:-}
+  GSC_RATE_LIMIT_PER_MINUTE: ${GSC_RATE_LIMIT_PER_MINUTE:-60}
+  GSC_ROW_LIMIT: ${GSC_ROW_LIMIT:-25000}
+  GSC_MAX_PAGES: ${GSC_MAX_PAGES:-20}
+  GA4_ENABLED: ${GA4_ENABLED:-false}
+  GA4_CREDENTIALS_FILE: ${GA4_CREDENTIALS_FILE:-}
+  GA4_PROPERTY_IDS: ${GA4_PROPERTY_IDS:-}
+  GA4_MAX_CONCURRENCY: ${GA4_MAX_CONCURRENCY:-5}
+  GA4_ROW_LIMIT: ${GA4_ROW_LIMIT:-10000}
+  AHREFS_ENABLED: ${AHREFS_ENABLED:-false}
+  AHREFS_API_KEY: ${AHREFS_API_KEY:-}
+  AHREFS_MONTHLY_UNIT_CAP: ${AHREFS_MONTHLY_UNIT_CAP:-200000}
+  AHREFS_PAYG_ENABLED: ${AHREFS_PAYG_ENABLED:-false}
+  AHREFS_RATE_LIMIT_PER_MINUTE: ${AHREFS_RATE_LIMIT_PER_MINUTE:-60}
+  ATP_ENABLED: ${ATP_ENABLED:-false}
+  ATP_API_KEY: ${ATP_API_KEY:-}
+  ATP_WORKSPACE_ID: ${ATP_WORKSPACE_ID:-}
+  ATP_RATE_LIMIT_PER_MINUTE: ${ATP_RATE_LIMIT_PER_MINUTE:-50}
+  UBERSUGGEST_ENABLED: ${UBERSUGGEST_ENABLED:-false}
+  UBERSUGGEST_MCP_URL: ${UBERSUGGEST_MCP_URL:-}
+  UBERSUGGEST_DAILY_SEARCHES: ${UBERSUGGEST_DAILY_SEARCHES:-150}
+  UBERSUGGEST_MONTHLY_CREDITS: ${UBERSUGGEST_MONTHLY_CREDITS:-250}
+  VISBY_ENABLED: ${VISBY_ENABLED:-false}
+  VISBY_MCP_URL: ${VISBY_MCP_URL:-}
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -65,6 +98,7 @@ services:
     ports:
       - "8000:8000"
     environment:
+      <<: *source-env
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -87,6 +121,8 @@ services:
         condition: service_healthy
     volumes:
       - ../:/app/doctrine:ro
+      # Vendor keys, mounted read-only. Empty on a fresh clone (all sources off).
+      - ./secrets:/app/secrets:ro
       # Weekly external market-data exports (GSC/GA4/Ubersuggest/calls/leads).
       - ./09042026:/app/external:ro
       # Writable folder for website uploads (POST /api/ingest/external/upload).
@@ -110,6 +146,7 @@ services:
     build: ./backend
     command: celery -A app.celery_app worker --loglevel=info --concurrency=2
     environment:
+      <<: *source-env
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -130,6 +167,7 @@ services:
         condition: service_healthy
     volumes:
       - ../:/app/doctrine:ro
+      - ./secrets:/app/secrets:ro
       - ./09042026:/app/external:ro
       - ./external_uploads:/app/uploads/external
       # The worker runs the hourly doctrine.reconcile sweep and must see the
@@ -137,6 +175,33 @@ services:
       - ./doctrine_uploads:/app/uploads/doctrine
       - ./backend/app:/app/app:ro
       - ./backend/alembic:/app/alembic:ro
+    restart: unless-stopped
+
+  celery-beat:
+    # The scheduler was missing: app/celery_app.py defines beat_schedule, but
+    # without this process none of those entries (or any source sync) ever fired.
+    # Beat only enqueues; the celery-worker above executes the tasks.
+    build: ./backend
+    command: celery -A app.celery_app beat --loglevel=info
+    environment:
+      <<: *source-env
+      DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
+      REDIS_URL: redis://redis:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./backend/app:/app/app:ro
+      - ./secrets:/app/secrets:ro
     restart: unless-stopped
 
   frontend:

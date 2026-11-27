@@ -34,6 +34,41 @@ class Settings(BaseSettings):
     external_data_path: str = "/app/external"
     external_upload_path: str = "/app/uploads/external"
 
+    # ---------------------------------------------------------------- SEO sources
+    # Every credential lives in the backend (never in the browser bundle) and
+    # every adapter is off by default: a fresh checkout cannot spend money or
+    # call a gated vendor before a human has supplied credentials/permission.
+    seo_sources_enabled: bool = False
+    google_application_credentials: str = ""
+    gsc_enabled: bool = False
+    gsc_credentials_file: str = ""
+    # Exact siteUrl strings, e.g. "sc-domain:example.com,https://www.example.com/".
+    gsc_properties: str = ""
+    gsc_rate_limit_per_minute: int = 60
+    gsc_row_limit: int = 25000
+    gsc_max_pages: int = 20
+    ga4_enabled: bool = False
+    ga4_credentials_file: str = ""
+    # Numeric GA4 property IDs (not measurement IDs like G-XXXX).
+    ga4_property_ids: str = ""
+    ga4_max_concurrency: int = 5
+    ga4_row_limit: int = 10000
+    ahrefs_enabled: bool = False
+    ahrefs_api_key: str = ""
+    ahrefs_monthly_unit_cap: int = 200000  # Lite; recommended starting tier
+    ahrefs_payg_enabled: bool = False
+    ahrefs_rate_limit_per_minute: int = 60
+    atp_enabled: bool = False
+    atp_api_key: str = ""
+    atp_workspace_id: str = ""
+    atp_rate_limit_per_minute: int = 50
+    ubersuggest_enabled: bool = False
+    ubersuggest_mcp_url: str = ""
+    ubersuggest_daily_searches: int = 150  # Individual plan
+    ubersuggest_monthly_credits: int = 250  # Individual plan
+    visby_enabled: bool = False
+    visby_mcp_url: str = ""
+
     environment: str = "development"  # "development" | "production"
     cors_origins: str = "http://localhost:3000"
 
@@ -59,6 +94,32 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @staticmethod
+    def _split_csv(value: str) -> list[str]:
+        return [item.strip() for item in value.split(",") if item.strip()]
+
+    @property
+    def gsc_property_list(self) -> list[str]:
+        return self._split_csv(self.gsc_properties)
+
+    @property
+    def ga4_property_id_list(self) -> list[str]:
+        return self._split_csv(self.ga4_property_ids)
+
+    @property
+    def gsc_credentials_path(self) -> str:
+        return self.gsc_credentials_file or self.google_application_credentials
+
+    @property
+    def ga4_credentials_path(self) -> str:
+        return self.ga4_credentials_file or self.google_application_credentials
+
+    def source_enabled(self, source: str) -> bool:
+        """One master kill switch plus a per-adapter switch (all default off)."""
+        if not self.seo_sources_enabled:
+            return False
+        return bool(getattr(self, f"{source}_enabled", False))
 
     @property
     def embeddings_enabled(self) -> bool:

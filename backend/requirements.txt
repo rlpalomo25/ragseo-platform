@@ -14,3 +14,8 @@ celery[redis]==5.4.0
 redis==5.1.0
 kombu==5.4.2  # kombu 5.7 requires redis>=6.4, but celery[redis] 5.4 caps redis<6
 python-multipart==0.0.9
+# Official Google clients for the measured-source connectors (GSC / GA4).
+# Pinned here, never installed in the browser; adapters stay behind kill switches.
+google-auth==2.35.0
+google-api-python-client==2.149.0
+google-analytics-data==0.20.0

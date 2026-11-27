@@ -1,3 +1,35 @@
+# Shared by backend, worker and beat. Every source defaults to disabled; keys are
+# never exposed to the browser bundle or to Celery beat's HTTP surface.
+x-source-env: &source-env
+  SEO_SOURCES_ENABLED: ${SEO_SOURCES_ENABLED:-false}
+  GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
+  GSC_ENABLED: ${GSC_ENABLED:-false}
+  GSC_CREDENTIALS_FILE: ${GSC_CREDENTIALS_FILE:-}
+  GSC_PROPERTIES: ${GSC_PROPERTIES:-}
+  GSC_RATE_LIMIT_PER_MINUTE: ${GSC_RATE_LIMIT_PER_MINUTE:-60}
+  GSC_ROW_LIMIT: ${GSC_ROW_LIMIT:-25000}
+  GSC_MAX_PAGES: ${GSC_MAX_PAGES:-20}
+  GA4_ENABLED: ${GA4_ENABLED:-false}
+  GA4_CREDENTIALS_FILE: ${GA4_CREDENTIALS_FILE:-}
+  GA4_PROPERTY_IDS: ${GA4_PROPERTY_IDS:-}
+  GA4_MAX_CONCURRENCY: ${GA4_MAX_CONCURRENCY:-5}
+  GA4_ROW_LIMIT: ${GA4_ROW_LIMIT:-10000}
+  AHREFS_ENABLED: ${AHREFS_ENABLED:-false}
+  AHREFS_API_KEY: ${AHREFS_API_KEY:-}
+  AHREFS_MONTHLY_UNIT_CAP: ${AHREFS_MONTHLY_UNIT_CAP:-200000}
+  AHREFS_PAYG_ENABLED: ${AHREFS_PAYG_ENABLED:-false}
+  AHREFS_RATE_LIMIT_PER_MINUTE: ${AHREFS_RATE_LIMIT_PER_MINUTE:-60}
+  ATP_ENABLED: ${ATP_ENABLED:-false}
+  ATP_API_KEY: ${ATP_API_KEY:-}
+  ATP_WORKSPACE_ID: ${ATP_WORKSPACE_ID:-}
+  ATP_RATE_LIMIT_PER_MINUTE: ${ATP_RATE_LIMIT_PER_MINUTE:-50}
+  UBERSUGGEST_ENABLED: ${UBERSUGGEST_ENABLED:-false}
+  UBERSUGGEST_MCP_URL: ${UBERSUGGEST_MCP_URL:-}
+  UBERSUGGEST_DAILY_SEARCHES: ${UBERSUGGEST_DAILY_SEARCHES:-150}
+  UBERSUGGEST_MONTHLY_CREDITS: ${UBERSUGGEST_MONTHLY_CREDITS:-250}
+  VISBY_ENABLED: ${VISBY_ENABLED:-false}
+  VISBY_MCP_URL: ${VISBY_MCP_URL:-}
+
 services:
   db:
     # pg16 already pins the major.minor; the codename base (bookworm/trixie)
@@ -66,6 +98,7 @@ services:
     build: ./backend
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
+      <<: *source-env
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -91,6 +124,9 @@ services:
       DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
     volumes:
+      # Vendor credentials (GSC/GA4 service accounts, Ahrefs/ATP/MCP tokens).
+      # The folder is empty on a fresh clone and is never baked into an image.
+      - ./secrets:/app/secrets:ro
       # Writable folder for website uploads (POST /api/ingest/external/upload).
       # The baked /app/external copy stays read-only inside the image.
       - ./external_uploads:/app/uploads/external
@@ -132,6 +168,7 @@ services:
     build: ./backend
     command: celery -A app.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-2}
     environment:
+      <<: *source-env
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -150,6 +187,7 @@ services:
     # worker cannot see a single uploaded doctrine file and the sweep would mark
     # every one of them `missing` within the hour.
     volumes:
+      - ./secrets:/app/secrets:ro
       - ./external_uploads:/app/uploads/external
       - ./doctrine_uploads:/app/uploads/doctrine
       # The worker must see the same tracked library the API serves, or the
@@ -174,6 +212,36 @@ services:
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "3" }
+
+  celery-beat:
+    image: ragseo-backend:local
+    build: ./backend
+    # Same image as backend/worker: beat imports app.tasks from the baked code.
+    command: celery -A app.celery_app beat --loglevel=info
+    environment:
+      <<: *source-env
+      DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
+      REDIS_URL: redis://redis:6379
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}
+      VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      ENVIRONMENT: production
+      DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
+    volumes:
+      - ./secrets:/app/secrets:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
   frontend:
     build: ./frontend

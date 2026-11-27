@@ -10,11 +10,7 @@ from logging.config import fileConfig
 from alembic import context
 from app.config import get_settings
 from app.database import Base
-from app.models.agent_task import AgentTask  # noqa: F401
-from app.models.chunk import DocChunk  # noqa: F401
-from app.models.document import DocReference, Document  # noqa: F401
-from app.models.job import AgentJob, JobStage  # noqa: F401
-from app.models.user import Session, User  # noqa: F401
+import app.models  # noqa: F401  -- import every model so autogenerate sees all tables
 from sqlalchemy import engine_from_config, pool
 
 config = context.config
