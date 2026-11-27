@@ -87,9 +87,12 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 7 — Ollama decision
 
-- [ ] Decision gate: keep semantic search or switch to `EMBEDDING_PROVIDER=none`
-- [ ] If disabled: remove service/depends_on, recreate backend/worker, remove container/volume/image
-- [ ] Verify keyword doctrine search still works
+- [x] Decision (2026-11-26): **keep Ollama** and semantic doctrine search; `EMBEDDING_PROVIDER=ollama` unchanged
+- [x] No service/depends_on/volume changes needed; container healthy, `/api/tags` 200
+- [x] Verified keyword doctrine search still works (`GET /api/docs/search?q=doctrine` returns embedded docs)
+
+Six-source SEO connectors remain a separate backlog; Phase 0 is not started. The plan
+and research live in `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`.
 
 ## Step 8 — prod portability
 

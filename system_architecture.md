@@ -135,6 +135,8 @@ working tree was not modified.
   './NNN.js'`, `/login` 500).
 - Frontend code changes now deploy with `docker compose -f docker-compose.yml up -d --build
   frontend`; the API/browser split and CORS allow `http://192.168.0.19:6969`.
+- Embedding provider stays `ollama` by explicit decision (2026-11-26): semantic doctrine
+  search is retained. Keyword search also verified through `/api/docs/search`.
 
 ## Branding
 
