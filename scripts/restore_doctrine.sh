@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Rebuild the doctrine markdown library from the database, without a rebuild.
 #
-# Emergency repair for a lost/empty doctrine/ folder. The baked image cannot be
-# used for this: `restore_doctrine.py` lives in the repo, and the running image
+# Emergency repair for a lost/empty backend/doctrine/ folder. The baked image
+# cannot be used for this: `restore_doctrine.py` lives in the repo, and the running image
 # predates it, so `docker compose run backend /app/scripts/...` fails with
 # "No such file or directory" until the image is rebuilt. This script needs
 # nothing but psql and python3, both of which are on the VPS already.
@@ -14,11 +14,11 @@
 # reconcile decide the whole library changed and re-ingest and re-embed all of it.
 #
 #   ./restore_doctrine.sh                 # dry run, writes to /tmp only
-#   ./restore_doctrine.sh --apply         # write into ./doctrine (needs 100%)
+#   ./restore_doctrine.sh --apply         # write into ./backend/doctrine (needs 100%)
 set -euo pipefail
 
-# Repo root, not scripts/: the compose file and the doctrine/ target both live
-# at the top level, so a relative path from scripts/ resolves to nothing.
+# Repo root, not scripts/: the compose file and the backend/doctrine/ target are
+# relative to the top level, so a relative path from scripts/ resolves to nothing.
 cd "$(cd "$(dirname "$0")/.." && pwd)"
 COMPOSE="docker compose -f docker-compose.prod.yml"
 OUT=/tmp/doctrine-restore
@@ -80,14 +80,11 @@ if mismatched or unhashed:
     print("  Applying would make the next reconcile re-ingest the entire library.")
     sys.exit(1)
 
-# Writes into ./doctrine because that is what docker-compose.prod.yml mounts at
-# /app/doctrine. It is NOT because backend/ is somehow invisible to a running
-# container — backend/doctrine is tracked in git and is the build context, but
-# nothing mounts it, so a file dropped there is not served. If that mount is ever
-# repointed (e.g. at ./backend/doctrine), change this target and the path in
-# scripts/backup_db.sh in the same commit, or a restore will write somewhere
-# nothing reads.
-live = Path("doctrine")
+# Writes into ./backend/doctrine because that is what docker-compose.prod.yml
+# mounts at /app/doctrine (and what scripts/backup_db.sh archives). Keep this
+# target and the compose mount in sync, or a restore will write somewhere nothing
+# reads.
+live = Path("backend/doctrine")
 live.mkdir(parents=True, exist_ok=True)
 for name in matched:
     (live / name).write_bytes((scratch / name).read_bytes())

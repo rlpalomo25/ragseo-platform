@@ -97,20 +97,12 @@ services:
       # Writable folder for doctrine .md uploaded through the website
       # (POST /api/ingest/doctrine/upload).
       - ./doctrine_uploads:/app/uploads/doctrine
-      # The library itself, mounted READ-ONLY so an ops edit is the only way to
-      # change it and nothing the API writes can alter or shadow it. It also makes
-      # the library a first-class, backup-able directory on the host instead of an
-      # invisible image layer.
-      #
-      # ⚠️ This directory is NOT tracked in git (`.gitignore` has `doctrine/`), so a
-      # fresh clone does not have it and Docker will create it EMPTY — which shadows
-      # the perfectly good copy baked into the image by `COPY doctrine/` and makes
-      # the hourly reconcile mark every document `missing`. The tracked equivalent
-      # is backend/doctrine (identical content). Repointing this mount at
-      # ./backend/doctrine would remove the gap; that also means updating
-      # scripts/restore_doctrine.sh and scripts/backup_db.sh in the same change.
-      # Until then, recovery from an empty mount is scripts/restore_doctrine.sh.
-      - ./doctrine:/app/doctrine:ro
+      # The library itself, mounted READ-ONLY from the tracked copy so a fresh
+      # clone can never shadow the baked library with an empty untracked folder
+      # (the old ./doctrine mount did exactly that and made the hourly reconcile
+      # mark every document `missing`). scripts/backup_db.sh and
+      # scripts/restore_doctrine.sh use the same path.
+      - ./backend/doctrine:/app/doctrine:ro
 
     depends_on:
       db:
@@ -160,9 +152,9 @@ services:
     volumes:
       - ./external_uploads:/app/uploads/external
       - ./doctrine_uploads:/app/uploads/doctrine
-      # The worker must see the same library the API serves, or the reconcile
-      # sweep sees zero files and marks every active document `missing`.
-      - ./doctrine:/app/doctrine:ro
+      # The worker must see the same tracked library the API serves, or the
+      # reconcile sweep sees zero files and marks every active document `missing`.
+      - ./backend/doctrine:/app/doctrine:ro
     depends_on:
       db:
         condition: service_healthy
@@ -204,7 +196,9 @@ services:
   caddy:
     image: caddy:2-alpine
     ports:
-      - "80:80"
+      # Host 80 is often occupied (pihole on this machine). Override for local
+      # validation with CADDY_HTTP_PORT=8083; prod keeps the default 80.
+      - "${CADDY_HTTP_PORT:-80}:80"
     environment:
       DOMAIN: ${DOMAIN:-example.com}
     volumes:

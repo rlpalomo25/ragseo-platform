@@ -27,7 +27,7 @@
 # it only covers `active` rows, and it depends on the database being intact.
 #
 # So the directories that hold the actual content are archived as well:
-#   doctrine/           the ops-managed library, mounted read-only at /app/doctrine
+#   backend/doctrine/   the tracked library, mounted read-only at /app/doctrine
 #   doctrine_uploads/   markdown uploaded through the website
 #   external_uploads/   market-data exports uploaded through the website
 # `external/` is the baked-in weekly export set; it is tracked in git and is
@@ -65,7 +65,7 @@ OFFBOX_CMD="${OFFBOX_CMD:-}"
 # Directories whose contents are irreplaceable. A missing one is reported, not
 # fatal: external/ and doctrine_uploads/ may legitimately be empty on a fresh
 # install, and failing the whole run would silently stop the database backup.
-CONTENT_DIRS=(doctrine doctrine_uploads external_uploads)
+CONTENT_DIRS=(backend/doctrine doctrine_uploads external_uploads)
 
 log() { echo "$*"; }
 fail() {
@@ -100,8 +100,8 @@ if [ ! -s "$DB_DEST" ]; then
 fi
 
 # ------------------------------------------------------------ file content
-# -C "$PROJECT_DIR" so the archive holds `doctrine/...` rather than absolute
-# paths: extraction then lands in the right place for any PROJECT_DIR.
+# -C "$PROJECT_DIR" so the archive holds `backend/doctrine/...` rather than
+# absolute paths: extraction then lands in the right place for any PROJECT_DIR.
 present=()
 missing=()
 for d in "${CONTENT_DIRS[@]}"; do

@@ -93,9 +93,9 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 8 — prod portability
 
-- [ ] Fix doctrine bind mount shadowing baked `backend/doctrine`
-- [ ] Align CORS/env drift for the chosen frontend origin
-- [ ] Note/resolve Caddy port 80 conflict
+- [x] Repoint prod backend/worker doctrine mount to tracked `./backend/doctrine`; update `backup_db.sh` and `restore_doctrine.sh` to match (the two trees were byte-identical)
+- [x] Align dev CORS to `localhost:6969,192.168.0.19:6969`; prod keeps same-origin Caddy default and an unset `NEXT_PUBLIC_API_URL`
+- [x] Note/resolve Caddy port 80 conflict: host 80 is taken by `pihole`; prod mapping is now `${CADDY_HTTP_PORT:-80}:80` (validate with `CADDY_HTTP_PORT=8083`)
 
 ## Step 9 — celery-beat (separate backlog)
 
@@ -104,6 +104,10 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 10 — final verification
 
-- [ ] Backend tests, Alembic head/current, API health
-- [ ] Frontend tsc/lint, HTTP 200, login smoke test
-- [ ] Docker service list and disk usage review
+- [x] 348 backend tests pass; Alembic head/current `0012_content_calendar`; health/login/calendar/docs API 200
+- [x] Frontend `npx tsc --noEmit` and `npm run lint` clean; `/calendar?new=1` 200; login smoke test 200
+- [x] Docker services reviewed; app tree 612 MB; build cache 72 GB (57 GB reclaimable, left alone — shared with other projects)
+
+Note: the merge of W into O duplicated one `ContentCalendarEntry.__table__` line in
+`backend/tests/conftest.py`; the duplicate broke teardown and cascaded into 279
+failures/errors. Fixed and re-verified (348 passed).
