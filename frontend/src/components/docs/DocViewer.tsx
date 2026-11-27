@@ -4,17 +4,17 @@ import ReactMarkdown from "react-markdown";
 
 export function DocViewer({ content }: { content: string }) {
   return (
-    <article className="prose prose-gray max-w-none prose-headings:scroll-mt-20 prose-a:text-brand-600 prose-code:text-sm prose-pre:bg-gray-900">
+    <article aria-label="Document content" className="markdown">
       <ReactMarkdown
         components={{
           h1: ({ children, ...props }) => (
-            <h1 id={slugify(children)} {...props}>{children}</h1>
+            <h2 {...props} id={slugify(children)} className="scroll-mt-20">{children}</h2>
           ),
           h2: ({ children, ...props }) => (
-            <h2 id={slugify(children)} {...props}>{children}</h2>
+            <h3 {...props} id={slugify(children)} className="scroll-mt-20">{children}</h3>
           ),
           h3: ({ children, ...props }) => (
-            <h3 id={slugify(children)} {...props}>{children}</h3>
+            <h4 {...props} id={slugify(children)} className="scroll-mt-20">{children}</h4>
           ),
         }}
       >

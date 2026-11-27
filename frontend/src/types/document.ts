@@ -7,6 +7,7 @@ export interface Document {
   series?: string;
   doc_type?: string;
   status: string;
+  content_overridden: boolean;
   word_count?: number;
   last_updated?: string;
   snippet?: string;

@@ -1,49 +1,82 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { useTheme } from "@/lib/hooks/useTheme";
-import { Badge } from "@/components/ui/Badge";
+import { Icon } from "@/components/ui/Icon";
+import { StatusChip } from "@/components/ui/StatusChip";
 
-export function Header() {
+const labels: Record<string, string> = {
+  docs: "Doctrine",
+  exports: "Weekly Exports",
+  jobs: "Pipeline",
+  learning: "Performance",
+  agents: "Agents",
+  ingest: "Data Ingest",
+  admin: "Administration",
+  users: "Users",
+};
+
+interface HeaderProps {
+  onOpenNav: () => void;
+}
+
+export function Header({ onOpenNav }: HeaderProps) {
   const { user, logout } = useAuth();
   const { dark, toggle } = useTheme();
+  const pathname = usePathname();
+  const segments = pathname.split("/").filter(Boolean);
+  const crumbs = segments.map((segment, index) => ({
+    label: labels[segment] ?? (index > 0 && segment.length > 8 ? "Detail" : segment.replace(/[-_]/g, " ")),
+    href: "/" + segments.slice(0, index + 1).join("/"),
+  }));
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-gray-200 bg-white px-6 dark:border-gray-800 dark:bg-gray-900">
-      <div />
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6">
+      <div className="flex min-w-0 items-center gap-3">
         <button
+          type="button"
+          onClick={onOpenNav}
+          aria-label="Open navigation"
+          className="flex h-11 w-11 items-center justify-center rounded-chip text-muted hover:bg-raised hover:text-ink lg:hidden"
+        >
+          <Icon name="menu" />
+        </button>
+        <nav aria-label="Breadcrumb" className="min-w-0">
+          <ol className="flex items-center gap-1.5 text-xs text-muted">
+            <li><Link href="/" className="hover:text-ink">Home</Link></li>
+            {crumbs.map((crumb, index) => (
+              <li key={crumb.href} className="flex items-center gap-1.5">
+                <Icon name="chevron-right" className="h-3.5 w-3.5" />
+                {index === crumbs.length - 1 ? (
+                  <span aria-current="page" className="truncate font-medium capitalize text-ink">{crumb.label}</span>
+                ) : (
+                  <Link href={crumb.href} className="truncate hover:text-ink">{crumb.label}</Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <button
+          type="button"
           onClick={toggle}
           aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
-          className="rounded-md p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+          className="flex h-11 w-11 items-center justify-center rounded-chip text-muted hover:bg-raised hover:text-ink"
         >
-          {dark ? (
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364 6.364l-1.414-1.414M6.05 6.05L4.636 4.636m12.728 0l-1.414 1.414M6.05 17.95l-1.414 1.414M12 8a4 4 0 100 8 4 4 0 000-8z"
-              />
-            </svg>
-          ) : (
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"
-              />
-            </svg>
-          )}
+          <Icon name={dark ? "sun" : "moon"} />
         </button>
         {user && (
           <>
-            <span className="text-sm text-gray-600 dark:text-gray-300">{user.username}</span>
-            <Badge variant={user.role === "admin" ? "info" : "default"}>
-              {user.role}
-            </Badge>
+            <span className="hidden text-sm text-ink sm:inline">{user.username}</span>
+            <StatusChip variant={user.role === "admin" ? "accent" : "neutral"}>{user.role}</StatusChip>
             <button
+              type="button"
               onClick={logout}
-              className="rounded-md px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-gray-300 dark:hover:bg-gray-800"
+              className="min-h-11 rounded-chip border border-line px-3 text-xs font-semibold text-muted hover:bg-raised hover:text-ink"
             >
               Sign out
             </button>

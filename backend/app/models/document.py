@@ -1,7 +1,7 @@
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Index, Integer, String, Text, Uuid, text
 
 from app.database import Base
 
@@ -18,6 +18,7 @@ class Document(Base):
     series = Column(String(50), index=True)
     doc_type = Column(String(50))
     status = Column(String(20), default="active")
+    content_overridden = Column(Boolean, nullable=False, default=False, server_default=text("0"))
     word_count = Column(Integer)
     file_hash = Column(String(64))
     last_updated = Column(DateTime(timezone=True), nullable=True)

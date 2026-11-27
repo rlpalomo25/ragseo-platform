@@ -4,32 +4,34 @@ import { useState, useCallback } from "react";
 import { apiFetch } from "@/lib/api";
 import type { User } from "@/types/auth";
 import useSWR from "swr";
-import { AuthGuard } from "@/components/layout/AuthGuard";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
-import { SkipLink } from "@/components/ui/SkipLink";
+import { AppShell } from "@/components/layout/AppShell";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { Icon } from "@/components/ui/Icon";
 
 const fetcher = (url: string) => apiFetch<{ users: User[]; total: number }>(url);
+const selectClass = "h-11 w-full rounded-chip border border-line bg-canvas px-3 text-sm text-ink";
+const errorClass = "flex items-center gap-2 rounded-chip border border-danger bg-raised px-3 py-2 text-sm font-medium text-danger";
+
+/** Associate an API message with the field it names; generic failures stay form-level. */
+function fieldError(message: string, field: string) {
+  if (!message.toLowerCase().includes(field.toLowerCase())) return undefined;
+  return message.toLowerCase().startsWith(field.toLowerCase()) ? message : `${field}: ${message}`;
+}
 
 export default function AdminUsersPage() {
   return (
-    <AuthGuard requireAdmin>
-      <SkipLink />
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="ml-64 flex-1">
-          <Header />
-          <main id="main-content" className="p-6" tabIndex={-1}>
-            <UsersContent />
-          </main>
-        </div>
-      </div>
-    </AuthGuard>
+    <AppShell
+      requireAdmin
+      eyebrow="Administration"
+      title="Users"
+      description="Create accounts, reset access and manage who can approve content."
+    >
+      <UsersContent />
+    </AppShell>
   );
 }
 
@@ -85,35 +87,37 @@ function UsersContent() {
     <div>
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Users</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <h2 className="text-xl font-semibold tracking-tight text-ink">Users</h2>
+          <p className="mt-1 text-sm text-muted">
             Manage user accounts & access.
           </p>
         </div>
-        <Button onClick={() => setShowCreate(true)}>Create User</Button>
+        <Button onClick={() => setShowCreate(true)}><Icon name="plus" className="h-4 w-4" /> Create User</Button>
       </div>
 
       {actionError && (
-        <p className="mb-4 rounded border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+        <p className={`mb-4 ${errorClass}`} role="alert">
+          <Icon name="alert" className="h-4 w-4 shrink-0" />
           {actionError}
         </p>
       )}
 
-      <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
+      <div className="panel scroll-region overflow-hidden">
+        <table className="min-w-full divide-y divide-line">
+          <caption className="sr-only">User accounts and access</caption>
+          <thead className="bg-raised">
             <tr>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Username</th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Role</th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Status</th>
-              <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Last Login</th>
-              <th scope="col" className="px-4 py-3 text-right text-xs font-semibold uppercase text-gray-500">Actions</th>
+              <th scope="col" className="eyebrow px-4 py-3 text-left">Username</th>
+              <th scope="col" className="eyebrow px-4 py-3 text-left">Role</th>
+              <th scope="col" className="eyebrow px-4 py-3 text-left">Status</th>
+              <th scope="col" className="eyebrow px-4 py-3 text-left">Last Login</th>
+              <th scope="col" className="eyebrow px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200">
+          <tbody className="divide-y divide-line">
             {data?.users.map((user) => (
               <tr key={user.id}>
-                <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-gray-900">{user.username}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-ink">{user.username}</td>
                 <td className="whitespace-nowrap px-4 py-3 text-sm">
                   <Badge variant={user.role === "admin" ? "info" : "default"}>{user.role}</Badge>
                 </td>
@@ -126,7 +130,7 @@ function UsersContent() {
                     </Badge>
                   )}
                 </td>
-                <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-500">
+                <td className="whitespace-nowrap px-4 py-3 text-sm text-muted">
                   {user.last_login
                     ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(user.last_login))
                     : "Never"}
@@ -140,16 +144,18 @@ function UsersContent() {
                     ) : (
                       <>
                         <button
+                          type="button"
                           onClick={() => setEditUser(user)}
-                          className="text-brand-600 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+                          className="min-h-11 text-sm font-semibold text-accent hover:underline"
                         >
                           Edit
                         </button>
                         {user.is_active && (
                           <button
+                            type="button"
                             onClick={() => deactivate(user)}
                             disabled={busyId === user.id}
-                            className="text-red-600 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-50"
+                            className="min-h-11 text-sm font-semibold text-danger hover:underline disabled:opacity-50"
                           >
                             Deactivate
                           </button>
@@ -178,6 +184,10 @@ function CreateUserModal({ open, onClose, onCreated }: { open: boolean; onClose:
   const [role, setRole] = useState("writer");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const usernameError = fieldError(error, "username");
+  const passwordError = fieldError(error, "password");
+  const roleError = fieldError(error, "role");
+  const generalError = error && !usernameError && !passwordError && !roleError ? error : "";
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,6 +217,7 @@ function CreateUserModal({ open, onClose, onCreated }: { open: boolean; onClose:
           spellCheck={false}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+          error={usernameError}
           required
         />
         <Input
@@ -216,21 +227,29 @@ function CreateUserModal({ open, onClose, onCreated }: { open: boolean; onClose:
           autoComplete="new-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
+          error={passwordError}
           required
         />
-        <div>
-          <label htmlFor="role" className="block text-sm font-medium text-gray-700">Role</label>
+        <div className="space-y-1.5">
+          <label htmlFor="role" className="block text-sm font-medium text-ink">Role</label>
           <select
             id="role"
             value={role}
             onChange={(e) => setRole(e.target.value)}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            aria-invalid={roleError ? true : undefined}
+            aria-describedby={roleError ? "create-role-error" : undefined}
+            className={`${selectClass} ${roleError ? "border-danger" : ""}`}
           >
             <option value="writer">Writer</option>
             <option value="admin">Admin</option>
           </select>
+          {roleError && (
+            <p id="create-role-error" className={errorClass} role="alert">
+              <Icon name="alert" className="h-4 w-4 shrink-0" />{roleError}
+            </p>
+          )}
         </div>
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+        {generalError && <p className={errorClass} role="alert"><Icon name="alert" className="h-4 w-4 shrink-0" />{generalError}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={loading}>Create</Button>
@@ -245,6 +264,8 @@ function EditUserModal({ user, onClose, onUpdated }: { user: User; onClose: () =
   const [isActive, setIsActive] = useState(user.is_active);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const roleError = fieldError(error ?? "", "role");
+  const generalError = error && !roleError ? error : "";
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -267,29 +288,36 @@ function EditUserModal({ user, onClose, onUpdated }: { user: User; onClose: () =
   return (
     <Modal open={true} onClose={onClose} title={`Edit ${user.username}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="edit-role" className="block text-sm font-medium text-gray-700">Role</label>
+        <div className="space-y-1.5">
+          <label htmlFor="edit-role" className="block text-sm font-medium text-ink">Role</label>
           <select
             id="edit-role"
             value={role}
             onChange={(e) => setRole(e.target.value as "admin" | "writer")}
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            aria-invalid={roleError ? true : undefined}
+            aria-describedby={roleError ? "edit-role-error" : undefined}
+            className={`${selectClass} ${roleError ? "border-danger" : ""}`}
           >
             <option value="writer">Writer</option>
             <option value="admin">Admin</option>
           </select>
+          {roleError && (
+            <p id="edit-role-error" className={errorClass} role="alert">
+              <Icon name="alert" className="h-4 w-4 shrink-0" />{roleError}
+            </p>
+          )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex min-h-11 items-center gap-2">
           <input
             id="edit-active"
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 rounded border-gray-300 text-brand-600 focus:ring-brand-500"
+            className="h-5 w-5 min-h-0 rounded-chip border-line accent-accent"
           />
-          <label htmlFor="edit-active" className="text-sm text-gray-700">Active</label>
+          <label htmlFor="edit-active" className="text-sm font-medium text-ink">Active</label>
         </div>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {generalError && <p className={errorClass} role="alert"><Icon name="alert" className="h-4 w-4 shrink-0" />{generalError}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={loading}>Save</Button>

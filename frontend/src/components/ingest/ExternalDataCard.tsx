@@ -70,7 +70,7 @@ export function ExternalDataCard() {
       if (fileInputRef.current) fileInputRef.current.value = "";
       mutate();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Upload failed");
+      setActionError(`Export files: ${err instanceof Error ? err.message : "Upload failed"}`);
     } finally {
       setRunning(false);
     }
@@ -130,13 +130,14 @@ export function ExternalDataCard() {
 
   const isAdmin = user?.role === "admin";
   const allSelected = deletableFiles.length > 0 && selected.size === deletableFiles.length;
+  const fileError = actionError.startsWith("Export files:") ? actionError : "";
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+    <section className="panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">External market data</h2>
-          <p className="text-sm text-gray-500">
+          <h2 className="text-lg font-semibold text-ink">External market data</h2>
+          <p className="text-sm text-muted">
             Weekly GSC / AI-Overview / GA4 / Ubersuggest / calls / leads exports. Idempotent by file hash.
           </p>
         </div>
@@ -149,23 +150,30 @@ export function ExternalDataCard() {
         )}
       </div>
 
-      <div className="mt-5 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4">
-        <p className="text-sm font-medium text-gray-700">Upload this week&apos;s exports</p>
-        <p className="mt-0.5 text-xs text-gray-500">
+      <div className="mt-5 rounded-card border border-dashed border-line bg-canvas p-4">
+        <p className="text-sm font-medium text-ink">Upload this week&apos;s exports</p>
+        <p id="export-files-hint" className="mt-0.5 text-xs text-muted">
           Pick all exported files at once (.zip, .csv, .txt, .md) — they&apos;re saved, imported, and
           deduped by content hash automatically. Delete old weeks from the table below when they&apos;re
           no longer needed.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept=".zip,.csv,.txt,.md"
-            onChange={(e) => onFilesChosen(e.target.files)}
-            className="block w-full max-w-sm text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700 sm:max-w-md"
-            aria-label="Choose weekly export files to upload"
-          />
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <label htmlFor="export-files" className="block text-sm font-medium text-ink">
+              Export files
+            </label>
+            <input
+              id="export-files"
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept=".zip,.csv,.txt,.md"
+              onChange={(e) => onFilesChosen(e.target.files)}
+              className="mt-1 block min-h-11 w-full max-w-sm text-sm text-ink file:mr-3 file:min-h-11 file:rounded-chip file:border-0 file:bg-accent file:px-4 file:py-2 file:text-sm file:font-semibold file:text-accent-ink hover:file:brightness-110 sm:max-w-md"
+              aria-invalid={Boolean(fileError) || undefined}
+              aria-describedby={fileError ? "export-files-hint external-action-error" : "export-files-hint"}
+            />
+          </div>
           <Button onClick={upload} loading={running} disabled={filesToUpload.length === 0}>
             {running ? "Uploading…" : `Upload & Import${filesToUpload.length ? ` (${filesToUpload.length})` : ""}`}
           </Button>
@@ -173,51 +181,55 @@ export function ExternalDataCard() {
         {filesToUpload.length > 0 && (
           <ul className="mt-3 space-y-1">
             {filesToUpload.map((f) => (
-              <li key={f.name} className="flex items-center justify-between gap-3 text-xs text-gray-600">
+              <li key={f.name} className="flex items-center justify-between gap-3 text-xs text-muted">
                 <span className="truncate">{f.name}</span>
-                <span className="shrink-0 tabular-nums text-gray-400">
+                <span className="shrink-0 tabular-nums text-muted">
                   {(f.size / 1024 / 1024).toFixed(2)} MB
                 </span>
               </li>
             ))}
           </ul>
         )}
-        {actionError && <p className="mt-2 text-sm text-red-600" role="alert">{actionError}</p>}
+        {actionError && (
+          <p id="external-action-error" className="mt-2 text-sm font-medium text-danger" role="alert">
+            {actionError}
+          </p>
+        )}
       </div>
 
       {isLoading ? (
         <div className="flex justify-center py-8"><Spinner /></div>
       ) : error || !data ? (
-        <p className="py-6 text-sm text-red-600" role="alert">
+        <p className="py-6 text-sm font-medium text-danger" role="alert">
           Failed to load external export status. Is the backend running and the upload folder mounted?
         </p>
       ) : (
         <>
-          <p className="mt-3 text-xs text-gray-400">
-            Folder: <code className="rounded bg-gray-100 px-1.5 py-0.5">{data.external_data_path}</code>
+          <p className="mt-3 text-xs text-muted">
+            Folder: <code className="kbd">{data.external_data_path}</code>
           </p>
           <ExternalSummaryTotals totals={data.totals} />
           {result && <ExternalImportResult result={result} />}
           {deleteMessage && (
-            <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
-              <h3 className="text-sm font-semibold text-green-800">{deleteMessage}</h3>
+            <div role="status" className="mt-4 rounded-card border border-line bg-canvas p-4">
+              <h3 className="text-sm font-semibold text-success">{deleteMessage}</h3>
             </div>
           )}
 
           {deletableFiles.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas px-3 py-2">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                 <input
                   type="checkbox"
+                  className="w-11 accent-accent"
                   checked={allSelected}
                   onChange={(e) => toggleAll(e.target.checked)}
-                  aria-label="Select all deletable exports"
                 />
                 Select all ({deletableFiles.length} deletable)
               </label>
               {confirming === BULK_CONFIRM ? (
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-red-700" role="alert">
+                  <span className="text-xs font-medium text-danger" role="alert">
                     Delete {selected.size} file{selected.size === 1 ? "" : "s"}? This removes their data too.
                   </span>
                   <Button
@@ -263,16 +275,16 @@ export function ExternalDataCard() {
 
 function ExternalSummaryTotals({ totals }: { totals: ExternalTotals }) {
   const tiles = [
-    { label: "Exports on disk", value: totals.files, accent: "text-gray-900" },
-    { label: "Imported", value: totals.imported, accent: "text-green-600" },
-    { label: "Errors", value: totals.errors, accent: "text-red-600" },
-    { label: "Rows in DB", value: totals.rows, accent: "text-brand-600" },
+    { label: "Exports on disk", value: totals.files, accent: "text-ink" },
+    { label: "Imported", value: totals.imported, accent: "text-success" },
+    { label: "Errors", value: totals.errors, accent: "text-danger" },
+    { label: "Rows in DB", value: totals.rows, accent: "text-accent" },
   ];
   return (
     <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{t.label}</p>
+        <div key={t.label} className="rounded-card border border-line bg-canvas p-4">
+          <p className="eyebrow">{t.label}</p>
           <p className={`mt-1 text-2xl font-bold ${t.accent}`} style={{ fontVariantNumeric: "tabular-nums" }}>
             {t.value.toLocaleString()}
           </p>
@@ -284,18 +296,18 @@ function ExternalSummaryTotals({ totals }: { totals: ExternalTotals }) {
 
 function ExternalImportResult({ result }: { result: ExternalImportResultResponse }) {
   return (
-    <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-4">
-      <h3 className="text-sm font-semibold text-green-800">{result.message}</h3>
+    <div role="status" className="mt-4 rounded-card border border-line bg-canvas p-4">
+      <h3 className="text-sm font-semibold text-success">{result.message}</h3>
       <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1">
-        <p className="text-xs text-green-700">Imported: <b>{result.imported}</b></p>
-        <p className="text-xs text-green-700">Skipped: <b>{result.skipped}</b></p>
-        <p className="text-xs text-green-700">Errors: <b>{result.errors}</b></p>
+        <p className="text-xs text-success">Imported: <b>{result.imported}</b></p>
+        <p className="text-xs text-success">Skipped: <b>{result.skipped}</b></p>
+        <p className="text-xs text-success">Errors: <b>{result.errors}</b></p>
       </div>
       {result.errors > 0 && (
         <ul className="mt-2 space-y-1">
           {result.files.filter((f) => f.status === "error").map((f, i) => (
-            <li key={i} className="rounded bg-red-100 px-2 py-1 text-xs text-red-700">
-              {f.filename}: {f.error}
+            <li key={i} className="rounded-chip border border-line bg-canvas px-2 py-1 text-xs text-danger">
+              Error — {f.filename}: {f.error}
             </li>
           ))}
         </ul>
@@ -326,51 +338,57 @@ function ExternalFileList({
   onCancelDelete,
 }: ExternalFileListProps) {
   return (
-    <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+    <div className="panel scroll-region mt-4">
+      <table className="min-w-full divide-y divide-line">
+        <caption className="sr-only">Weekly external export files and import status</caption>
+        <thead className="bg-raised">
           <tr>
-            <th scope="col" className="w-10 px-4 py-2.5 text-left text-xs font-semibold uppercase text-gray-500">
+            <th scope="col" className="eyebrow w-12 px-4 py-2.5 text-left">
               <span className="sr-only">Select</span>
             </th>
-            <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-gray-500">File</th>
-            <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-gray-500">Type</th>
-            <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-gray-500">Domain</th>
-            <th scope="col" className="px-4 py-2.5 text-right text-xs font-semibold uppercase text-gray-500">Rows</th>
-            <th scope="col" className="px-4 py-2.5 text-left text-xs font-semibold uppercase text-gray-500">Status</th>
-            <th scope="col" className="w-24 px-4 py-2.5 text-right text-xs font-semibold uppercase text-gray-500">Actions</th>
+            <th scope="col" className="eyebrow px-4 py-2.5 text-left">File</th>
+            <th scope="col" className="eyebrow px-4 py-2.5 text-left">Type</th>
+            <th scope="col" className="eyebrow px-4 py-2.5 text-left">Domain</th>
+            <th scope="col" className="eyebrow px-4 py-2.5 text-right">Rows</th>
+            <th scope="col" className="eyebrow px-4 py-2.5 text-left">Status</th>
+            <th scope="col" className="eyebrow w-24 px-4 py-2.5 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200">
+        <tbody className="divide-y divide-line">
           {files.map((f) => {
             const confirmingThis = confirming === f.filename;
             return (
-              <tr key={f.filename} className={confirmingThis ? "bg-red-50" : ""}>
+              <tr key={f.filename} className={confirmingThis ? "bg-canvas" : ""}>
                 <td className="px-4 py-2.5">
                   {f.deletable ? (
-                    <input
-                      type="checkbox"
-                      checked={selected.has(f.filename)}
-                      onChange={(e) => onToggle(f.filename, e.target.checked)}
-                      aria-label={`Select ${f.filename}`}
-                    />
+                    <label className="inline-flex h-11 w-11 cursor-pointer items-center">
+                      <input
+                        type="checkbox"
+                        className="accent-accent"
+                        checked={selected.has(f.filename)}
+                        onChange={(e) => onToggle(f.filename, e.target.checked)}
+                      />
+                      <span className="sr-only">Select {f.filename}</span>
+                    </label>
                   ) : (
-                    <span className="text-xs text-gray-300" title="Baked into the base dataset; cannot be deleted">
-                      —
+                    <span className="text-xs text-muted" title="Baked into the base dataset; cannot be deleted">
+                      —<span className="sr-only"> (cannot be deleted)</span>
                     </span>
                   )}
                 </td>
-                <td className="max-w-[24rem] truncate px-4 py-2.5 text-sm text-gray-900">{f.filename}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-sm text-gray-600">
+                <th scope="row" className="max-w-[24rem] truncate px-4 py-2.5 text-left text-sm font-normal text-ink">
+                  {f.filename}
+                </th>
+                <td className="whitespace-nowrap px-4 py-2.5 text-sm text-muted">
                   {SOURCE_LABELS[f.source_type ?? ""] ?? f.source_type ?? "—"}
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-sm text-gray-600">{f.domain ?? "—"}</td>
-                <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm text-gray-600" style={{ fontVariantNumeric: "tabular-nums" }}>
+                <td className="whitespace-nowrap px-4 py-2.5 text-sm text-muted">{f.domain ?? "—"}</td>
+                <td className="whitespace-nowrap px-4 py-2.5 text-right text-sm text-muted" style={{ fontVariantNumeric: "tabular-nums" }}>
                   {f.rows.toLocaleString()}
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-sm">
                   {f.status === "error" ? (
-                    <span className="text-xs text-red-600">{f.error}</span>
+                    <span className="text-xs font-medium text-danger">Error: {f.error}</span>
                   ) : (
                     <Badge variant={f.status === "imported" ? "success" : "default"}>{f.status}</Badge>
                   )}
@@ -379,7 +397,7 @@ function ExternalFileList({
                   {f.deletable ? (
                     confirmingThis ? (
                       <span className="inline-flex items-center gap-2">
-                        <span className="text-xs font-medium text-red-700" role="alert">Delete this file + data?</span>
+                        <span className="text-xs font-medium text-danger" role="alert">Delete this file + data?</span>
                         <Button
                           variant="danger"
                           size="sm"
@@ -398,7 +416,7 @@ function ExternalFileList({
                       </Button>
                     )
                   ) : (
-                    <span className="text-xs text-gray-300" title="Baked into the base dataset">baked</span>
+                    <span className="text-xs text-muted" title="Baked into the base dataset">baked</span>
                   )}
                 </td>
               </tr>

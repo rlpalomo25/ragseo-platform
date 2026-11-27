@@ -10,6 +10,7 @@ class DocumentResponse(BaseModel):
     series: str | None = None
     doc_type: str | None = None
     status: str
+    content_overridden: bool = False
     word_count: int | None = None
     last_updated: str | None = None
     snippet: str | None = None
@@ -23,6 +24,10 @@ class DocumentResponse(BaseModel):
 class DocumentDetail(DocumentResponse):
     content: str
     file_hash: str | None = None
+
+
+class DocumentUpdate(BaseModel):
+    content: str
 
 
 class DocumentList(BaseModel):

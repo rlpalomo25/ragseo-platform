@@ -1,12 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { AuthGuard } from "@/components/layout/AuthGuard";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
-import { SkipLink } from "@/components/ui/SkipLink";
+import { AppShell } from "@/components/layout/AppShell";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent } from "@/components/ui/Card";
 import { useAuth } from "@/lib/hooks/useAuth";
@@ -24,18 +22,13 @@ import {
 
 export default function LearningPage() {
   return (
-    <AuthGuard>
-      <SkipLink />
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="ml-64 flex-1">
-          <Header />
-          <main id="main-content" className="p-6" tabIndex={-1}>
-            <LearningContent />
-          </main>
-        </div>
-      </div>
-    </AuthGuard>
+    <AppShell
+      eyebrow="Feedback loop"
+      title="Performance"
+      description="Published content, ranking signals and performance memory recalled into future briefs."
+    >
+      <LearningContent />
+    </AppShell>
   );
 }
 
@@ -70,14 +63,7 @@ function LearningContent() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Performance Memory</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Published content linked to pipeline jobs, and the weekly flags the learning loop
-            generates from GSC / AI-Overview / GA4 / calls data (Doc 203 §7.0).
-          </p>
-        </div>
+      <div className="flex justify-end">
         {isAdmin && (
           <Button loading={recomputing} onClick={runRecompute}>
             Recompute now
@@ -87,21 +73,21 @@ function LearningContent() {
 
       {recomputeMsg && (
         <p
-          className={`text-sm ${recomputeMsg.success ? "text-green-600" : "text-red-600"}`}
+          className={`text-sm font-medium ${recomputeMsg.success ? "text-success" : "text-danger"}`}
           role={recomputeMsg.success ? "status" : "alert"}
         >
           {recomputeMsg.text}
         </p>
       )}
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold text-gray-900">Registered Publications</h2>
+      <section aria-labelledby="publications-heading">
+        <h2 id="publications-heading" className="mb-3 text-lg font-semibold text-ink">Registered Publications</h2>
         {isLoading ? (
           <div className="flex justify-center py-8">
             <Spinner />
           </div>
         ) : publications.length === 0 ? (
-          <EmptyState text="No publications linked yet. Link one from an approved job&apos;s detail page." />
+          <EmptyState text="No publications linked yet. Link one from an approved job's detail page." />
         ) : (
           <ul className="space-y-3">
             {publications.map((pub) => (
@@ -114,9 +100,9 @@ function LearningContent() {
       </section>
 
       {isAdmin && (
-        <section>
+        <section aria-labelledby="flags-heading">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Flag Signals</h2>
+            <h2 id="flags-heading" className="text-lg font-semibold text-ink">Flag Signals</h2>
             {flags && (
               <Badge variant={flags.count > 0 ? "warning" : "success"}>
                 {flags.count} active
@@ -130,17 +116,18 @@ function LearningContent() {
           ) : !flags || flags.signals.length === 0 ? (
             <EmptyState text="No flag signals yet — register publications and run weekly exports." />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead className="bg-gray-50">
+            <div className="panel scroll-region">
+              <table className="min-w-full divide-y divide-line">
+                <caption className="sr-only">Flag signals for registered publications</caption>
+                <thead className="bg-raised">
                   <tr>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Flag</th>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">URL</th>
-                    <th scope="col" className="px-4 py-3 text-left text-xs font-semibold uppercase text-gray-500">Observation</th>
-                    <th scope="col" className="px-4 py-3 text-right text-xs font-semibold uppercase text-gray-500">When</th>
+                    <th scope="col" className="px-4 py-3 text-left eyebrow">Flag</th>
+                    <th scope="col" className="px-4 py-3 text-left eyebrow">URL</th>
+                    <th scope="col" className="px-4 py-3 text-left eyebrow">Observation</th>
+                    <th scope="col" className="px-4 py-3 text-right eyebrow">When</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-line">
                   {flags.signals.map((signal) => (
                     <SignalRow key={signal.id} signal={signal} />
                   ))}
@@ -155,13 +142,22 @@ function LearningContent() {
 }
 
 function PublicationCard({ pub }: { pub: Publication }) {
+  const movement = pub.latest?.movement;
+  const movementLabel = movement == null
+    ? ""
+    : movement > 0
+      ? "worse"
+      : movement < 0
+        ? "better"
+        : "no change";
+
   return (
     <Card>
       <CardContent>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-gray-900">{pub.publish_url}</p>
-            <p className="mt-0.5 text-xs text-gray-500">
+            <p className="break-all text-sm font-medium text-ink">{pub.publish_url}</p>
+            <p className="mt-0.5 text-xs text-muted">
               {pub.job_title || "Unlinked job"}
               {pub.target_keyword ? ` · Keyword: ${pub.target_keyword}` : ""}
               {pub.publish_date ? ` · Published ${pub.publish_date}` : ""}
@@ -170,7 +166,7 @@ function PublicationCard({ pub }: { pub: Publication }) {
           <Badge variant={pub.status === "active" ? "success" : "default"}>{pub.status}</Badge>
         </div>
         {pub.latest ? (
-          <div className="mt-3 rounded border border-gray-100 bg-gray-50 p-3 text-sm text-gray-700">
+          <div className="mt-3 rounded-chip border border-line bg-canvas p-3 text-sm text-ink">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {pub.latest.position != null && (
                 <span>Pos <strong>{pub.latest.position.toFixed(1)}</strong></span>
@@ -183,16 +179,14 @@ function PublicationCard({ pub }: { pub: Publication }) {
               {pub.latest.est_visits != null && (
                 <span>~{pub.latest.est_visits.toLocaleString()} visits</span>
               )}
-              {pub.latest.movement != null && (
-                <span
-                  className={
-                    pub.latest.movement > 0
-                      ? "font-medium text-red-600"
-                      : "font-medium text-green-600"
-                  }
+              {movement != null && (
+                <StatusChip
+                  variant={movement > 0 ? "danger" : movement < 0 ? "success" : "neutral"}
+                  title={`Ranking position: ${movementLabel}`}
                 >
-                  {pub.latest.movement > 0 ? "▼" : "▲"} {Math.abs(pub.latest.movement).toFixed(1)} pos
-                </span>
+                  {movement > 0 ? "▼" : movement < 0 ? "▲" : "●"}{" "}
+                  {Math.abs(movement).toFixed(1)} pos · {movementLabel}
+                </StatusChip>
               )}
             </div>
             {pub.latest.flags.length > 0 && (
@@ -206,7 +200,7 @@ function PublicationCard({ pub }: { pub: Publication }) {
             )}
           </div>
         ) : (
-          <p className="mt-3 text-xs text-gray-500">
+          <p className="mt-3 text-xs text-muted">
             No snapshot yet — it will appear after the next exports import.
           </p>
         )}
@@ -219,14 +213,14 @@ function SignalRow({ signal }: { signal: PerformanceSignal }) {
   const shortName = signal.source.replace(/^pub_perf:/, "");
   return (
     <tr>
-      <td className="whitespace-nowrap px-4 py-3 text-sm">
+      <th scope="row" className="whitespace-nowrap px-4 py-3 text-left text-sm font-normal">
         <span title={FLAG_LABELS[shortName] ?? signal.source}>
           <Badge variant={flagBadgeVariant(shortName)}>{shortName}</Badge>
         </span>
-      </td>
-      <td className="px-4 py-3 text-sm text-gray-900">{signal.publish_url || "—"}</td>
-      <td className="px-4 py-3 text-sm text-gray-600">{signal.observation}</td>
-      <td className="whitespace-nowrap px-4 py-3 text-right text-sm text-gray-500">
+      </th>
+      <td className="px-4 py-3 text-sm text-ink">{signal.publish_url || "—"}</td>
+      <td className="px-4 py-3 text-sm text-muted">{signal.observation}</td>
+      <td className="whitespace-nowrap px-4 py-3 text-right text-sm text-muted">
         {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(
           new Date(signal.created_at)
         )}
@@ -237,7 +231,7 @@ function SignalRow({ signal }: { signal: PerformanceSignal }) {
 
 function EmptyState({ text }: { text: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-center text-sm text-gray-500">
+    <div className="panel border-dashed p-6 text-center text-sm text-muted">
       {text}
     </div>
   );

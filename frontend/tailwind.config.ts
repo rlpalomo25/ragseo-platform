@@ -1,23 +1,35 @@
 import type { Config } from "tailwindcss";
 
+/** Semantic tokens resolve to CSS variables in globals.css so light/dark flip in one place. */
+const token = (name: string) => `rgb(var(${name}) / <alpha-value>)`;
+
 const config: Config = {
   darkMode: "class",
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: "#f0f4ff",
-          100: "#dbe4ff",
-          200: "#bac8ff",
-          300: "#91a7ff",
-          400: "#748ffc",
-          500: "#5c7cfa",
-          600: "#4c6ef5",
-          700: "#4263eb",
-          800: "#3b5bdb",
-          900: "#364fc7",
-        },
+        canvas: token("--canvas"),
+        surface: token("--surface"),
+        raised: token("--raised"),
+        line: token("--line"),
+        ink: token("--ink"),
+        muted: token("--muted"),
+        accent: token("--accent"),
+        "accent-ink": token("--accent-ink"),
+        "danger-ink": token("--danger-ink"),
+        info: token("--info"),
+        success: token("--success"),
+        warning: token("--warning"),
+        danger: token("--danger"),
+      },
+      fontFamily: {
+        sans: ["ui-sans-serif", "system-ui", "-apple-system", "Segoe UI", "Roboto", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+      },
+      borderRadius: {
+        card: "6px",
+        chip: "4px",
       },
     },
   },

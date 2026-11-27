@@ -8,6 +8,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models.agent_task import AgentTask
 from app.models.audit import AuditLog
+from app.models.calendar import ContentCalendarEntry
 from app.models.chunk import DocChunk
 from app.models.document import DocReference, Document
 from app.models.external import (
@@ -67,6 +68,7 @@ ALL_TABLES = [
     DomainReport.__table__,
     DomainMetric.__table__,
     ContentPublication.__table__,
+    ContentCalendarEntry.__table__,
     ContentPerformanceSnapshot.__table__,
     LearningSignal.__table__,
 ]

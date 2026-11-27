@@ -88,18 +88,18 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
   const blocked = files.length > 0 && localProblems.length > 0;
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-      <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Upload doctrine</h2>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+    <section className="panel p-6">
+      <h2 className="text-lg font-semibold text-ink">Upload doctrine</h2>
+      <p className="mt-1 text-sm text-muted">
         Add or replace a doctrine document. Files are ingested immediately and become
         retrievable by the agents on their very next job.
       </p>
 
-      <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-4 dark:border-gray-600 dark:bg-gray-900/40">
-        <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-          Markdown only, named <code className="rounded bg-gray-200 px-1 dark:bg-gray-700">Doc &lt;number&gt;_&lt;Title&gt;.md</code>
+      <div className="mt-4 rounded-card border border-dashed border-line bg-raised p-4">
+        <p className="text-sm font-medium text-ink">
+          Markdown only, named <code className="rounded-chip border border-line bg-surface px-1">Doc &lt;number&gt;_&lt;Title&gt;.md</code>
         </p>
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-0.5 text-xs text-muted">
           Up to {MAX_FILES} files and 50 MB per upload, 10 MB each. Re-uploading the same
           filename replaces that document; uploading a different filename with an
           existing doc number supersedes the current one. Library documents shipped with
@@ -107,8 +107,10 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
+          <label htmlFor="doctrine-files" className="min-h-11 text-sm font-medium text-ink">Doctrine markdown files</label>
           <input
             ref={inputRef}
+            id="doctrine-files"
             type="file"
             multiple
             accept=".md,text/markdown"
@@ -117,7 +119,7 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
               setResult(null);
               setError("");
             }}
-            className="block w-full max-w-sm text-sm text-gray-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-700 sm:max-w-md dark:text-gray-300"
+            className="block min-h-11 w-full max-w-sm text-sm text-ink file:mr-3 file:min-h-11 file:rounded-chip file:border-0 file:bg-accent file:px-3 file:py-2 file:text-sm file:font-semibold file:text-accent-ink sm:max-w-md"
             aria-label="Choose doctrine markdown files to upload"
           />
           <Button
@@ -139,9 +141,9 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
         {files.length > 0 && (
           <ul className="mt-3 space-y-1">
             {files.map((f) => (
-              <li key={f.name} className="flex items-center justify-between gap-3 text-xs text-gray-600 dark:text-gray-400">
+              <li key={f.name} className="flex items-center justify-between gap-3 text-xs text-muted">
                 <span className="truncate">{f.name}</span>
-                <span className="shrink-0 tabular-nums text-gray-400">
+                <span className="shrink-0 font-mono text-muted">
                   {(f.size / 1024 / 1024).toFixed(2)} MB
                 </span>
               </li>
@@ -152,7 +154,7 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
         {localProblems.length > 0 && (
           <ul className="mt-3 space-y-1" role="alert">
             {localProblems.map((p) => (
-              <li key={p} className="rounded bg-red-100 px-2 py-1 text-xs text-red-700 dark:bg-red-950 dark:text-red-300">
+              <li key={p} className="rounded-chip border border-danger bg-raised px-2 py-1 text-xs text-danger">
                 {p}
               </li>
             ))}
@@ -160,7 +162,7 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
         )}
 
         {error && (
-          <p className="mt-2 text-sm text-red-600 dark:text-red-400" role="alert">
+          <p className="mt-2 text-sm font-medium text-danger" role="alert">
             {error}
           </p>
         )}
@@ -174,13 +176,13 @@ export function DoctrineUploadCard({ onUploaded }: { onUploaded?: () => void }) 
 function DoctrineUploadResult({ result }: { result: DoctrineUploadResultResponse }) {
   const tone =
     result.errors > 0
-      ? "border-yellow-300 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950/40"
-      : "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/40";
+      ? "border-warning bg-raised"
+      : "border-success bg-raised";
 
   return (
-    <div className={`mt-4 rounded-lg border p-4 ${tone}`}>
-      <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{result.message}</h3>
-      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-gray-700 dark:text-gray-300">
+    <div className={`mt-4 rounded-card border p-4 ${tone}`}>
+      <h3 className="text-sm font-semibold text-ink">{result.message}</h3>
+      <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
         <span>Created: <b>{result.created}</b></span>
         <span>Updated: <b>{result.updated}</b></span>
         <span>Unchanged: <b>{result.unchanged}</b></span>
@@ -191,24 +193,24 @@ function DoctrineUploadResult({ result }: { result: DoctrineUploadResultResponse
         {result.files.map((f) => (
           <li
             key={f.filename}
-            className="flex flex-wrap items-center gap-2 rounded bg-white/60 px-2 py-1 text-xs dark:bg-gray-900/40"
+            className="flex flex-wrap items-center gap-2 rounded-chip border border-line bg-canvas px-2 py-1 text-xs"
           >
-            <span className="font-medium text-gray-900 dark:text-gray-100">
+            <span className="font-medium text-ink">
               Doc {f.doc_number}
             </span>
-            <span className="truncate text-gray-600 dark:text-gray-400">{f.title || f.filename}</span>
+            <span className="truncate text-muted">{f.title || f.filename}</span>
             <Badge variant={f.status === "error" ? "danger" : "success"}>{f.status}</Badge>
             {f.chunks > 0 && (
-              <span className="tabular-nums text-gray-500 dark:text-gray-400">
+              <span className="tabular-nums text-muted">
                 {f.chunks} chunks
               </span>
             )}
             {f.superseded && (
-              <span className="text-amber-700 dark:text-amber-400">
+              <span className="text-warning">
                 superseded Doc {f.superseded}
               </span>
             )}
-            {f.error && <span className="text-red-600 dark:text-red-400">{f.error}</span>}
+            {f.error && <span className="text-danger">{f.error}</span>}
           </li>
         ))}
       </ul>

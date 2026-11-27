@@ -10,8 +10,8 @@ export function useTheme() {
   // stored value back to "light" before the state update landed, flashing dark
   // users. The typeof guard keeps SSR (App Router renders on the server) safe.
   const [dark, setDark] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return window.localStorage.getItem(STORAGE_KEY) === "dark";
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem(STORAGE_KEY) !== "light";
   });
 
   useEffect(() => {

@@ -1,4 +1,4 @@
-# RAGSEO Platform — Implementation Plan & Status
+# Odin: SEO Engine — Implementation Plan & Status
 
 _Last updated: 2026-09-10. §5B closed out — pipeline reaches the human gate._
 
@@ -271,3 +271,103 @@ curl -X POST http://localhost:8000/api/docs/reingest -b /tmp/opencode/ragseo-coo
 | Doc 192 publish-readiness (Sept 9) | Scoped to Phase 4 until packaging lands: `scope: content\|packaging` findings, demote packaging criticals, recompute verdict (`SCOPE_PACKAGING_CHECKS`=true) |
 | LLM schema drift (Sept 9) | Lenient coercion over hard failure for enum/type drift (auditor status/scope, writer meta); retry once on unparseable JSON |
 | Writer meta visibility (Sept 9) | Auditor is given the writer's actual meta block ("Draft Metadata") instead of assuming YAML front matter |
+
+---
+
+## 8. Menu + Doctrine workspace rebuild — COMPLETE (approved, implemented)
+
+Confirmed decisions:
+
+- Sidebar main nav becomes **Writer** and **Doctrine** only. Dashboard, Weekly
+  Exports, Pipeline, Performance, Agents, Data Ingest and Users are removed from
+  the menu; their pages remain reachable by URL.
+- Writer submenus use the existing jobs flow: **Write new article** → `/jobs?new=1`
+  (auto-open create modal); **ReWrite an old Article** → `/jobs?view=rewrite`
+  (finished jobs with a Rewrite button calling the existing `/retry` action).
+- Doctrine becomes a list + inline reader workspace. Each row gets three buttons:
+  **View / Read**, **Modify**, **Delete**.
+- Backend changes are authorised: real content save and real delete, including
+  baked library documents via a DB override flag so the hourly reconcile cannot
+  revert an edited row.
+- Motion is subtle: animated accordion height/chevron, hover/focus and active-rail
+  transitions; all disabled under `prefers-reduced-motion`.
+
+Files to touch:
+
+- `[NEW] frontend/src/components/layout/NavGroup.tsx` — accessible button-driven
+  accordion (`aria-expanded`, `aria-controls`, keyboard Enter/Space), animated
+  height + chevron, reduced-motion safe.
+- `[MODIFY] frontend/src/components/layout/Sidebar.tsx` — replace flat `navItems`
+  with the two groups; keep desktop aside + mobile focus-trapped drawer; remove
+  admin section from the menu; wire active state to nested routes.
+- `[MODIFY] frontend/src/components/ui/Icon.tsx` — add `write`, `rewrite`, `eye`,
+  `edit`, `trash`, `chevron` icons if absent.
+- `[MODIFY] frontend/src/app/jobs/page.tsx` — read `?new=1` and `?view=rewrite`;
+  auto-open `CreateJobModal`, filter to rewritable jobs, expose Rewrite/`retry`.
+- `[MODIFY] frontend/src/app/docs/page.tsx` — pass `fullWidth` to `AppShell` so the
+  library spans the window; keep `/docs/[docId]` for deep links.
+- `[MODIFY] frontend/src/components/layout/AppShell.tsx` — optional `fullWidth`
+  mode that drops the `max-w-[1400px]` wrapper and outer padding.
+- `[MODIFY] frontend/src/components/docs/DocCard.tsx` — change the whole-card
+  `<Link>` into a full-width table row with a title control plus three 44px
+  action buttons (no nested interactive elements).
+- `[NEW] frontend/src/components/docs/DocReader.tsx` — full-viewport reader with
+  `<DocViewer>` + `<DocTableOfContents>`, focus trap and Escape close (upgraded
+  from the planned inline two-pane reader at the user's request).
+- `[NEW] frontend/src/components/docs/DocEditor.tsx` — full-viewport editor with
+  a line-number gutter, Ln/Col status bar and Ctrl/⌘+S save (upgraded from the
+  originally planned modal at the user's request). Keeps the label, dirty-state
+  guard, icon + text save status/error, focus trap/return and cache revalidation.
+- `[NEW] frontend/src/components/docs/DocDeleteDialog.tsx` — confirmation dialog,
+  destructive action, status with icon + text, undo if supported.
+- `[MODIFY] frontend/src/lib/hooks/useDocs.ts` + `frontend/src/types/document.ts`
+  — add `useUpdateDoc`, `useDeleteDoc`, update payload and override flag.
+- `[MODIFY] backend/app/models/document.py` — add `content_overridden`
+  `Boolean(default=False)`.
+- `[NEW] backend/alembic/versions/0011_editable_doctrine.py` — add the column.
+- `[MODIFY] backend/app/schemas/document.py` — add `DocumentUpdate(content: str)`
+  and expose `content_overridden` on detail.
+- `[MODIFY] backend/app/routers/documents.py` — `PUT /api/docs/{doc_id}` and
+  `DELETE /api/docs/{doc_id}` (writer/admin); update content, word count, hash,
+  timestamp, re-chunk/re-embed via `_rechunk_document`; soft-delete docs; audit-log
+  both actions.
+- `[MODIFY] backend/app/services/doc_ingestion.py` — make `_ingest_one` and
+  `_needs_backfill` skip rows with `content_overridden=True` so reconcile does not
+  overwrite UI edits.
+- `[MODIFY] backend/tests/` — cover update + rechunk, override survives reconcile,
+  delete hides from active list, role enforcement.
+- `[MODIFY] frontend/design/accessibility-audit.md`, `system_architecture.md`,
+  `task.md` — document new nav pattern, editor/delete focus flow, motion rules.
+
+Verification before completion: backend pytest, frontend lint, `tsc --noEmit`,
+`next build`, contrast script, live LAN smoke test of both Writer entry points and
+the Doctrine view/modify/delete cycle, keyboard-only pass with reduced motion on.
+
+### Outcome (implemented)
+
+All items above are implemented. Four deviations from the written plan, all deliberate:
+
+- **Rewrite uses `POST /api/jobs`, not `/retry`.** `retry_job` only accepts
+  `failed`/`cancelled` jobs, so it cannot rewrite a finished article. The Rewrite button
+  seeds a fresh pipeline job from the selected job’s title/brand/type with a rewrite brief.
+- **Editor is full-page.** Per follow-up request, `DocEditorModal` was replaced by
+  `DocEditor.tsx`: a near-fullscreen code-editor layout with a synced line-number gutter,
+  Ln/Col status bar and Ctrl/⌘+S save, instead of a small modal textarea.
+- **Library is full-bleed and the reader is full-page.** Per follow-up request, the two-pane
+  boxed library became a window-wide table (`AppShell fullWidth`), and `DocReader.tsx` opens
+  the selected document as a full-viewport dialog instead of a side pane.
+- **Build workaround changed.** `distDir: ".next-build"` conflicts with
+  `output: "standalone"` (Next.js standalone copy step uses the distDir name as a path
+  segment and fails with ENOENT). Verification used a temporary config with `distDir` but
+  **without** `output: "standalone"`, then restored the original `next.config.mjs` and
+  removed `.next-build`.
+
+Verification results: backend **345 passed** (incl. 4 new editing tests), frontend lint
+clean, `tsc --noEmit` clean, `next build` 14/14 pages, contrast **44/44** in both themes,
+LAN HTTP smoke test 200 on `/`, `/docs`, `/jobs?new=1`.
+
+Deployment: `docker-compose.worktree.yml` overlays the original compose file so `backend`
+and `celery-worker` run the worktree's `app`/`alembic` mounts without touching the original
+checkout. Both containers were recreated, migration `0011` applied on boot, and the live
+OpenAPI schema now lists `DELETE, GET, PUT` on `/api/docs/{doc_id}` (the earlier 405 became
+a 401 auth challenge).

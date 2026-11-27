@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
+
 const SERIES = [
   { value: "", label: "All" },
   { value: "100", label: "100 — Doctrine" },
@@ -24,19 +26,20 @@ interface DocSeriesProps {
 
 export function DocSeries({ value, onChange }: DocSeriesProps) {
   return (
-    <div className="flex flex-wrap gap-1" role="tablist" aria-label="Document series">
+    <div className="flex flex-wrap gap-1" role="group" aria-label="Document series">
       {SERIES.map((s) => (
         <button
           key={s.value}
-          role="tab"
-          aria-selected={value === s.value}
+          type="button"
+          aria-pressed={value === s.value}
           onClick={() => onChange(s.value)}
-          className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-chip border px-3 py-1.5 text-xs font-semibold transition-colors ${
             value === s.value
-              ? "bg-brand-600 text-white"
-              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+              ? "border-accent bg-accent text-accent-ink"
+              : "border-line bg-raised text-muted hover:bg-surface hover:text-ink"
           }`}
         >
+          {value === s.value && <Icon name="check" className="h-3.5 w-3.5 shrink-0" />}
           {s.label}
         </button>
       ))}

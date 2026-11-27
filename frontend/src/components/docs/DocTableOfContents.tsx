@@ -30,8 +30,8 @@ export function DocTableOfContents({ content }: { content: string }) {
   if (headings.length === 0) return null;
 
   return (
-    <nav aria-label="Table of contents" className="sticky top-20">
-      <h2 className="mb-2 text-xs font-semibold uppercase text-gray-400">
+    <nav aria-label="Table of contents" className="scroll-region sticky top-20 max-h-[70vh]">
+      <h2 className="eyebrow mb-2">
         On this page
       </h2>
       <ul className="space-y-1 text-sm">
@@ -39,7 +39,7 @@ export function DocTableOfContents({ content }: { content: string }) {
           <li key={h.id} style={{ paddingLeft: `${(h.level - 1) * 12}px` }}>
             <a
               href={`#${h.id}`}
-              className="block truncate text-gray-600 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              className="flex min-h-11 items-center truncate rounded-chip px-2 text-sm text-muted hover:bg-raised hover:text-accent hover:underline"
             >
               {h.text}
             </a>

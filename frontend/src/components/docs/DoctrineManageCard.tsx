@@ -61,18 +61,18 @@ export function DoctrineManageCard({ onChanged }: { onChanged?: () => void }) {
   if (!user || (user.role !== "admin" && user.role !== "writer")) return null;
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+    <section className="panel p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+        <h2 className="text-lg font-semibold text-ink">
           Your uploaded doctrine
         </h2>
         {uploads.length > 0 && (
-          <span className="text-xs text-gray-500 dark:text-gray-400">
+          <span className="text-xs text-muted">
             {uploads.length} document{uploads.length === 1 ? "" : "s"}
           </span>
         )}
       </div>
-      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+      <p className="mt-1 text-sm text-muted">
         Documents added through this website. Deleting one removes it from the agents&apos;
         retrieval immediately; undo brings it back with its chunks rebuilt.
       </p>
@@ -84,13 +84,13 @@ export function DoctrineManageCard({ onChanged }: { onChanged?: () => void }) {
       )}
 
       {error && (
-        <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">
+        <p className="mt-3 text-sm font-medium text-danger" role="alert">
           Could not load your uploaded documents.
         </p>
       )}
 
       {!isLoading && !error && uploads.length === 0 && (
-        <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-3 text-sm text-muted">
           Nothing uploaded yet. Documents added with the upload form above appear here.
         </p>
       )}
@@ -106,16 +106,16 @@ export function DoctrineManageCard({ onChanged }: { onChanged?: () => void }) {
                 key={doc.filename}
                 className={`rounded-lg border p-3 ${
                   isDeleted
-                    ? "border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/40"
-                    : "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+                    ? "border-line bg-raised"
+                    : "border-line bg-surface"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-gray-900 dark:text-gray-100">
+                    <p className="truncate text-sm font-medium text-ink">
                       Doc {doc.doc_number} &middot; {doc.title || doc.filename}
                     </p>
-                    <p className="truncate text-xs text-gray-500 dark:text-gray-400">
+                    <p className="truncate text-xs text-muted">
                       {doc.filename}
                       {doc.chunks > 0 && <> &middot; {doc.chunks} chunks</>}
                     </p>
@@ -159,7 +159,7 @@ export function DoctrineManageCard({ onChanged }: { onChanged?: () => void }) {
                   </div>
                 </div>
                 {isConfirming && (
-                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
+                  <p className="mt-2 text-xs text-warning">
                     Removes Doc {doc.doc_number} from agent retrieval. You can undo this
                     afterwards from this list.
                   </p>
@@ -171,12 +171,12 @@ export function DoctrineManageCard({ onChanged }: { onChanged?: () => void }) {
       )}
 
       {notice && (
-        <p className="mt-3 text-sm text-green-700 dark:text-green-400" role="status">
+        <p className="mt-3 text-sm font-medium text-success" role="status">
           {notice}
         </p>
       )}
       {actionError && (
-        <p className="mt-3 text-sm text-red-600 dark:text-red-400" role="alert">
+        <p className="mt-3 text-sm font-medium text-danger" role="alert">
           {actionError}
         </p>
       )}

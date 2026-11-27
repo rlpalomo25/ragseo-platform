@@ -1,12 +1,9 @@
 "use client";
 
 import useSWR from "swr";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useId } from "react";
 import { apiFetch } from "@/lib/api";
-import { AuthGuard } from "@/components/layout/AuthGuard";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
-import { SkipLink } from "@/components/ui/SkipLink";
+import { AppShell } from "@/components/layout/AppShell";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -36,18 +33,13 @@ const tasksFetcher = (url: string) => apiFetch<{ tasks: AgentTask[] }>(url);
 
 export default function AgentsPage() {
   return (
-    <AuthGuard>
-      <SkipLink />
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="ml-64 flex-1">
-          <Header />
-          <main id="main-content" className="p-6" tabIndex={-1}>
-            <AgentsContent />
-          </main>
-        </div>
-      </div>
-    </AuthGuard>
+    <AppShell
+      eyebrow="Automation"
+      title="Agents"
+      description="Run AI agents against your doctrine library."
+    >
+      <AgentsContent />
+    </AppShell>
   );
 }
 
@@ -58,55 +50,48 @@ function AgentsContent() {
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Agents</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Run AI agents against your doctrine library.
-        </p>
-      </div>
-
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {isLoading ? (
-          <div className="flex justify-center py-8 col-span-full">
-            <Spinner size="lg" />
-          </div>
-        ) : (
-          data?.agents.map((agent) => (
-            <div
-              key={agent.name}
-              className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
-                    {agent.display_name}
-                  </h3>
-                  <p className="mt-1 text-sm text-gray-500">{agent.name}</p>
-                </div>
-                <Badge variant="success">{agent.status}</Badge>
-              </div>
-              <Button
-                onClick={() => setRunAgent(agent.name)}
-                className="mt-4 w-full"
-              >
-                Run Agent
-              </Button>
+      <section aria-labelledby="available-agents-heading">
+        <h2 id="available-agents-heading" className="eyebrow mb-3">Available Agents</h2>
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {isLoading ? (
+            <div className="col-span-full flex justify-center py-8">
+              <Spinner size="lg" />
             </div>
-          ))
-        )}
-      </div>
+          ) : (
+            data?.agents.map((agent) => (
+              <div key={agent.name} className="panel p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-semibold text-ink">
+                      {agent.display_name}
+                    </h3>
+                    <p className="mt-1 break-words text-sm text-muted">{agent.name}</p>
+                  </div>
+                  <Badge variant="success">{agent.status}</Badge>
+                </div>
+                <Button
+                  onClick={() => setRunAgent(agent.name)}
+                  className="mt-4 w-full"
+                >
+                  Run Agent
+                </Button>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
 
-      <div>
-        <h2 className="mb-4 text-lg font-semibold text-gray-900">Recent Tasks</h2>
+      <section aria-labelledby="recent-tasks-heading">
+        <h2 id="recent-tasks-heading" className="mb-4 text-lg font-semibold text-ink">Recent Tasks</h2>
         {tasksData && tasksData.tasks.length === 0 && (
-          <p className="text-sm text-gray-500">No tasks run yet.</p>
+          <p className="text-sm text-muted">No tasks run yet.</p>
         )}
         <div className="space-y-3">
           {tasksData?.tasks.map((task) => (
             <TaskRow key={task.id} task={task} />
           ))}
         </div>
-      </div>
+      </section>
 
       {runAgent && (
         <RunAgentModal
@@ -134,50 +119,56 @@ function statusVariant(status: string): "success" | "warning" | "danger" | "info
 
 function TaskRow({ task }: { task: AgentTask }) {
   const [expanded, setExpanded] = useState(false);
+  const detailsId = useId();
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+    <div className="panel">
       <button
+        type="button"
         onClick={() => setExpanded(!expanded)}
-        className="flex w-full items-center justify-between p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+        aria-expanded={expanded}
+        aria-controls={detailsId}
+        className="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left"
       >
-        <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-gray-900">{task.agent_type}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-sm font-medium text-ink">{task.agent_type}</span>
           <Badge variant={statusVariant(task.status)}>{task.status}</Badge>
         </div>
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-muted">
           {new Intl.DateTimeFormat("en-US", {
             dateStyle: "medium",
             timeStyle: "short",
           }).format(new Date(task.created_at))}
         </span>
       </button>
-      {expanded && (
-        <div className="border-t border-gray-100 px-4 pb-4">
-          <div className="mt-3">
-            <h4 className="text-xs font-semibold uppercase text-gray-400">Input</h4>
-            <pre className="mt-1 overflow-x-auto rounded bg-gray-50 p-3 text-xs text-gray-700">
-              {JSON.stringify(task.input_data, null, 2)}
-            </pre>
-          </div>
-          {task.output_data && (
+      <div id={detailsId} hidden={!expanded} className="border-t border-line px-4 pb-4">
+        {expanded && (
+          <>
             <div className="mt-3">
-              <h4 className="text-xs font-semibold uppercase text-gray-400">Output</h4>
-              <pre className="mt-1 overflow-x-auto rounded bg-gray-50 p-3 text-xs text-gray-700">
-                {JSON.stringify(task.output_data, null, 2)}
+              <h3 className="eyebrow">Input</h3>
+              <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-ink">
+                {JSON.stringify(task.input_data, null, 2)}
               </pre>
             </div>
-          )}
-          {task.error_message && (
-            <div className="mt-3">
-              <h4 className="text-xs font-semibold uppercase text-red-400">Error</h4>
-              <pre className="mt-1 overflow-x-auto rounded bg-red-50 p-3 text-xs text-red-700">
-                {task.error_message}
-              </pre>
-            </div>
-          )}
-        </div>
-      )}
+            {task.output_data && (
+              <div className="mt-3">
+                <h3 className="eyebrow">Output</h3>
+                <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-ink">
+                  {JSON.stringify(task.output_data, null, 2)}
+                </pre>
+              </div>
+            )}
+            {task.error_message && (
+              <div className="mt-3">
+                <h3 className="eyebrow text-danger">Error</h3>
+                <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-danger">
+                  {task.error_message}
+                </pre>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }
@@ -194,6 +185,9 @@ function RunAgentModal({
   const [request, setRequest] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const requestError = error && !error.startsWith("Request / Content Brief")
+    ? `Request / Content Brief: ${error}`
+    : error;
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,8 +213,10 @@ function RunAgentModal({
     <Modal open={true} onClose={onClose} title={`Run ${agentType}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="request" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="request" className="block text-sm font-medium text-ink">
             Request / Content Brief
+            <span className="ml-1 text-danger" aria-hidden="true">*</span>
+            <span className="sr-only"> (required)</span>
           </label>
           <textarea
             id="request"
@@ -228,11 +224,17 @@ function RunAgentModal({
             value={request}
             onChange={(e) => setRequest(e.target.value)}
             placeholder="Describe the content request you want the agent to process…"
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block min-h-11 w-full rounded-chip border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent"
+            aria-invalid={Boolean(requestError) || undefined}
+            aria-describedby={requestError ? "request-error" : undefined}
             required
           />
         </div>
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+        {requestError && (
+          <p id="request-error" className="text-sm font-medium text-danger" role="alert">
+            {requestError}
+          </p>
+        )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={loading}>Run</Button>
