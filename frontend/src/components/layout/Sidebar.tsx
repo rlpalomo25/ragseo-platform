@@ -1,77 +1,170 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useAuth } from "@/lib/hooks/useAuth";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { NavGroup, type NavChild } from "@/components/layout/NavGroup";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
-const navItems = [
-  { href: "/", label: "Dashboard", icon: "📊" },
-  { href: "/docs", label: "Doctrine", icon: "📖" },
-  { href: "/exports", label: "Weekly Exports", icon: "📤" },
-  { href: "/calendar", label: "Calendar", icon: "📅" },
-  { href: "/jobs", label: "Pipeline", icon: "🔄" },
-  { href: "/learning", label: "Performance", icon: "📈" },
-  { href: "/agents", label: "Agents", icon: "🤖" },
+interface NavDefinition {
+  label: string;
+  icon: IconName;
+  items: NavChild[];
+}
+
+const navGroups: NavDefinition[] = [
+  {
+    label: "Writer",
+    icon: "write",
+    items: [
+      { href: "/jobs?new=1", label: "Write new article", icon: "write" },
+      { href: "/jobs?view=rewrite", label: "ReWrite an old Article", icon: "rewrite" },
+    ],
+  },
+  {
+    label: "Calendar",
+    icon: "clock",
+    items: [
+      { href: "/calendar", label: "View calendar", icon: "eye" },
+      { href: "/calendar?new=1", label: "New entry", icon: "plus" },
+    ],
+  },
+  {
+    label: "Doctrine",
+    icon: "docs",
+    items: [{ href: "/docs", label: "Doctrine library", icon: "eye" }],
+  },
 ];
 
-const adminItems = [
-  { href: "/ingest", label: "Data Ingest", icon: "📥" },
-  { href: "/admin/users", label: "Users", icon: "👥" },
-];
+interface SidebarProps {
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+}
 
-export function Sidebar() {
-  const { user } = useAuth();
+export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const navigatingRef = useRef(false);
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href.startsWith("/jobs?")) {
+      if (pathname !== "/jobs") return false;
+      if (href.includes("new=1")) return searchParams.get("new") === "1";
+      if (href.includes("view=rewrite")) return searchParams.get("view") === "rewrite";
+    }
+    if (href.startsWith("/calendar?")) {
+      if (pathname !== "/calendar") return false;
+      if (href.includes("new=1")) return searchParams.get("new") === "1";
+    }
+    if (href === "/calendar") {
+      return pathname === "/calendar" && searchParams.get("new") !== "1";
+    }
+    if (href === "/docs") return pathname === "/docs" || pathname.startsWith("/docs/");
+    return pathname === href;
+  };
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    navigatingRef.current = false;
+    triggerRef.current = document.querySelector<HTMLElement>('[aria-label="Open navigation"]');
+    const first = drawerRef.current?.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href]:not([tabindex="-1"])'
+    );
+    requestAnimationFrame(() => first?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { onCloseMobile(); return; }
+      if (e.key !== "Tab" || !drawerRef.current) return;
+      const nodes = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), a[href]:not([tabindex="-1"])'
+        )
+      );
+      if (nodes.length === 0) return;
+      const firstNode = nodes[0];
+      const lastNode = nodes[nodes.length - 1];
+      if (e.shiftKey && document.activeElement === firstNode) { e.preventDefault(); lastNode.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastNode) { e.preventDefault(); firstNode.focus(); }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const outside = Array.from(document.querySelectorAll<HTMLElement>("header, main"));
+    const previousInert = outside.map((el) => el.hasAttribute("inert"));
+    outside.forEach((el) => el.setAttribute("inert", ""));
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      outside.forEach((el, i) => { if (!previousInert[i]) el.removeAttribute("inert"); });
+      if (!navigatingRef.current) triggerRef.current?.focus();
+    };
+  }, [mobileOpen, onCloseMobile]);
+
+  const closeOnNavigate = () => {
+    navigatingRef.current = true;
+    onCloseMobile();
+  };
+
+  const renderContent = (navLabel: string) => (
+    <>
+      <div className="flex h-16 items-center gap-3 border-b border-line px-5">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/odin-seo-engine-logo.svg"
+          alt=""
+          aria-hidden="true"
+          className="h-9 w-9 shrink-0 rounded-chip border border-line bg-white object-contain"
+        />
+        <div>
+          <p className="text-xs font-bold leading-tight tracking-tight text-ink">Odin: SEO Engine</p>
+          <p className="eyebrow">Control Room</p>
+        </div>
+      </div>
+      <nav aria-label={navLabel} className="space-y-1 px-3 py-5">
+        {navGroups.map((group) => (
+          <NavGroup
+            key={group.label}
+            label={group.label}
+            icon={group.icon}
+            items={group.items}
+            isActive={isActive}
+            onNavigate={closeOnNavigate}
+          />
+        ))}
+      </nav>
+    </>
+  );
 
   return (
-    <aside className="fixed left-0 top-0 z-30 h-screen w-64 border-r border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <div className="flex h-14 items-center border-b border-gray-200 px-4 dark:border-gray-800">
-        <Link href="/" className="text-lg font-bold text-gray-900 dark:text-gray-100">
-          RAGSEO
-        </Link>
-      </div>
-      <nav className="space-y-1 px-3 py-4" aria-label="Main navigation">
-        {navItems.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={`flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-800 ${
-              isActive(item.href)
-                ? "bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
-                : "text-gray-700 dark:text-gray-300"
-            }`}
-          >
-            <span className="mr-3" aria-hidden="true">{item.icon}</span>
-            {item.label}
-          </Link>
-        ))}
+    <>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-line bg-surface lg:block">
+        {renderContent("Main navigation")}
+      </aside>
 
-        {user?.role === "admin" && (
-          <>
-            <div className="my-2 border-t border-gray-200 dark:border-gray-800" role="separator" />
-            <p className="px-3 py-1 text-xs font-semibold uppercase text-gray-400 dark:text-gray-500">
-              Admin
-            </p>
-            {adminItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-gray-800 ${
-                  isActive(item.href)
-                    ? "bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
-                    : "text-gray-700 dark:text-gray-300"
-                }`}
-              >
-                <span className="mr-3" aria-hidden="true">{item.icon}</span>
-                {item.label}
-              </Link>
-            ))}
-          </>
-        )}
-      </nav>
-    </aside>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/70" onClick={onCloseMobile} aria-hidden="true" />
+          <div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Main navigation"
+            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-surface"
+          >
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              aria-label="Close navigation"
+              className="absolute right-3 top-4 flex h-11 w-11 items-center justify-center rounded-chip text-muted hover:bg-raised hover:text-ink"
+            >
+              <Icon name="x" />
+            </button>
+            {renderContent("Mobile navigation")}
+          </div>
+        </div>
+      )}
+    </>
   );
 }

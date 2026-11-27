@@ -19,12 +19,13 @@ interface DocTypeProps {
 
 export function DocType({ value, onChange }: DocTypeProps) {
   return (
-    <label className="flex items-center gap-2 text-sm text-gray-500">
-      <span className="shrink-0">Type</span>
+    <div className="flex items-center gap-2 text-sm text-muted">
+      <label htmlFor="doc-type" className="shrink-0 text-xs font-medium text-muted">Type</label>
       <select
+        id="doc-type"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="rounded-md border border-gray-200 bg-gray-100 px-2 py-1.5 text-xs font-medium text-gray-600 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+        className="h-11 rounded-chip border border-line bg-canvas px-3 text-xs font-medium text-ink transition-colors focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
       >
         {TYPES.map((t) => (
           <option key={t.value} value={t.value}>
@@ -32,6 +33,6 @@ export function DocType({ value, onChange }: DocTypeProps) {
           </option>
         ))}
       </select>
-    </label>
+    </div>
   );
 }

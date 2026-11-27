@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useCallback } from "react";
-import { AuthGuard } from "@/components/layout/AuthGuard";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
-import { SkipLink } from "@/components/ui/SkipLink";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useRef, useState } from "react";
+import { AppShell } from "@/components/layout/AppShell";
 import { Spinner } from "@/components/ui/Spinner";
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
+import { StatusChip, type ChipVariant } from "@/components/ui/StatusChip";
+import { ProgressRail } from "@/components/ui/ProgressRail";
+import { Icon } from "@/components/ui/Icon";
 import { useJobs, createJob, jobAction } from "@/lib/hooks/useJobs";
-import { jobStatusVariant, type JobSummary } from "@/types/job";
+import type { JobSummary } from "@/types/job";
 
 const BRANDS = [
   { value: "", label: "Auto-detect" },
@@ -39,27 +39,50 @@ const JOB_STATUSES = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const selectClass =
-  "rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500";
+const STATUS_LABELS: Record<string, string> = Object.fromEntries(JOB_STATUSES.map((s) => [s.value, s.label]));
+
+const selectClass = "h-11 w-full rounded-chip border border-line bg-canvas px-3 text-sm text-ink";
+
+function chipVariant(status: string): ChipVariant {
+  switch (status) {
+    case "approved": return "success";
+    case "awaiting_approval": return "warning";
+    case "running": return "info";
+    case "failed": return "danger";
+    default: return "neutral";
+  }
+}
+
+function railFor(status: string) {
+  const states = {
+    approved: ["done", "done", "done"],
+    awaiting_approval: ["done", "done", "done"],
+    running: ["done", "active", "pending"],
+    failed: ["done", "failed", "pending"],
+  }[status] ?? ["pending", "pending", "pending"];
+  return ["Router", "Writer", "Auditor"].map((label, i) => ({
+    label,
+    state: states[i] as "done" | "active" | "pending" | "failed",
+  }));
+}
 
 export default function JobsPage() {
   return (
-    <AuthGuard>
-      <SkipLink />
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="ml-64 flex-1">
-          <Header />
-          <main id="main-content" className="p-6" tabIndex={-1}>
-            <JobsContent />
-          </main>
-        </div>
-      </div>
-    </AuthGuard>
+    <AppShell
+      eyebrow="Production"
+      title="Pipeline"
+      description="Content jobs run through the router → writer → auditor pipeline."
+    >
+      <Suspense fallback={<div className="flex justify-center py-12"><Spinner size="lg" /></div>}>
+        <JobsContent />
+      </Suspense>
+    </AppShell>
   );
 }
 
 function JobsContent() {
+  const params = useSearchParams();
+  const rewriteMode = params.get("view") === "rewrite";
   const [status, setStatus] = useState("");
   const [brand, setBrand] = useState("");
   const [contentType, setContentType] = useState("");
@@ -68,247 +91,254 @@ function JobsContent() {
     brand: brand || undefined,
     content_type: contentType || undefined,
   });
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(params.get("new") === "1");
+  const [rewriting, setRewriting] = useState<string | null>(null);
+  const [rewriteError, setRewriteError] = useState("");
+  const filtersActive = Boolean(status || brand || contentType);
+
+  const rewrite = useCallback(async (job: JobSummary) => {
+    setRewriting(job.id);
+    setRewriteError("");
+    try {
+      await createJob({
+        request: `Rewrite the existing article "${job.title}" for ${job.brand ?? "the same brand"}. Preserve its intent and improve it against current doctrine.`,
+        title: `${job.title} — rewrite`,
+        brand: job.brand ?? undefined,
+        content_type: job.content_type ?? undefined,
+      });
+      mutate();
+    } catch (err) {
+      setRewriteError(err instanceof Error ? err.message : "Could not start the rewrite");
+    } finally {
+      setRewriting(null);
+    }
+  }, [mutate]);
 
   return (
-    <div>
-      <div className="mb-6 flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Pipeline</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Content jobs run through the router → writer → auditor pipeline.
+    <div className="space-y-6">
+      {rewriteMode && (
+        <section aria-labelledby="rewrite-heading" className="panel border-accent p-4">
+          <h2 id="rewrite-heading" className="font-semibold text-ink">Rewrite an old article</h2>
+          <p className="mt-1 text-sm text-muted">
+            Pick an existing article below. “Rewrite” starts a fresh pipeline run seeded from that article.
           </p>
+          {rewriteError && <p className="mt-2 text-sm font-medium text-danger" role="alert">{rewriteError}</p>}
+        </section>
+      )}
+      <section aria-labelledby="filters-heading" className="panel p-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="filters-heading" className="eyebrow">Filters</h2>
+          {filtersActive && (
+            <button
+              type="button"
+              onClick={() => { setStatus(""); setBrand(""); setContentType(""); }}
+              className="min-h-11 text-xs font-semibold text-accent hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
         </div>
-        <Button onClick={() => setShowCreate(true)}>New Job</Button>
-      </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="filter-status" className="mb-1.5 block text-xs font-medium text-muted">Status</label>
+            <select id="filter-status" className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+              {JOB_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="filter-brand" className="mb-1.5 block text-xs font-medium text-muted">Brand</label>
+            <select id="filter-brand" className={selectClass} value={brand} onChange={(e) => setBrand(e.target.value)}>
+              {BRANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="filter-type" className="mb-1.5 block text-xs font-medium text-muted">Content type</label>
+            <select id="filter-type" className={selectClass} value={contentType} onChange={(e) => setContentType(e.target.value)}>
+              {CONTENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+          </div>
+        </div>
+      </section>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3" role="group" aria-label="Filter jobs">
-        <select className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Filter by status">
-          {JOB_STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
-          ))}
-        </select>
-        <select className={selectClass} value={brand} onChange={(e) => setBrand(e.target.value)} aria-label="Filter by brand">
-          {BRANDS.map((b) => (
-            <option key={b.value} value={b.value}>{b.label}</option>
-          ))}
-        </select>
-        <select className={selectClass} value={contentType} onChange={(e) => setContentType(e.target.value)} aria-label="Filter by content type">
-          {CONTENT_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>{t.label}</option>
-          ))}
-        </select>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-muted" role="status">
+          {isLoading ? "Loading jobs…" : `${jobs.length} job${jobs.length === 1 ? "" : "s"}`}
+        </p>
+        <Button onClick={() => setShowCreate(true)}><Icon name="plus" className="h-4 w-4" /> New job</Button>
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Spinner size="lg" />
-        </div>
+        <div className="flex justify-center py-12"><Spinner size="lg" /></div>
       ) : jobs.length === 0 ? (
-        <p className="text-sm text-gray-500">
-          No jobs match the current filters. Start one with “New Job”.
-        </p>
+        <p className="panel px-5 py-8 text-sm text-muted">No jobs match these filters. Start one with “New job”.</p>
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-3">
           {jobs.map((job) => (
-            <JobRow key={job.id} job={job} onMutate={mutate} />
+            <li key={job.id}>
+              <JobRow
+                job={job}
+                onMutate={mutate}
+                rewriteMode={rewriteMode}
+                rewriting={rewriting === job.id}
+                onRewrite={() => rewrite(job)}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {showCreate && (
         <CreateJobModal
           onClose={() => setShowCreate(false)}
-          onCreated={() => {
-            setShowCreate(false);
-            mutate();
-          }}
+          onCreated={() => { setShowCreate(false); mutate(); }}
         />
       )}
     </div>
   );
 }
 
-function JobRow({ job, onMutate }: { job: JobSummary; onMutate: () => void }) {
+function JobRow({
+  job,
+  onMutate,
+  rewriteMode,
+  rewriting,
+  onRewrite,
+}: {
+  job: JobSummary;
+  onMutate: () => void;
+  rewriteMode?: boolean;
+  rewriting?: boolean;
+  onRewrite?: () => void;
+}) {
   const [acting, setActing] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
-  const act = useCallback(
-    async (action: "approve" | "cancel" | "retry", e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      setActing(action);
-      setActionError("");
-      try {
-        await jobAction(job.id, action);
-        onMutate();
-      } catch (err) {
-        setActionError(err instanceof Error ? err.message : "Action failed");
-      } finally {
-        setActing(null);
-      }
-    },
-    [job.id, onMutate]
-  );
-
-  const canApprove = job.status === "awaiting_approval";
-  const canCancel = job.status === "running" || job.status === "awaiting_approval";
-  const canRetry = job.status === "failed" || job.status === "cancelled";
+  const act = useCallback(async (action: "approve" | "cancel" | "retry") => {
+    setActing(action); setActionError("");
+    try { await jobAction(job.id, action); onMutate(); }
+    catch (err) { setActionError(err instanceof Error ? err.message : "Action failed"); requestAnimationFrame(() => errorRef.current?.focus()); }
+    finally { setActing(null); setConfirmCancel(false); }
+  }, [job.id, onMutate]);
 
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition-colors hover:bg-gray-50">
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          href={`/jobs/${job.id}`}
-          className="min-w-0 flex-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        >
-          <h3 className="truncate text-sm font-medium text-gray-900">{job.title}</h3>
-          <p className="mt-1 text-xs text-gray-500">
-            {job.brand ?? "unrouted"} · {job.content_type ?? "—"} ·{" "}
-            {job.revision_count}/{job.max_revisions} revisions
+    <article className="panel p-4 sm:p-5">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href={`/jobs/${job.id}`} className="text-sm font-semibold text-ink hover:text-accent hover:underline">
+              {job.title}
+            </Link>
+            <StatusChip variant={chipVariant(job.status)}>{STATUS_LABELS[job.status] ?? job.status}</StatusChip>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            {job.brand ?? "unrouted"} · {job.content_type ?? "—"} · {job.revision_count}/{job.max_revisions} revisions
           </p>
-        </Link>
-        <div className="flex shrink-0 items-center gap-3">
-          <span className="hidden text-xs text-gray-500 sm:inline">
-            {new Intl.DateTimeFormat("en-US", {
-              dateStyle: "medium",
-              timeStyle: "short",
-            }).format(new Date(job.created_at))}
-          </span>
-          <Badge variant={jobStatusVariant(job.status)}>
-            {job.status.replace("_", " ")}
-          </Badge>
-          {actionError && (
-            <span className="text-xs text-red-600" role="alert">{actionError}</span>
-          )}
-          {canApprove && (
-            <Button size="sm" loading={acting === "approve"} onClick={(e) => act("approve", e)}>
-              Approve
+          <p className="mt-1 font-mono text-[11px] text-muted">
+            {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(job.created_at))}
+          </p>
+          <div className="mt-3"><ProgressRail stages={railFor(job.status)} summary={`${job.revision_count} revision${job.revision_count === 1 ? "" : "s"}`} compact /></div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {rewriteMode && onRewrite && (
+            <Button size="sm" loading={rewriting} onClick={onRewrite}>
+              <Icon name="rewrite" className="h-4 w-4" /> Rewrite
             </Button>
           )}
-          {canCancel && (
-            <Button
-              size="sm"
-              variant="secondary"
-              loading={acting === "cancel"}
-              onClick={(e) => act("cancel", e)}
-            >
-              Cancel
-            </Button>
+          {job.status === "awaiting_approval" && (
+            <Button size="sm" loading={acting === "approve"} onClick={() => act("approve")}><Icon name="check" className="h-4 w-4" /> Approve</Button>
           )}
-          {canRetry && (
-            <Button
-              size="sm"
-              variant="secondary"
-              loading={acting === "retry"}
-              onClick={(e) => act("retry", e)}
-            >
-              Retry
-            </Button>
+          {(job.status === "running" || job.status === "awaiting_approval") && (
+            <Button size="sm" variant="secondary" onClick={() => setConfirmCancel(true)}><Icon name="stop" className="h-4 w-4" /> Cancel</Button>
           )}
+          {(job.status === "failed" || job.status === "cancelled") && (
+            <Button size="sm" variant="secondary" loading={acting === "retry"} onClick={() => act("retry")}><Icon name="retry" className="h-4 w-4" /> Retry</Button>
+          )}
+          <Link href={`/jobs/${job.id}`} className="inline-flex min-h-11 items-center rounded-chip border border-line px-3 text-xs font-semibold text-ink hover:bg-raised">
+            Open
+          </Link>
         </div>
       </div>
-    </div>
+      {actionError && (
+        <p ref={errorRef} tabIndex={-1} className="mt-3 text-sm font-medium text-danger" role="alert">{actionError}</p>
+      )}
+      {confirmCancel && (
+        <Modal open onClose={() => setConfirmCancel(false)} title="Cancel this job?">
+          <p className="text-sm text-muted">The current pipeline run will stop. You can retry the job later.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setConfirmCancel(false)}>Keep running</Button>
+            <Button variant="danger" loading={acting === "cancel"} onClick={() => act("cancel")}>Cancel job</Button>
+          </div>
+        </Modal>
+      )}
+    </article>
   );
 }
 
-function CreateJobModal({
-  onClose,
-  onCreated,
-}: {
-  onClose: () => void;
-  onCreated: () => void;
-}) {
+function CreateJobModal({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [request, setRequest] = useState("");
   const [title, setTitle] = useState("");
   const [brand, setBrand] = useState("");
   const [contentType, setContentType] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const briefRef = useRef<HTMLTextAreaElement>(null);
 
-  const handleSubmit = useCallback(
-    async (e: React.FormEvent) => {
-      e.preventDefault();
-      setLoading(true);
-      setError("");
-      try {
-        await createJob({
-          request,
-          title: title || undefined,
-          brand: brand || undefined,
-          content_type: contentType || undefined,
-        });
-        onCreated();
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to create job");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [request, title, brand, contentType, onCreated]
-  );
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (request.trim().length < 10) {
+      setError("Content brief: enter at least 10 characters.");
+      requestAnimationFrame(() => briefRef.current?.focus());
+      return;
+    }
+    setLoading(true); setError("");
+    try {
+      await createJob({ request, title: title || undefined, brand: brand || undefined, content_type: contentType || undefined });
+      onCreated();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create job");
+    } finally { setLoading(false); }
+  }, [request, title, brand, contentType, onCreated]);
 
   return (
-    <Modal open={true} onClose={onClose} title="New Content Job">
-      <form onSubmit={handleSubmit} className="space-y-4">
+    <Modal open onClose={onClose} title="New content job">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <div>
-          <label htmlFor="job-request" className="block text-sm font-medium text-gray-700">
-            Content Brief
-          </label>
+          <label htmlFor="job-request" className="block text-sm font-medium text-ink">Content brief <span className="text-danger" aria-hidden="true">*</span></label>
+          <p id="job-request-hint" className="mt-1 text-xs text-muted">Describe the page you want produced. Minimum 10 characters.</p>
           <textarea
+            ref={briefRef}
             id="job-request"
             rows={5}
             value={request}
             onChange={(e) => setRequest(e.target.value)}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? "job-request-error" : "job-request-hint"}
             placeholder="e.g. Write a MasterShield vs LeafFilter comparison page"
-            className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-2 block w-full rounded-chip border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted"
             required
-            minLength={10}
           />
+          {error && <p id="job-request-error" className="mt-1.5 text-sm font-medium text-danger" role="alert">{error}</p>}
         </div>
-        <Input
-          id="job-title"
-          label="Title (optional)"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Defaults to the first line of the brief"
-        />
-        <div className="grid grid-cols-2 gap-4">
+        <Input id="job-title" label="Title" hint="Optional — defaults to the first line of the brief" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Job title" />
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="job-brand" className="block text-sm font-medium text-gray-700">
-              Brand
-            </label>
-            <select
-              id="job-brand"
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            >
-              {BRANDS.map((b) => (
-                <option key={b.value} value={b.value}>{b.label}</option>
-              ))}
+            <label htmlFor="job-brand" className="mb-1.5 block text-sm font-medium text-ink">Brand</label>
+            <select id="job-brand" className={selectClass} value={brand} onChange={(e) => setBrand(e.target.value)}>
+              {BRANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="job-type" className="block text-sm font-medium text-gray-700">
-              Content Type
-            </label>
-            <select
-              id="job-type"
-              value={contentType}
-              onChange={(e) => setContentType(e.target.value)}
-              className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-            >
-              {CONTENT_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
+            <label htmlFor="job-type" className="mb-1.5 block text-sm font-medium text-ink">Content type</label>
+            <select id="job-type" className={selectClass} value={contentType} onChange={(e) => setContentType(e.target.value)}>
+              {CONTENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
             </select>
           </div>
         </div>
-        {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2 border-t border-line pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={loading}>Start Pipeline</Button>
+          <Button type="submit" loading={loading}>Start pipeline</Button>
         </div>
       </form>
     </Modal>

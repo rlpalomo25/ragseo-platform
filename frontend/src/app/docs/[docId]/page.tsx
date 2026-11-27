@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AuthGuard } from "@/components/layout/AuthGuard";
-import { Sidebar } from "@/components/layout/Sidebar";
-import { Header } from "@/components/layout/Header";
-import { SkipLink } from "@/components/ui/SkipLink";
+import { AppShell } from "@/components/layout/AppShell";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
+import { Icon } from "@/components/ui/Icon";
 import { DocViewer } from "@/components/docs/DocViewer";
 import { DocTableOfContents } from "@/components/docs/DocTableOfContents";
 import { useDoc } from "@/lib/hooks/useDocs";
@@ -17,18 +15,9 @@ export default function DocDetailPage() {
   const params = useParams<{ docId: string }>();
   const docId = typeof params?.docId === "string" ? params.docId : null;
   return (
-    <AuthGuard>
-      <SkipLink />
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <div className="ml-64 flex-1">
-          <Header />
-          <main id="main-content" className="p-6" tabIndex={-1}>
-            {docId && <DocDetailContent docId={docId} />}
-          </main>
-        </div>
-      </div>
-    </AuthGuard>
+    <AppShell eyebrow="Doctrine" title="Document" description="Governing doctrine, provenance and cross-references.">
+      {docId && <DocDetailContent docId={docId} />}
+    </AppShell>
   );
 }
 
@@ -46,7 +35,8 @@ function DocDetailContent({ docId }: { docId: string }) {
 
   if (error || !doc) {
     return (
-      <p className="py-12 text-center text-sm text-red-600" role="alert">
+      <p className="panel px-5 py-8 text-center text-sm font-medium text-danger" role="alert">
+        <Icon name="alert" className="mr-2 inline h-4 w-4" />
         Failed to load document.
       </p>
     );
@@ -57,27 +47,28 @@ function DocDetailContent({ docId }: { docId: string }) {
       <div className="mb-6">
         <Link
           href="/docs"
-          className="text-sm text-brand-600 hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
         >
-          ← Back to documents
+          <Icon name="arrow-left" className="h-4 w-4" />
+          Back to documents
         </Link>
         <div className="mt-2 flex items-start gap-3">
-          <h1 className="text-2xl font-bold text-gray-900">{doc.title}</h1>
+          <h2 className="text-xl font-semibold tracking-tight text-ink">{doc.title}</h2>
           {doc.version && <Badge>v{doc.version}</Badge>}
           {doc.doc_type && <Badge>{doc.doc_type}</Badge>}
         </div>
-        <p className="mt-1 text-sm text-gray-500">{doc.filename}</p>
+        <p className="mt-1 font-mono text-xs text-muted">{doc.filename}</p>
         {doc.chunk_count != null && (
-          <div className="mt-3 flex items-center gap-2 text-xs text-gray-500">
+          <div className="mt-3 flex items-center gap-2 text-xs text-muted">
             <span>Embedded</span>
-            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+            <div className="h-1.5 w-40 overflow-hidden rounded-full bg-raised" aria-hidden="true">
               <div
                 className={`h-full rounded-full ${
                   doc.embedded_chunks === doc.chunk_count
-                    ? "bg-green-500"
+                    ? "bg-success"
                     : (doc.embedded_chunks ?? 0) < doc.chunk_count * 0.9
-                    ? "bg-amber-500"
-                    : "bg-brand-500"
+                    ? "bg-warning"
+                    : "bg-accent"
                 }`}
                 style={{
                   width: `${doc.chunk_count ? Math.round(((doc.embedded_chunks ?? 0) / doc.chunk_count) * 100) : 0}%`,
@@ -92,16 +83,16 @@ function DocDetailContent({ docId }: { docId: string }) {
       </div>
 
       {refs && refs.outgoing.length > 0 && (
-        <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <h2 className="mb-2 text-sm font-semibold text-gray-700">References</h2>
-          <div className="flex flex-wrap gap-1">
+        <section aria-label="References" className="panel mb-6 p-4">
+          <h2 className="eyebrow mb-2">References</h2>
+          <ul className="flex flex-wrap gap-1">
             {refs.outgoing.map((r) => (
-              <span key={r.target} className="rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600">
+              <li key={r.target} className="rounded-chip border border-line bg-raised px-2 py-0.5 text-xs text-muted">
                 Doc {r.target}
-              </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
       )}
 
       <div className="flex gap-8">

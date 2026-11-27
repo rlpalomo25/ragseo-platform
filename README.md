@@ -1,6 +1,6 @@
-# RAGSEO Platform
+# Odin: SEO Engine
 
-Content-production platform that operationalizes the RAGSEO doctrine library
+Content-production platform that operationalizes the Odin: SEO Engine doctrine library
 (`../Doc *.md`): it ingests the doctrine corpus into a searchable, chunked,
 embedding-backed store and routes content requests through AI agents grounded
 in retrieved doctrine.
@@ -44,7 +44,7 @@ back to keyword-only.
 **After switching providers or changing models/dimensions**, a new Alembic
 migration may be required (the vector column dimension and HNSW index are fixed
 at migration time) and the corpus must be re-embedded: restart, then hit
-`POST /api/docs/reingest` as admin. Re-ingest re-embeds unchanged documents
+`POST /api/ingest/reingest` as admin. Re-ingest re-embeds unchanged documents
 whenever their chunks are missing vectors, so a provider change backfills cleanly.
 
 ## Layout
@@ -120,7 +120,7 @@ status, verification log, and next steps.
 
 ## License
 
-**Proprietary — paid commercial software.** RAGSEO Platform is not open
+**Proprietary — paid commercial software.** Odin: SEO Engine is not open
 source. Use, modification, and distribution are governed by the license you
 purchased. You must have a valid paid license to run this software. See
 `LICENSE` for the full terms; contact the maintainer for licensing.

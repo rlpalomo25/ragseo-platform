@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.models.audit import AuditLog
 from app.models.job import AgentJob
 
@@ -85,7 +87,7 @@ def test_calendar_create_job_links_entry(client, db_session, test_user, monkeypa
     assert body["entry"]["job_status"] == "running"
     assert len(dispatched) == 1
 
-    job = db_session.query(AgentJob).filter(AgentJob.id == body["job_id"]).first()
+    job = db_session.query(AgentJob).filter(AgentJob.id == UUID(body["job_id"])).first()
     assert job is not None
     assert job.brand == "mastershield"
     assert job.content_type == "comparison"

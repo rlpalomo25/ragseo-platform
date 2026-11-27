@@ -1,4 +1,7 @@
-# Project Memory — RAGSEO Platform
+# Project Memory — Odin: SEO Engine
+
+> **Read § UI rebuild — 2026-11-24 (near the end of this file) for the current state of the
+> in-progress worktree.** The snapshot table below is historical (2026-10-28).
 
 ## Objective
 Ship a production-grade SEO content platform: weekly external market data (GSC/GA4/Ubersuggest/
@@ -849,3 +852,138 @@ Also on the login path:
 - **Audit**: `backend/app/services/audit.py` (`log_audit`, flush+explicit commit) · durable 403s in `backend/app/dependencies.py` (`_deny`, `commit=True`) · read-only routes `backend/app/routers/jobs.py` + `routers/ingest.py` (`/api/users`, export) · tests `backend/tests/test_audit.py` (commit-counting)
 - **Doctrine delete/restore**: `DELETE /api/ingest/doctrine/delete` + `POST /api/ingest/doctrine/restore` in `backend/app/routers/ingest.py` (no new model, no migration) · status `deleted` + `file_hash` cleared + chunks removed on delete, content rewritten from `documents.content` on restore · library files refused · tests in `backend/tests/test_doctrine_upload.py` (65 total) · **UI now exists**: `frontend/src/components/docs/DoctrineManageCard.tsx` on `/docs`, fed by `GET /api/ingest/doctrine/uploads` (writer) + `useDoctrineUploads`/`deleteDoctrineFiles`/`restoreDoctrineFiles` in `frontend/src/lib/hooks/useIngest.ts`. Per-file restore status is `"restored"`, not `"deleted"`.
 - **Backup**: `scripts/backup_db.sh` (DB + `doctrine/` + `doctrine_uploads/` + `external_uploads/`, 14d, verifies dump+tar, cleans partials, `OFFBOX_CMD` hook) · `scripts/restore_doctrine.sh` (no-rebuild host recovery) · `docker-compose.prod.yml` mounts `./doctrine:/app/doctrine:ro` + `./doctrine_uploads:/app/uploads/doctrine` on **both** backend and celery-worker (`72ad169`)
+
+---
+
+## UI rebuild — 2026-11-24 (current worktree, read this for the active task)
+
+### Workspace / isolation
+
+- Worktree: `/home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild`. Original checkout
+  (`/home/roberto/Documents/mmgg/RAGv2/ragseo-platform`) is untouched, except two **pre-existing
+  untracked** files (`implementation_plan.md`, `ui_rebuild_details.md`) — ask before editing those.
+- `frontend/node_modules` is an **untracked symlink into the original checkout** — never commit it.
+- New UI dev server on `http://192.168.0.19:6969` (and `100.91.243.0:6969`), started with
+  `NEXT_PUBLIC_API_URL=http://192.168.0.19:8000`. Original dockerized frontend stays on `:3000`
+  and must not be stopped. Backend CORS already allows `:6969`.
+- Everything in this section is **uncommitted** in the worktree. VPS (`157.230.2.51`) still runs
+  the older commit — nothing here has been pushed or deployed to VPS.
+
+### Product/visual decisions
+
+- Branding stays **Odin: SEO Engine**; machine identifiers stay `ragseo`.
+- Palette: yellow-green accent, dim grey, white; dark theme too. Contrast audit **44/44 pass**
+  in both themes. Command:
+  `node /home/roberto/.claude/skills/synced/286bb582-c20c-40cc-87ea-17e038eeddae_8a696da1-3586-4423-ad95-f606e2660c8c/intopia-web-accessibility/scripts/check-colour-contrast.js frontend/design/palette.json`
+- Accessibility baseline preserved: 44px targets, visible focus rings, `aria-current`, landmarks,
+  one `<h1>`, icon+text statuses, `prefers-reduced-motion` honoured via `motion-reduce:transition-none`
+  plus a global `globals.css` block.
+
+### Navigation + Writer
+
+- Final menu is exactly two animated accordion groups: **Writer** and **Doctrine**. Dashboard,
+  Weekly Exports, Pipeline, Performance, Agents, Data Ingest and Users were removed from the menu
+  but **remain reachable by URL**.
+- `NavGroup.tsx`: button disclosure with `aria-expanded`/`aria-controls`, `grid-template-rows` +
+  opacity animation, collapsed children get `tabIndex={-1}` and panel `aria-hidden`; accent rail
+  decorative. `Sidebar.tsx` uses `useSearchParams()` so `AppShell.tsx` wraps it in `<Suspense>`.
+  Mobile drawer focus trap excludes `a[tabindex="-1"]` and disabled buttons.
+- `Write new article` → `/jobs?new=1` (auto-opens the existing create-job modal).
+  `ReWrite an old Article` → `/jobs?view=rewrite` (per-job Rewrite button).
+- **Deviation:** Rewrite seeds a fresh job with `POST /api/jobs` and a rewrite brief. It does
+  **not** call `/retry`, because `retry_job` only accepts `failed`/`cancelled` jobs and cannot
+  rewrite a finished article.
+
+### Doctrine (full-window library, reader, editor, delete)
+
+- `/docs` passes the new `AppShell fullWidth` flag: no `max-w-[1400px]` wrapper / outer padding,
+  so toolbar, headings, rows and pagination span the window. `DocCard.tsx` is a bordered table
+  row (title/filename, badges, version, chunk-coverage bar, actions, snippet) — no card chrome.
+- Each row has three 44px icon+label actions: **View / Read**, **Modify**, **Delete**
+  (Modify/Delete only for admin/writer). Semantic `<section aria-label>`, `<ul>/<li>` retained.
+- `DocReader.tsx` (new): full-viewport dialog portalled to `document.body`; top bar, scrollable
+  `DocViewer` article, `DocTableOfContents` rail on `xl`; focus trap, `inert` background,
+  Escape/back close, trigger-focus return. Replaced the earlier inline two-pane reader.
+- `DocEditor.tsx` (new): **full-page code-editor**, replaced `DocEditorModal.tsx` (deleted).
+  Synced line-number gutter (`translateY(-scrollTop)` mirror, `wrap="off"`, 14px/24px monospace),
+  current line highlighted, bottom status bar with Ln/Col, line/word/char counts (deliberately
+  **not** an aria-live region). Ctrl/⌘+S saves; Escape/back close with unsaved-changes guard;
+  Tab left to browser; local focus trap, `inert` background, trigger-focus return; dirty state
+  in `role="status"` wrapper; save errors `role="alert"` and focused; success uses icon+text
+  `StatusChip`. Gutter `aria-hidden`, textarea has sr-only label + hint.
+- `DocDeleteDialog.tsx` (new): destructive confirmation via shared `Modal`, names the document,
+  safe default action, error handling.
+- `useDocMutations()` in `useDocs.ts` revalidates all cached `/api/docs` keys via one
+  `useSWRConfig().mutate`. Editor `onSaved` is a no-op on purpose — keep the editor open so its
+  "Saved — live for agents" status stays visible; the hook revalidates the list/detail caches.
+
+### Backend write API + migration
+
+- `Document.content_overridden` boolean; migration `0011_editable_doctrine` — **single head**
+  (`0001 → ... → 0010_audit_logs → 0011_editable_doctrine`). Verified via alembic in a throwaway
+  container.
+- `PUT /api/docs/{id}` (`DocumentUpdate`, writer/admin): replaces content, recomputes word count/
+  hash/`last_updated`, re-chunks/re-embeds, rebuilds references, writes audit entry, sets
+  `content_overridden=True`.
+- `DELETE /api/docs/{id}` (writer/admin): **soft** delete (`status='deleted'`), audited; retrieval
+  filters on `status='active'`, source file untouched.
+- Reconcile guards in `doc_ingestion.py`: `_needs_backfill` and `_ingest_one` skip overridden rows
+  so the hourly scan cannot restore baked/uploaded file bytes over an edit. A soft-deleted row with
+  unchanged hash also stays deleted (`_ingest_one` early-returns).
+- `_to_response()` now returns `content_overridden`.
+- Tests: `backend/tests/test_document_editing.py` (4 new). Full suite **345 passed** in a throwaway
+  container from image `ragseo-platform-backend` with worktree `app`/`tests`/`pytest.ini`/`alembic`
+  mounted read-only (no local pytest). Command shape used:
+  `docker run --rm --entrypoint /bin/sh -v "$PWD/backend/app:/app/app:ro" ... -w /app ragseo-platform-backend -c 'python -m pytest -q'`.
+
+### Deployment of the new backend (done)
+
+- Root cause of "method not allowed" on save: live backend still mounted the original checkout,
+  had only `GET /api/docs/{id}` → FastAPI 405.
+- Added `docker-compose.worktree.yml`: overlay on the **original** compose file that replaces only
+  `app`/`alembic`/`tests` bind mounts for `backend` and `celery-worker`. Doctrine, external and
+  upload folders stay on originals. Command:
+  `docker compose -f /home/roberto/Documents/mmgg/RAGv2/ragseo-platform/docker-compose.yml -f docker-compose.worktree.yml up -d backend celery-worker`
+- Containers recreated; entrypoint ran `alembic upgrade head` → `0011` applied automatically.
+  Verified: `PUT`/`DELETE` now return **401** (auth challenge, not 405) and live OpenAPI lists
+  `DELETE, GET, PUT` on `/api/docs/{doc_id}`.
+- Migrations auto-run on container start via `backend/docker-entrypoint.sh` → `scripts/migrate.py`
+  (advisory lock, `alembic upgrade head`).
+
+### Verification (all green after the full-window change)
+
+- `npx tsc --noEmit` clean · `npm run lint` clean · `next build` **14/14 pages** ·
+  LAN `/docs` 200 · backend 345 passed · contrast 44/44.
+- `next.config.mjs` is restored to `output: "standalone"`; `frontend/.next-build` deleted.
+- Build workaround: `distDir: ".next-build"` conflicts with `output: "standalone"` (ENOENT on
+  `standalone/.next-build/routes-manifest.json`). For verification only: temporarily remove
+  `output: "standalone"` and set `distDir: ".next-build"`, build, then restore config and delete
+  `.next-build`. Backups used `/tmp/opencode/next.config.mjs.bak*`.
+- Shell quirk: inside `for` loops in this harness, `curl`/`grep`/`sort` resolved as "command not
+  found"; use absolute `/usr/bin/curl`, `/usr/bin/grep`, etc.
+- Dev-server recovery (2026-11-25): a restart that `mv`'d `.next` aside while an older `next dev`
+  was still writing into the recreated directory produced `Cannot find module './484.js'` and
+  500s on `/login`, `/icon.svg`, etc. Fix: start `next dev -H 0.0.0.0 -p 6969` fresh with `.next`
+  absent (no stale chunks). Verified `/`, `/docs`, `/calendar` all 200; original `:3000` still 200.
+- A **Content Calendar** feature (migration `0012_content_calendar`, `backend/app/{models,routers,
+  schemas,services}/calendar.py`, `frontend/src/app/calendar/`, `useCalendar.ts`) is now present in
+  the worktree as untracked files. It is **not** part of the §8 menu/Doctrine work and was left
+  untouched; check its owner before editing or committing.
+
+### Documentation updated
+
+- `IMPLEMENTATION_PLAN.md` §8 marked COMPLETE with four deliberate deviations (rewrite via
+  `POST /api/jobs`, full-page editor, full-bleed library + full-page reader, build workaround).
+- `task.md` §8 all checked; `system_architecture.md` and
+  `frontend/design/accessibility-audit.md` describe the two new full-page dialogs and full-window
+  table; `memory.md` points here.
+
+### Still to do / next move
+
+1. **Keyboard-only pass with reduced motion enabled**: sidebar accordion, mobile drawer, docs row
+   actions, editor dirty guard, delete dialog, reader close.
+2. Decide whether to commit these worktree changes (and whether to push/deploy to VPS). Nothing is
+   committed; VPS deployment needs the usual rebuild/push flow (`prompts/03-push-redeploy.md`) plus
+   migration `0011`.
+3. Historical backlog from earlier memory still applies: backup cron on VPS was never installed;
+   the 2026-10-28 security wave was uncommitted at that time — check current state before acting.

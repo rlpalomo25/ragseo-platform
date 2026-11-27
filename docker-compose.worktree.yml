@@ -1,0 +1,28 @@
+# Overlay for running the shared stack against this isolated worktree's backend.
+# Use with the ORIGINAL compose file as the first -f so project name, .env,
+# network and all other bind mounts stay exactly as deployed:
+#
+#   docker compose \
+#     -f /home/roberto/Documents/mmgg/RAGv2/ragseo-platform/docker-compose.yml \
+#     -f docker-compose.worktree.yml \
+#     up -d backend celery-worker
+#
+# Only the app/alembic/tests mounts are replaced; doctrine, external and upload
+# folders remain the originals so no data path changes.
+services:
+  backend:
+    build:
+      context: /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend
+    volumes:
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/app:/app/app:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/alembic:/app/alembic:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/tests:/app/tests:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/pytest.ini:/app/pytest.ini:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/requirements-dev.txt:/app/requirements-dev.txt:ro
+
+  celery-worker:
+    build:
+      context: /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend
+    volumes:
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/app:/app/app:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/alembic:/app/alembic:ro

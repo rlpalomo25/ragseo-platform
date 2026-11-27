@@ -1,7 +1,7 @@
 # Weekly GSC / Market-Data Import — Master Prompt
 
 Run the weekly external market-data import end-to-end (GSC / GA4 / Ubersuggest /
-calls / leads) into the RAGSEO platform. The import is **idempotent**
+calls / leads) into the Odin: SEO Engine platform. The import is **idempotent**
 (hash-deduped), so re-running is safe.
 
 Follow the steps below in order. Each step has a dedicated prompt with operator

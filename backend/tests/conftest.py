@@ -68,6 +68,7 @@ ALL_TABLES = [
     DomainReport.__table__,
     DomainMetric.__table__,
     ContentPublication.__table__,
+    ContentCalendarEntry.__table__,
     ContentPerformanceSnapshot.__table__,
     LearningSignal.__table__,
     ContentCalendarEntry.__table__,

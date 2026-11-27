@@ -3,14 +3,17 @@ import { Providers } from "@/components/Providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RAGSEO Platform",
-  description: "Content production platform for RAGSEO",
+  title: {
+    default: "Odin: SEO Engine · Control Room",
+    template: "%s · Odin: SEO Engine",
+  },
+  description: "Doctrine, agents and content production pipeline for Odin: SEO Engine.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-gray-50 text-gray-900 antialiased dark:bg-gray-950 dark:text-gray-100">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body className="min-h-screen bg-canvas text-ink antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>

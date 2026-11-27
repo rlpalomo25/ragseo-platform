@@ -1,14 +1,14 @@
-# RAGSEO Platform — Requirements Document
+# Odin: SEO Engine — Requirements Document
 
 **Version:** 0.1 (initial draft, August 20, 2026)
-**Source of truth for product intent:** the RAGSEO doctrine library (`/home/roberto/RAGv2/*.md`, 122 docs), especially Doc 230 (System Governor & Pipeline Orchestration), Docs 300–358 (Agent Instructions), Doc 122 (Retrieval & Chunking Doctrine).
+**Source of truth for product intent:** the Odin: SEO Engine doctrine library (`/home/roberto/RAGv2/*.md`, 122 docs), especially Doc 230 (System Governor & Pipeline Orchestration), Docs 300–358 (Agent Instructions), Doc 122 (Retrieval & Chunking Doctrine).
 **Codebase:** `ragseo-platform/` — FastAPI + PostgreSQL + Celery backend, Next.js 14 frontend.
 
 ---
 
 ## 1. Purpose
 
-A web platform that operationalizes the RAGSEO content-production doctrine: it ingests the doctrine library as a queryable corpus, routes content requests through an orchestrated multi-agent pipeline (routing → analysis → strategy → architecture → writing → audit → publishing), and enforces the doctrine's quality gates automatically instead of relying on manual process discipline.
+A web platform that operationalizes the Odin: SEO Engine content-production doctrine: it ingests the doctrine library as a queryable corpus, routes content requests through an orchestrated multi-agent pipeline (routing → analysis → strategy → architecture → writing → audit → publishing), and enforces the doctrine's quality gates automatically instead of relying on manual process discipline.
 
 ## 2. Current State (as built)
 

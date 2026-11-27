@@ -189,6 +189,10 @@ def _new_stats(**extra) -> dict:
 
 def _needs_backfill(db: DBSession, doc: Document) -> bool:
     """True when a hash-unchanged document still needs chunks and/or vectors."""
+    if doc.content_overridden:
+        # Website edits live only in the DB; the on-disk file is intentionally
+        # stale. Never let a backfill sweep pull the old bytes back in.
+        return False
     has_chunks = db.query(DocChunk).filter(DocChunk.document_id == doc.id).first() is not None
     if not has_chunks:
         # File unchanged but never chunked/embedded — backfill.
@@ -240,6 +244,12 @@ def _ingest_one(
     now = datetime.now(UTC)
 
     existing_by_filename = by_filename.get(filename)
+    if existing_by_filename is not None and existing_by_filename.content_overridden:
+        # An editor saved a DB-only override. The baked/uploaded file still holds
+        # the old bytes, so the hourly reconcile must skip this row entirely or
+        # it would silently undo the user's edit.
+        logger.info("Skipping reconcile for UI-edited Doc %s (%s)", doc_number, filename)
+        return "skipped"
     if existing_by_filename is not None and existing_by_filename.file_hash == fhash:
         if backfill and _needs_backfill(db, existing_by_filename):
             _rechunk_document(db, existing_by_filename, stats)

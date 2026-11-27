@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+from hashlib import sha256
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -5,12 +7,13 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session as DBSession
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_admin
+from app.dependencies import get_current_user, require_writer
 from app.models.chunk import DocChunk
 from app.models.document import DocReference, Document
 from app.models.user import User
-from app.schemas.document import DocumentDetail, DocumentList, DocumentResponse
-from app.services.doc_ingestion import ingest_all_docs
+from app.schemas.document import DocumentDetail, DocumentList, DocumentResponse, DocumentUpdate
+from app.services.audit import log_audit
+from app.services.doc_ingestion import _new_stats, _rebuild_references, _rechunk_document
 from app.services.retrieval import RetrievedChunk, retrieve
 
 router = APIRouter()
@@ -52,6 +55,7 @@ def _to_response(
         series=doc.series,
         doc_type=doc.doc_type,
         status=doc.status,
+        content_overridden=doc.content_overridden,
         word_count=doc.word_count,
         last_updated=doc.last_updated.isoformat() if doc.last_updated else None,
         snippet=snippet,
@@ -176,6 +180,73 @@ def get_document(doc_id: UUID, user: User = Depends(get_current_user), db: DBSes
     )
 
 
+@router.put("/{doc_id}", response_model=DocumentDetail)
+def update_document(
+    doc_id: UUID,
+    payload: DocumentUpdate,
+    user: User = Depends(require_writer),
+    db: DBSession = Depends(get_db),
+):
+    """Overwrite a doctrine document's content from the website editor.
+
+    The edit lives in the database, not on disk: the baked doctrine folder is
+    read-only in Docker and the hourly reconcile would otherwise restore the old
+    bytes. ``content_overridden`` tells the reconcile to leave this row alone.
+    """
+    doc = db.query(Document).filter(Document.id == doc_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if doc.status == "deleted":
+        raise HTTPException(status_code=409, detail="Cannot edit a deleted document")
+    if not payload.content.strip():
+        raise HTTPException(status_code=400, detail="Content cannot be empty")
+
+    doc.content = payload.content
+    doc.word_count = len(payload.content.split())
+    doc.file_hash = sha256(payload.content.encode("utf-8")).hexdigest()
+    doc.last_updated = datetime.now(UTC)
+    doc.content_overridden = True
+
+    _rechunk_document(db, doc, stats=_new_stats())
+    _rebuild_references(db, active_only=True)
+    log_audit(
+        db,
+        user=user,
+        action="doctrine.update",
+        route=f"/api/docs/{doc_id}",
+        detail=f"Doc {doc.doc_number} edited in the website",
+    )
+    db.commit()
+    detail = _to_response(doc, _chunk_stats(db, [doc.id]).get(str(doc.id))).model_dump()
+    return DocumentDetail(**detail, content=doc.content, file_hash=doc.file_hash)
+
+
+@router.delete("/{doc_id}", response_model=DocumentResponse)
+def delete_document(
+    doc_id: UUID,
+    user: User = Depends(require_writer),
+    db: DBSession = Depends(get_db),
+):
+    """Soft-delete a doctrine document; retrieval filters on ``status``."""
+    doc = db.query(Document).filter(Document.id == doc_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    if doc.status == "deleted":
+        raise HTTPException(status_code=409, detail="Document already deleted")
+
+    doc.status = "deleted"
+    doc.last_updated = datetime.now(UTC)
+    log_audit(
+        db,
+        user=user,
+        action="doctrine.delete",
+        route=f"/api/docs/{doc_id}",
+        detail=f"Doc {doc.doc_number} deleted from the website",
+    )
+    db.commit()
+    return _to_response(doc, _chunk_stats(db, [doc.id]).get(str(doc.id)))
+
+
 @router.get("/{doc_id}/references")
 def get_references(doc_id: UUID, user: User = Depends(get_current_user), db: DBSession = Depends(get_db)):
     doc = db.query(Document).filter(Document.id == doc_id).first()
@@ -187,9 +258,3 @@ def get_references(doc_id: UUID, user: User = Depends(get_current_user), db: DBS
     incoming_docs = db.query(Document).filter(Document.id.in_([r.source_doc_id for r in referenced_by])).all()
     incoming = [{"doc_number": d.doc_number, "title": d.title} for d in incoming_docs]
     return {"outgoing": outgoing, "incoming": incoming}
-
-
-@router.post("/reingest")
-def reingest_documents(admin: User = Depends(require_admin), db: DBSession = Depends(get_db)):
-    stats = ingest_all_docs(db)
-    return {"message": "Reingestion complete", "stats": stats}
