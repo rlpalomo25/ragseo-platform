@@ -116,7 +116,7 @@ human-review note, and the mechanical critical-fail override all exercised live.
 - `.env` contains valid `ANTHROPIC_API_KEY`; gitignored + excluded from Docker builds.
   **Key was pasted into chat — rotate it when convenient.**
 - `VOYAGE_API_KEY` **not set** → system runs keyword-only search. To enable
-  semantic retrieval: add key, restart, `POST /api/docs/reingest` as admin.
+  semantic retrieval: add key, restart, `POST /api/ingest/reingest` as admin.
 - Default dev login: `admin` / `changeme`. Cookie jar for curl testing:
   `/tmp/opencode/ragseo-cookies.txt`.
 - Tests: `cd backend && PYTHONPATH=/tmp/opencode/ragseo-deps python3 -m pytest -q`
@@ -225,7 +225,7 @@ pass.
 ```
 # after any app code change: restart picks up the bind-mounted code
 sudo docker compose -f ragseo-platform/docker-compose.yml restart backend
-curl -X POST http://localhost:8000/api/docs/reingest -b /tmp/opencode/ragseo-cookies.txt
+curl -X POST http://localhost:8000/api/ingest/reingest -b /tmp/opencode/ragseo-cookies.txt
 # verify: embedding_failures=0; SQL:
 #   SELECT count(*) FROM doc_chunks WHERE embedding IS NULL;  -- expect 0
 # semantic search: /api/docs/search?q=canonical%20entity%20library%20faq

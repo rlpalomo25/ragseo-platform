@@ -47,10 +47,10 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 2 — low-risk backend cleanup
 
-- [ ] Remove dead `parse_date()` in `external_ingest.py`
-- [ ] Remove unused `app/schemas/__init__.py`
-- [ ] Remove duplicate `POST /api/docs/reingest` after confirming no external consumer
-- [ ] Verify `pytest -m "not integration"` and API health/calendar
+- [x] Remove dead `parse_date()` in `external_ingest.py`
+- [x] Remove unused `app/schemas/__init__.py`
+- [x] Remove duplicate `POST /api/docs/reingest`; README and plan now point to `/api/ingest/reingest`
+- [x] Verify 348 backend tests pass and API health/login/calendar are 200
 
 ## Step 3 — dependency/runtime trim
 

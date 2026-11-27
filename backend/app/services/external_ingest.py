@@ -174,10 +174,6 @@ def parse_compact_date(value) -> dt.date | None:
         return None
 
 
-def parse_date(value) -> dt.date | None:
-    return parse_iso_date(value) or parse_mdy(value) or parse_compact_date(value)
-
-
 def normalize_domain(value: str) -> str:
     d = (value or "").strip().lower().replace(" ", "")
     d = re.sub(r"^https?://", "", d)

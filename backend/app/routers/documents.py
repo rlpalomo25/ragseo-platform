@@ -7,13 +7,13 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session as DBSession
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_admin, require_writer
+from app.dependencies import get_current_user, require_writer
 from app.models.chunk import DocChunk
 from app.models.document import DocReference, Document
 from app.models.user import User
 from app.schemas.document import DocumentDetail, DocumentList, DocumentResponse, DocumentUpdate
 from app.services.audit import log_audit
-from app.services.doc_ingestion import _new_stats, _rebuild_references, _rechunk_document, ingest_all_docs
+from app.services.doc_ingestion import _new_stats, _rebuild_references, _rechunk_document
 from app.services.retrieval import RetrievedChunk, retrieve
 
 router = APIRouter()
@@ -258,9 +258,3 @@ def get_references(doc_id: UUID, user: User = Depends(get_current_user), db: DBS
     incoming_docs = db.query(Document).filter(Document.id.in_([r.source_doc_id for r in referenced_by])).all()
     incoming = [{"doc_number": d.doc_number, "title": d.title} for d in incoming_docs]
     return {"outgoing": outgoing, "incoming": incoming}
-
-
-@router.post("/reingest")
-def reingest_documents(admin: User = Depends(require_admin), db: DBSession = Depends(get_db)):
-    stats = ingest_all_docs(db)
-    return {"message": "Reingestion complete", "stats": stats}

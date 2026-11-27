@@ -44,7 +44,7 @@ back to keyword-only.
 **After switching providers or changing models/dimensions**, a new Alembic
 migration may be required (the vector column dimension and HNSW index are fixed
 at migration time) and the corpus must be re-embedded: restart, then hit
-`POST /api/docs/reingest` as admin. Re-ingest re-embeds unchanged documents
+`POST /api/ingest/reingest` as admin. Re-ingest re-embeds unchanged documents
 whenever their chunks are missing vectors, so a provider change backfills cleanly.
 
 ## Layout
