@@ -9,18 +9,16 @@ messages.create request therefore gets:
     capped so the combined worst-case wall time stays under the hard limit.
 """
 
+from __future__ import annotations
+
 import logging
 import time
-
-import anthropic
-from anthropic import (
-    Anthropic,
-    APIConnectionError,
-    APIStatusError,
-    APITimeoutError,
-)
+from typing import TYPE_CHECKING
 
 from app.config import get_settings
+
+if TYPE_CHECKING:
+    import anthropic
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -34,6 +32,8 @@ _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 
 def _is_retryable(exc: Exception) -> bool:
+    from anthropic import APIConnectionError, APIStatusError, APITimeoutError
+
     if isinstance(exc, (APIConnectionError, APITimeoutError)):
         return True
     if isinstance(exc, APIStatusError):
@@ -44,6 +44,8 @@ def _is_retryable(exc: Exception) -> bool:
 def get_llm_client() -> anthropic.Anthropic:
     global _client
     if _client is None:
+        from anthropic import Anthropic
+
         _client = Anthropic(
             api_key=settings.anthropic_api_key,
             timeout=settings.llm_timeout_seconds,

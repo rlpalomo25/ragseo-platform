@@ -54,11 +54,11 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 3 — dependency/runtime trim
 
-- [ ] Move `pytest==8.3.3` to `requirements-dev.txt`; remove from production image
-- [ ] Lazy-load Anthropic in `llm_client.py`
-- [ ] Keep `kombu==5.4.2` + `redis==5.1.0` pins
-- [ ] Decide on `uvicorn[standard]` / explicit `python-dotenv` pin
-- [ ] Recreate backend/celery with worktree overlay and verify
+- [x] Move `pytest==8.3.3` to `requirements-dev.txt`; production image no longer installs it
+- [x] Lazy-load Anthropic in `llm_client.py` (TYPE_CHECKING + in-function imports)
+- [x] Keep `kombu==5.4.2` + `redis==5.1.0` pins and explicit `python-dotenv` pin
+- [x] Trim `uvicorn[standard]` to plain `uvicorn`; compose already overrides CMD without `--reload`
+- [x] Build backend/celery from worktree context via overlay; 348 tests pass; health/login/calendar 200; worker ready
 
 ## Step 4 — cache/artifact cleanup
 

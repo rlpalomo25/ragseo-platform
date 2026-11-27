@@ -11,13 +11,18 @@
 # folders remain the originals so no data path changes.
 services:
   backend:
+    build:
+      context: /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend
     volumes:
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/app:/app/app:ro
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/alembic:/app/alembic:ro
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/tests:/app/tests:ro
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/pytest.ini:/app/pytest.ini:ro
+      - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/requirements-dev.txt:/app/requirements-dev.txt:ro
 
   celery-worker:
+    build:
+      context: /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend
     volumes:
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/app:/app/app:ro
       - /home/roberto/.local/share/opencode/worktree/443d77/ui-rebuild/backend/alembic:/app/alembic:ro
