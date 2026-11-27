@@ -157,7 +157,9 @@ def main() -> None:
         print(url)
         return
     if args.code:
-        token = _exchange(client, args.code, args.redirect_uri)
+        # Accept either the raw code or the URL-encoded value copied from the
+        # browser address bar; urlencode() below will encode it exactly once.
+        token = _exchange(client, urllib.parse.unquote(args.code.strip()), args.redirect_uri)
     else:
         print(f"Open this URL in a browser and approve read-only access:\n{url}\n", file=sys.stderr)
         code = _wait_for_code(args.port, state)
