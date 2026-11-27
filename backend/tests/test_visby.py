@@ -136,3 +136,32 @@ def test_admin_status_is_role_gated(db_session, client, admin_user, test_user, m
     assert response.status_code == 200
     assert response.json()["tool_count"] == 5
     assert "perplexity" not in response.json()["visibility_engines"]
+
+
+def test_resolve_project_matches_visby_website():
+    from app.services.visby_sync import resolve_project
+
+    class FakeClient:
+        def call_tool(self, name, arguments):
+            assert name == "list_workspaces" and arguments == {}
+            return {
+                "data": {
+                    "workspaces": [
+                        {
+                            "workspaceId": "ws-1",
+                            "projects": [
+                                {"_id": "prj-1", "website": "https://MasterShield.com"}
+                            ],
+                        }
+                    ]
+                }
+            }
+
+    assert resolve_project(FakeClient(), "mastershield.com") == ("ws-1", "prj-1")
+
+
+def test_sse_text_content_is_unwrapped():
+    from app.services.visby_client import _extract_data
+
+    payload = {"content": [{"type": "text", "text": '{"data":{"ok":true}}'}]}
+    assert _extract_data(payload) == {"data": {"ok": True}}

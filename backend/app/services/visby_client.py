@@ -42,6 +42,26 @@ class VisbyApiError(VisbyError):
         self.error_code = code or f"http_{status}"
 
 
+def _extract_data(result: dict[str, Any]) -> Any:
+    """Visby's live MCP tools return JSON text blocks, not structuredContent."""
+    structured = result.get("structuredContent")
+    if structured is not None:
+        return structured
+    content = result.get("content") or []
+    if isinstance(content, list):
+        texts = [
+            block.get("text")
+            for block in content
+            if isinstance(block, dict) and block.get("type") == "text" and block.get("text")
+        ]
+        if len(texts) == 1:
+            try:
+                return json.loads(texts[0])
+            except (TypeError, ValueError):
+                pass
+    return content
+
+
 class VisbyMcpClient:
     def __init__(
         self,
@@ -111,11 +131,7 @@ class VisbyMcpClient:
             result = payload.get("result", payload)
             if result.get("isError"):
                 raise VisbyApiError(f"Visby tool {name} reported isError", code="tool_error")
-            return {
-                "tool": name,
-                "data": result.get("structuredContent", result.get("content", result)),
-                "is_error": False,
-            }
+            return {"tool": name, "data": _extract_data(result), "is_error": False}
         raise VisbyApiError("Visby MCP retry budget exhausted", status=503)
 
     def _token(self, force_refresh: bool) -> str:
@@ -127,6 +143,7 @@ class VisbyMcpClient:
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
             "Accept": "application/json, text/event-stream",
+            "User-Agent": "ragseo-platform/1.0",
         }
         if self._request_fn is not None:
             response = self._request_fn("POST", self.settings.visby_mcp_url, request, headers)

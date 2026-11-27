@@ -11,6 +11,7 @@ import hashlib
 import io
 import json
 from datetime import UTC, date, datetime
+from urllib.parse import urlparse
 
 from sqlalchemy.orm import Session as DBSession
 
@@ -43,8 +44,38 @@ class VisbyEngineError(ValueError):
     pass
 
 
+class VisbyProjectNotFound(ValueError):
+    pass
+
+
 def _guard(settings) -> bool:
     return settings.source_enabled("visby") and settings.source_approved("visby")
+
+
+def _host(value: str) -> str:
+    url = value if "://" in value else f"https://{value}"
+    return (urlparse(url).hostname or value).strip().lower().removeprefix("www.")
+
+
+def resolve_project(client: VisbyMcpClient, domain: str) -> tuple[str, str]:
+    """Resolve a domain to the live Visby workspaceId/projectId pair."""
+    payload = client.call_tool("list_workspaces", {}).get("data")
+    if isinstance(payload, dict) and isinstance(payload.get("data"), dict):
+        payload = payload["data"]
+    workspaces = payload.get("workspaces", []) if isinstance(payload, dict) else []
+    target = _host(domain)
+    for workspace in workspaces:
+        workspace_id = workspace.get("workspaceId") or workspace.get("workspace_id")
+        for project in workspace.get("projects", []):
+            website = project.get("website") or project.get("domain") or ""
+            if _host(website) != target:
+                continue
+            project_id = (
+                project.get("_id") or project.get("projectId") or project.get("project_id")
+            )
+            if workspace_id and project_id:
+                return str(workspace_id), str(project_id)
+    raise VisbyProjectNotFound(f"No Visby project matches {domain}")
 
 
 def validate_engine(engine: str, *, role: str) -> str:
@@ -244,7 +275,8 @@ def sync_mcp_summary(
     db: DBSession,
     *,
     domain: str,
-    project_id: str,
+    project_id: str = "",
+    workspace_id: str = "",
     snapshot: dict | None = None,
     client: VisbyMcpClient | None = None,
 ) -> dict:
@@ -254,7 +286,14 @@ def sync_mcp_summary(
         return {"skipped": "not_approved"}
     if snapshot is None:
         client = client or VisbyMcpClient(token_provider=visby_token_provider)
-        result = client.call_tool("get_visibility_summary", {"project_id": project_id})
+        if not workspace_id or not project_id or project_id == domain:
+            resolved_ws, resolved_id = resolve_project(client, domain)
+            workspace_id = workspace_id or resolved_ws
+            if not project_id or project_id == domain:
+                project_id = resolved_id
+        result = client.call_tool(
+            "get_visibility_summary", {"workspaceId": workspace_id, "projectId": project_id}
+        )
         snapshot = result["data"]
     fingerprint = request_fingerprint("visby", "visibility_summary", {"project_id": project_id, "snapshot": canonical_json(snapshot)})
     file_hash = hashlib.sha256(fingerprint.encode()).hexdigest()
