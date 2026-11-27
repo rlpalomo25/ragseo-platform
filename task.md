@@ -62,11 +62,11 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 4 — cache/artifact cleanup
 
-- [ ] Delete stale `O/frontend/.next` and TS caches
-- [ ] Delete Python caches and ruff caches
-- [ ] Prune dangling Docker images only
-- [ ] Archive research/report docs outside the app tree
-- [ ] Verify disk savings
+- [x] Delete stale `O/frontend/.next` (129 MB + 25 MB root-owned residue) and TS caches
+- [x] Delete Python caches and ruff caches (0 remaining)
+- [x] Prune dangling Docker images only — 3.636 GB reclaimed
+- [x] Archive research/report docs to `/home/roberto/Documents/mmgg/RAGv2/ragseo-docs-archive/`
+- [x] Update archived SEO plan paths to the archive location
 
 ## Step 5 — frontend/deployment consolidation
 
