@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.middleware import RequestBodyLimitMiddleware
-from app.routers import agents, audit, auth, documents, ingest, jobs, learning, stats, users
+from app.routers import agents, audit, auth, calendar, documents, ingest, jobs, learning, stats, users
 
 settings = get_settings()
 app = FastAPI(
@@ -43,6 +43,7 @@ app.include_router(jobs.router, prefix="/api/jobs", tags=["jobs"])
 app.include_router(stats.router, prefix="/api", tags=["stats"])
 app.include_router(ingest.router, prefix="/api", tags=["ingest"])
 app.include_router(learning.router, prefix="/api", tags=["learning"])
+app.include_router(calendar.router, prefix="/api", tags=["calendar"])
 
 
 @app.get("/api/health")

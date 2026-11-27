@@ -1,4 +1,5 @@
 from app.models.audit import AuditLog
+from app.models.calendar import ContentCalendarEntry
 from app.models.document import DocReference, Document
 from app.models.external import (
     AIOverviewImpressions,
@@ -22,6 +23,7 @@ __all__ = [
     "AuditLog",
     "Backlink",
     "CallTracking",
+    "ContentCalendarEntry",
     "ContentPerformanceSnapshot",
     "ContentPublication",
     "DocReference",

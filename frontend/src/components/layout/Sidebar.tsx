@@ -8,6 +8,7 @@ const navItems = [
   { href: "/", label: "Dashboard", icon: "📊" },
   { href: "/docs", label: "Doctrine", icon: "📖" },
   { href: "/exports", label: "Weekly Exports", icon: "📤" },
+  { href: "/calendar", label: "Calendar", icon: "📅" },
   { href: "/jobs", label: "Pipeline", icon: "🔄" },
   { href: "/learning", label: "Performance", icon: "📈" },
   { href: "/agents", label: "Agents", icon: "🤖" },
