@@ -71,7 +71,6 @@ ALL_TABLES = [
     ContentCalendarEntry.__table__,
     ContentPerformanceSnapshot.__table__,
     LearningSignal.__table__,
-    ContentCalendarEntry.__table__,
 ]
 
 
