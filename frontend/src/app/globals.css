@@ -80,10 +80,6 @@
     @apply rounded-card border border-line bg-surface;
   }
 
-  .hairline {
-    @apply border-line;
-  }
-
   .scroll-region {
     @apply overflow-auto;
     scrollbar-color: rgb(var(--line)) transparent;
@@ -125,6 +121,3 @@
   }
 }
 
-@media print {
-  .no-print { display: none !important; }
-}

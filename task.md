@@ -23,3 +23,87 @@
 - `POST /api/auth/login` (admin) — 200
 - `GET /api/calendar` (authenticated) — 200 `{"entries":[]}`
 - `GET http://192.168.0.19:6969/calendar` — 200, serves `app/calendar/page.js`
+
+# Execution checklist — lightweight reconciliation (2026-11-26)
+
+Plan: the step-by-step breakdown in chat. `W` = this worktree, `O` = original checkout.
+DB snapshot: `/tmp/opencode/ragseo-before-lightweight.sql`.
+Safety commit: `be34568` on branch `lightweight-cleanup`.
+
+## Step 0 — safety snapshot
+
+- [x] Record live HTTP state (health/login/docs/calendar all 200)
+- [x] Commit W as `lightweight-cleanup` (symlink `frontend/node_modules` deliberately untracked)
+- [x] Preserve O uncommitted calendar work (no deletions)
+- [x] Take DB snapshot before any migration/deployment change
+
+## Step 1 — low-risk frontend cleanup
+
+- [x] Delete dead `DoctrineUploadCard.tsx` / `DoctrineManageCard.tsx`
+- [x] Prune doctrine-only exports in `useIngest.ts` and `types/ingest.ts`
+- [x] Remove unused `.hairline` / `.no-print` CSS and stale tsconfig include
+- [x] Optional: drop `output: "standalone"` from `next.config.mjs`
+- [x] Verify `npx tsc --noEmit`, `npm run lint`, and HTTP 200 on `/docs`, `/calendar`, `/ingest`
+
+## Step 2 — low-risk backend cleanup
+
+- [ ] Remove dead `parse_date()` in `external_ingest.py`
+- [ ] Remove unused `app/schemas/__init__.py`
+- [ ] Remove duplicate `POST /api/docs/reingest` after confirming no external consumer
+- [ ] Verify `pytest -m "not integration"` and API health/calendar
+
+## Step 3 — dependency/runtime trim
+
+- [ ] Move `pytest==8.3.3` to `requirements-dev.txt`; remove from production image
+- [ ] Lazy-load Anthropic in `llm_client.py`
+- [ ] Keep `kombu==5.4.2` + `redis==5.1.0` pins
+- [ ] Decide on `uvicorn[standard]` / explicit `python-dotenv` pin
+- [ ] Recreate backend/celery with worktree overlay and verify
+
+## Step 4 — cache/artifact cleanup
+
+- [ ] Delete stale `O/frontend/.next` and TS caches
+- [ ] Delete Python caches and ruff caches
+- [ ] Prune dangling Docker images only
+- [ ] Archive research/report docs outside the app tree
+- [ ] Verify disk savings
+
+## Step 5 — frontend/deployment consolidation
+
+- [ ] Decide final source of truth (recommended: merge W into O)
+- [ ] Merge W commits into O; resolve migration/design conflicts
+- [ ] Fold overlay mounts into base compose; retire overlay dependency
+- [ ] Serve rebuilt frontend from compose on `:6969`
+- [ ] Stop host `next dev`; build/start compose frontend
+- [ ] Retire `:3000` container/image
+- [ ] Resolve `frontend/node_modules` symlink; optionally delete O node_modules
+
+## Step 6 — migration consolidation
+
+- [ ] Delete O's competing `0011_content_calendar.py`
+- [ ] Verify one Alembic head (`0012_content_calendar`) and current revision
+- [ ] Run `alembic upgrade head` as no-op
+- [ ] Verify `/api/calendar` and `/calendar?new=1`
+
+## Step 7 — Ollama decision
+
+- [ ] Decision gate: keep semantic search or switch to `EMBEDDING_PROVIDER=none`
+- [ ] If disabled: remove service/depends_on, recreate backend/worker, remove container/volume/image
+- [ ] Verify keyword doctrine search still works
+
+## Step 8 — prod portability
+
+- [ ] Fix doctrine bind mount shadowing baked `backend/doctrine`
+- [ ] Align CORS/env drift for the chosen frontend origin
+- [ ] Note/resolve Caddy port 80 conflict
+
+## Step 9 — celery-beat (separate backlog)
+
+- [ ] Add `celery-beat` service to both compose files
+- [ ] Start and verify beat scheduler
+
+## Step 10 — final verification
+
+- [ ] Backend tests, Alembic head/current, API health
+- [ ] Frontend tsc/lint, HTTP 200, login smoke test
+- [ ] Docker service list and disk usage review
