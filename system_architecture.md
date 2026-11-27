@@ -123,15 +123,18 @@ working tree was not modified.
   Filters and modal selects have visible `<label htmlFor>`; inputs come from `Input`; the
   modal reuses the shared focus-trapped `Modal`. Only semantic colour tokens are used.
 
-## Dev server on :6969
+## Frontend on :6969
 
-- The live UI is a host `next dev -H 0.0.0.0 -p 6969` process with
-  `NEXT_PUBLIC_API_URL=http://192.168.0.19:8000`. Never run `npm run build` while it is
-  running — Next 14 writes to the same `.next` directory and corrupts the dev server's
-  chunk manifest (symptoms: blank/"0" page, `Cannot find module './NNN.js'`, `/login` 500).
-- Recovery: stop the dev process, `rm -rf frontend/.next`, then restart `next dev` with the
-  env var above. Do not rebuild the image for frontend code changes; the dev server reads
-  the worktree directly.
+- Since the lightweight cleanup (Step 5) the live UI is the `ragseo-platform-frontend-1`
+  container, mapped `6969:3000`, built from the consolidated `main` checkout with
+  `NEXT_PUBLIC_API_URL=http://192.168.0.19:8000` baked into the client bundle. The host
+  `next dev -H 0.0.0.0 -p 6969` process and the old `:3000` mapping are retired.
+- Never start a host `next dev` on the same port while the compose frontend is running,
+  and never run `npm run build` in the source tree while a dev server uses that `.next`
+  directory — Next 14 corrupts the chunk manifest (blank/"0" page, `Cannot find module
+  './NNN.js'`, `/login` 500).
+- Frontend code changes now deploy with `docker compose -f docker-compose.yml up -d --build
+  frontend`; the API/browser split and CORS allow `http://192.168.0.19:6969`.
 
 ## Branding
 

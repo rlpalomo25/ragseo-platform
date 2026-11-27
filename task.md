@@ -70,20 +70,20 @@ Safety commit: `be34568` on branch `lightweight-cleanup`.
 
 ## Step 5 — frontend/deployment consolidation
 
-- [ ] Decide final source of truth (recommended: merge W into O)
-- [ ] Merge W commits into O; resolve migration/design conflicts
-- [ ] Fold overlay mounts into base compose; retire overlay dependency
-- [ ] Serve rebuilt frontend from compose on `:6969`
-- [ ] Stop host `next dev`; build/start compose frontend
-- [ ] Retire `:3000` container/image
-- [ ] Resolve `frontend/node_modules` symlink; optionally delete O node_modules
+- [x] Final source of truth is O (`main`); W merged into O with `-X theirs`
+- [x] Merge W commits into O; migration/design conflicts resolved in favour of W
+- [x] Fold overlay mounts (`alembic`, `requirements-dev.txt`) into base compose; W overlay no longer needed for live stack
+- [x] Serve rebuilt frontend from compose on `:6969` (`6969:3000`, HTTP 200)
+- [x] Stop host `next dev`; build/start compose frontend (bundle bakes LAN API URL)
+- [x] Retire `:3000` mapping — no listener on `:3000` remains
+- [x] Remove W's `frontend/node_modules` symlink; keep O's real `node_modules` for tsc/lint
 
 ## Step 6 — migration consolidation
 
-- [ ] Delete O's competing `0011_content_calendar.py`
-- [ ] Verify one Alembic head (`0012_content_calendar`) and current revision
-- [ ] Run `alembic upgrade head` as no-op
-- [ ] Verify `/api/calendar` and `/calendar?new=1`
+- [x] Delete O's competing `0011_content_calendar.py`
+- [x] Verify one Alembic head (`0012_content_calendar`) and current revision
+- [x] Run `alembic upgrade head` as no-op
+- [x] Verify `/api/calendar` (200 authenticated) and `/calendar?new=1` (200, same build as verified earlier)
 
 ## Step 7 — Ollama decision
 
