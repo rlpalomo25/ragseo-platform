@@ -75,3 +75,30 @@ work in this worktree's UI and API.
    then `up -d --force-recreate backend celery-worker`.
 6. Confirm alembic version is `0012_content_calendar`, `/api/calendar` returns 200 for the
    `admin` session, and `http://192.168.0.19:6969/calendar` returns 200.
+
+---
+
+# GSC Reporting page — implementation plan (current)
+
+## Decisions locked by user
+- Properties: both `https://mastershield.com/` and `https://kleangutter.com/`, with selector (default first).
+- Ranges: 30 days / 3 months / 6 months. No 24-hour view.
+- Search types: `webMultimodal` for Days, Pages, Devices, KPI totals. `web` for Queries (Google rejects `query` grouping for `WEB_MULTIMODAL`).
+- History: bounded on-demand API reads, append-only cached in `external_exports` with full provenance; `force=true` refreshes.
+- Measured facts only: `is_estimate=false`, `signal_family="measured"`, `dataState=final`, end date = Pacific D-3. Missing values stay `null` (rendered `—`), never coerced to `0`.
+
+## Files to touch
+- `[MODIFY] backend/app/services/gsc_client.py` — add bounded `query_range(start,end,...)` with optional `row_limit`/`max_pages`; keep `query()` as a one-day wrapper.
+- `[NEW] backend/app/services/gsc_report.py` — range math, panel fetches, append-only cache in `external_exports`, run ledger, response shaping.
+- `[MODIFY] backend/app/routers/gsc.py` — `GET /api/gsc/report?site_url=&range=&force=` and `GET /api/gsc/report/properties`.
+- `[NEW] backend/tests/test_gsc_report.py` — fake-client coverage for range contract, cache reuse, web/webMultimodal split, null preservation, kill switch.
+- `[MODIFY] frontend/src/types/ingest.ts` — report types.
+- `[MODIFY] frontend/src/lib/hooks/useGsc.ts` — `useGscReport()`, `useGscReportProperties()`, `refreshGscReport()`.
+- `[NEW] frontend/src/components/reporting/gsc/GscReport.tsx` — property selector, range toggles, KPI tiles, day trend, four dimension tables, provenance.
+- `[MODIFY] frontend/src/app/reporting/google-search-console/page.tsx` — render `GscReport`.
+
+## Verification
+1. `npx tsc --noEmit` and `npm run lint` in `frontend/`.
+2. Backend targeted + full pytest suite (407 passed).
+3. `docker compose -f docker-compose.yml up -d --build frontend`; check `:6969` route and `:8000/api/health`.
+4. Live smoke: both properties, all three ranges, cache reuse on second call.

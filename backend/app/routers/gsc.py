@@ -2,18 +2,19 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as DBSession
 
 from app.celery_app import celery_app
 from app.config import get_settings
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import get_current_user, require_admin
 from app.models.external import ApiSyncRun
 from app.models.gsc import GscProperty
 from app.models.user import User
 from app.services.audit import log_audit
+from app.services.gsc_report import GscReportUnavailable, RANGES, get_gsc_report
 from app.services.gsc_sync import ensure_properties, get_gsc_summary
 
 router = APIRouter()
@@ -90,6 +91,47 @@ def queue_sync(
     )
     db.commit()
     return {"queued": True, "task_id": result.id}
+
+
+@router.get("/gsc/report/properties")
+def report_properties(
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Minimal property list for Reporting readers; no credentials or sync controls."""
+    rows = (
+        db.query(GscProperty)
+        .filter(GscProperty.enabled.is_(True))
+        .order_by(GscProperty.site_url)
+        .all()
+    )
+    return {
+        "enabled": get_settings().source_enabled("gsc"),
+        "properties": [
+            {"site_url": row.site_url, "domain": row.domain} for row in rows
+        ],
+    }
+
+
+@router.get("/gsc/report")
+def read_report(
+    site_url: str,
+    range_key: str = Query(default="30d", alias="range"),
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Bounded, measured reporting for a property. Any authenticated reader may view."""
+    if range_key not in RANGES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported range '{range_key}'; use one of {sorted(RANGES)}",
+        )
+    try:
+        return get_gsc_report(db, site_url=site_url, range_key=range_key, force=force)
+    except GscReportUnavailable as exc:
+        status = 409 if "kill switch" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
 
 
 @router.get("/gsc/summary")

@@ -209,3 +209,17 @@ Measured GSC/GA4 facts and third-party estimates never share a KPI.
 - Visby: paid plan / engine choice, written Visby permission and explicit decision against
   browser automation
 
+---
+
+# GSC Reporting — execution checklist (current)
+
+- [x] Add `query_range()` to `gsc_client.py` (bounded row/page overrides, keep `query()` behavior)
+- [x] Add `gsc_report.py` service (5 panels, cache, provenance, run ledger, null-safe shaping)
+- [x] Add `GET /api/gsc/report` + `GET /api/gsc/report/properties` endpoints
+- [x] Add backend tests and run them (407 passed full suite)
+- [x] Add frontend report types + SWR hook
+- [x] Build `GscReport` component (selector, ranges, KPI tiles, trend, 4 tables)
+- [x] Wire the GSC reporting page to the new component
+- [x] Type-check + lint frontend (clean)
+- [x] Compose rebuild frontend and smoke-test routes/API (all 200)
+

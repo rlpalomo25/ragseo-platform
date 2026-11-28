@@ -145,6 +145,48 @@ export interface GscSyncQueued {
   task_id: string;
 }
 
+// --- GSC reporting view (measured, bounded ranges) ---
+
+export interface GscReportPropertiesResponse {
+  enabled: boolean;
+  properties: Array<{ site_url: string; domain: string }>;
+}
+
+export type GscReportRange = "30d" | "3mo" | "6mo";
+
+/** Values are `number | null`: an absent metric is never rendered as zero. */
+export interface GscReportMetric {
+  key?: string;
+  clicks: number | null;
+  impressions: number | null;
+  ctr: number | null;
+  position: number | null;
+}
+
+export interface GscReportPanel {
+  rows: GscReportMetric[];
+  search_type: string;
+  truncated: boolean;
+  captured_at: string | null;
+}
+
+export interface GscReportResponse {
+  site_url: string;
+  range: GscReportRange;
+  range_label: string;
+  start_date: string;
+  end_date: string;
+  data_state: string;
+  search_types: { panels: string; queries: string };
+  totals: GscReportMetric | null;
+  panels: Record<"days" | "pages" | "devices" | "queries", GscReportPanel>;
+  is_estimate: boolean;
+  signal_family: string;
+  captured_at: string | null;
+  cache_hit: boolean;
+  note: string;
+}
+
 // --- Google Analytics 4 Data API connector (daily facts; realtime isolated) ---
 
 export interface Ga4Connection {

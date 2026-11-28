@@ -149,10 +149,41 @@ class GscClient:
         aggregation_type: str = "auto",
         dimension_filter_groups: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
-        """Fetch one Pacific-Time day, paginating until a short page.
+        """Fetch one Pacific-Time day. Kept as the daily-sync entry point."""
+        day_text = day.isoformat() if isinstance(day, (date, datetime)) else str(day)
+        result = self.query_range(
+            site_url,
+            day_text,
+            day_text,
+            dimensions=dimensions,
+            search_type=search_type,
+            data_state=data_state,
+            aggregation_type=aggregation_type,
+            dimension_filter_groups=dimension_filter_groups,
+        )
+        result["day"] = day_text
+        return result
+
+    def query_range(
+        self,
+        site_url: str,
+        start_date: date | str,
+        end_date: date | str,
+        *,
+        dimensions: list[str] | None = None,
+        search_type: str = "web",
+        data_state: str = "final",
+        aggregation_type: str = "auto",
+        dimension_filter_groups: list[dict[str, Any]] | None = None,
+        row_limit: int | None = None,
+        max_pages: int | None = None,
+    ) -> dict[str, Any]:
+        """Fetch a bounded Pacific-Time date range, paginating until a short page.
 
         ``dimensions=[]`` is a totals request: it never mixes with the page or
-        query detail rows used for directional analysis.
+        query detail rows used for directional analysis. ``row_limit`` and
+        ``max_pages`` let reporting cap a top-N panel instead of pulling the
+        vendor's full 25k-row default.
         """
         self._check()
         if search_type not in SEARCH_TYPES:
@@ -166,22 +197,29 @@ class GscClient:
         if unknown:
             raise GscApiError(f"Unsupported dimensions: {sorted(unknown)}", status=400, reason="invalidParameter")
 
-        day_text = day.isoformat() if isinstance(day, (date, datetime)) else str(day)
-        row_limit = max(1, min(int(self.settings.gsc_row_limit), 25000))
-        max_pages = max(1, int(self.settings.gsc_max_pages))
+        start_text = start_date.isoformat() if isinstance(start_date, (date, datetime)) else str(start_date)
+        end_text = end_date.isoformat() if isinstance(end_date, (date, datetime)) else str(end_date)
+        limit = (
+            max(1, min(int(row_limit), 25000))
+            if row_limit is not None
+            else max(1, min(int(self.settings.gsc_row_limit), 25000))
+        )
+        pages_allowed = (
+            max(1, int(max_pages)) if max_pages is not None else max(1, int(self.settings.gsc_max_pages))
+        )
         all_rows: list[dict[str, Any]] = []
         metadata: dict[str, Any] = {}
         pages = 0
 
-        for page in range(max_pages):
+        for page in range(pages_allowed):
             body: dict[str, Any] = {
-                "startDate": day_text,
-                "endDate": day_text,
+                "startDate": start_text,
+                "endDate": end_text,
                 "type": search_type,
                 "dataState": data_state,
                 "aggregationType": aggregation_type,
-                "rowLimit": row_limit,
-                "startRow": page * row_limit,
+                "rowLimit": limit,
+                "startRow": page * limit,
             }
             if dims:
                 body["dimensions"] = dims
@@ -193,11 +231,11 @@ class GscClient:
             pages += 1
             if response.get("metadata"):
                 metadata = dict(response["metadata"])
-            if len(rows) < row_limit:
+            if len(rows) < limit:
                 break
         else:
             # A full final page means truncation is possible; say so explicitly
-            # instead of silently presenting a partial day as complete.
+            # instead of silently presenting a partial range as complete.
             metadata["truncated"] = True
 
         return {
@@ -206,7 +244,8 @@ class GscClient:
             "search_type": search_type,
             "data_state": data_state,
             "aggregation_type": aggregation_type,
-            "day": day_text,
+            "start_date": start_text,
+            "end_date": end_text,
             "first_incomplete_date": metadata.get("first_incomplete_date"),
             "response_aggregation_type": metadata.get("responseAggregationType"),
             "metadata": metadata,

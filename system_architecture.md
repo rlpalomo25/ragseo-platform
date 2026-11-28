@@ -30,7 +30,7 @@ working tree was not modified.
   a 15rem grid column on `lg` and a focus-trapped drawer below `lg`.
 - `Header` takes `onOpenNav`; `Sidebar` takes `mobileOpen` / `onCloseMobile`. Nav icons come
   from `Icon.tsx`; active state uses `aria-current="page"` plus an accent rail.
-- The main nav is deliberately **two accordion groups only**: Writer and Doctrine. Old pages
+- The main nav has four accordion groups: Writer, Calendar, Doctrine and Reporting. Old pages
   (dashboard, exports, pipeline, performance, agents, ingest, users) stay routable by URL but
   are not listed. `NavGroup.tsx` is a button-driven disclosure (`aria-expanded` /
   `aria-controls`) whose panel animates `grid-template-rows` + opacity; children are removed
@@ -190,12 +190,24 @@ written approval are supplied. The authoritative plan is in
 - Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,Atp,Ubersuggest,Visby}Card.tsx`
   and is mounted on `/ingest`. Every card shows enabled/approval state and the exact env
   flag needed to activate it; none can bypass the backend gate.
+- Reporting (reader-facing) lives at `/reporting/<source>` with a placeholder per source;
+  the GSC page renders `components/reporting/gsc/GscReport.tsx`. Its data comes from
+  `GET /api/gsc/report`, available to any authenticated reader (not just admins), with
+  `/api/gsc/report/properties` as the minimal picker feed. Admin sync controls stay on
+  `/api/gsc/*` behind `require_admin`.
 
 ### Per-source boundaries
 
 - **GSC** — exact `siteUrl` strings only, `webmasters.readonly`; explicit `type`, `rowLimit`,
   `startRow`, `dataState`; D-3 final, D-2/D-1 provisional. Detail rows are stored for drill-down
-  but never summed into the KPI tiles.
+  but never summed into the KPI tiles. `GscClient.query()` is the one-day sync wrapper over
+  `query_range()`; the latter takes optional `row_limit`/`max_pages` caps for top-N panels.
+- **GSC reporting** — `services/gsc_report.py` fetches 30d/3mo/6mo on demand, stops at Pacific
+  D-3 `dataState=final`, and appends each panel to `external_exports` as
+  `source_type=search_console_report_api` with full provenance. A repeat request reuses the
+  fingerprinted snapshot; `force=true` appends a new capture instead of overwriting. Days,
+  Pages, Devices and totals use `webMultimodal`; Queries uses `web` because Google rejects
+  query grouping for multimodal. Absent metrics stay `NULL` and render as `—`.
 - **GA4** — numeric property IDs only, `BetaAnalyticsDataClient`, `analytics.readonly`,
   ≤5 concurrent requests/property, realtime isolated from history; key events are never
   auto-mapped to leads.
