@@ -170,6 +170,9 @@ def _ensure_project(db, *, domain, project_id, snapshot, source_export_id, run_i
         )
         db.add(project)
         db.flush()
+    elif snapshot.get("workspace_id") and project.workspace_id in ("", "unknown"):
+        # Older snapshots predate the live tool's workspace resolution.
+        project.workspace_id = str(snapshot["workspace_id"])
     return project
 
 
@@ -294,7 +297,11 @@ def sync_mcp_summary(
         result = client.call_tool(
             "get_visibility_summary", {"workspaceId": workspace_id, "projectId": project_id}
         )
-        snapshot = result["data"]
+        snapshot = dict(result["data"])
+        # Keep the resolved workspace on the append-only snapshot: the live tool
+        # response contains only insights, so this is the only provenance for it.
+        if workspace_id:
+            snapshot["workspace_id"] = workspace_id
     fingerprint = request_fingerprint("visby", "visibility_summary", {"project_id": project_id, "snapshot": canonical_json(snapshot)})
     file_hash = hashlib.sha256(fingerprint.encode()).hexdigest()
     if db.query(ExternalExport).filter(ExternalExport.file_hash == file_hash).first() is not None:

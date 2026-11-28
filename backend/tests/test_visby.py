@@ -165,3 +165,39 @@ def test_sse_text_content_is_unwrapped():
 
     payload = {"content": [{"type": "text", "text": '{"data":{"ok":true}}'}]}
     assert _extract_data(payload) == {"data": {"ok": True}}
+
+
+def test_live_snapshot_keeps_resolved_workspace(db_session, monkeypatch, tmp_path):
+    from app.models.visby import VisbyProject
+
+    enable(monkeypatch, tmp_path)
+
+    class FakeClient:
+        def call_tool(self, name, arguments):
+            if name == "list_workspaces":
+                return {"data": {"workspaces": [{
+                    "workspaceId": "ws-1",
+                    "projects": [{"_id": "prj-1", "website": "https://example.com"}],
+                }]}}
+            assert name == "get_visibility_summary"
+            assert arguments == {"workspaceId": "ws-1", "projectId": "prj-1"}
+            return {"data": {"insights": [{"insightType": "CONTENT_MATCHING"}]}}
+
+    result = sync_mcp_summary(db_session, domain=DOMAIN, project_id=DOMAIN, client=FakeClient())
+    assert result["project_id"] == "prj-1"
+    project = db_session.query(VisbyProject).one()
+    assert project.workspace_id == "ws-1"
+    export = db_session.query(ExternalExport).one()
+    assert export.raw_payload["workspace_id"] == "ws-1"
+
+
+def test_existing_project_workspace_is_backfilled(db_session, monkeypatch, tmp_path):
+    from app.models.visby import VisbyProject
+
+    enable(monkeypatch, tmp_path)
+    sync_mcp_summary(db_session, domain=DOMAIN, project_id="prj-1", snapshot={"insights": [{"x": 1}]})
+    sync_mcp_summary(
+        db_session, domain=DOMAIN, project_id="prj-1",
+        snapshot={"workspace_id": "ws-real", "insights": [{"x": 2}]},
+    )
+    assert db_session.query(VisbyProject).one().workspace_id == "ws-real"
