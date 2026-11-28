@@ -164,7 +164,7 @@ def test_sse_text_content_is_unwrapped():
     from app.services.visby_client import _extract_data
 
     payload = {"content": [{"type": "text", "text": '{"data":{"ok":true}}'}]}
-    assert _extract_data(payload) == {"data": {"ok": True}}
+    assert _extract_data(payload) == {"ok": True}
 
 
 def test_live_snapshot_keeps_resolved_workspace(db_session, monkeypatch, tmp_path):

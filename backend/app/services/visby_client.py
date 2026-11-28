@@ -56,9 +56,14 @@ def _extract_data(result: dict[str, Any]) -> Any:
         ]
         if len(texts) == 1:
             try:
-                return json.loads(texts[0])
+                parsed = json.loads(texts[0])
             except (TypeError, ValueError):
                 pass
+            else:
+                # Every live Visby tool wraps its payload in {"data": ...}.
+                if isinstance(parsed, dict) and set(parsed) == {"data"}:
+                    return parsed["data"]
+                return parsed
     return content
 
 
