@@ -7,6 +7,8 @@ import type {
   GscReportPropertiesResponse,
   GscReportRange,
   GscReportResponse,
+  GscSitemapsResponse,
+  GscTopPagesResponse,
   GscSummaryResponse,
   GscSyncQueued,
 } from "@/types/ingest";
@@ -54,6 +56,37 @@ export function useGscReport(siteUrl: string | null, range: GscReportRange) {
 export async function refreshGscReport(siteUrl: string, range: GscReportRange): Promise<GscReportResponse> {
   return apiFetch<GscReportResponse>(
     `/api/gsc/report?site_url=${encodeURIComponent(siteUrl)}&range=${range}&force=true`
+  );
+}
+
+export function useGscTopPagesIndex(siteUrl: string | null, range: GscReportRange) {
+  const key = siteUrl
+    ? `/api/gsc/indexing/top-pages?site_url=${encodeURIComponent(siteUrl)}&range=${range}`
+    : null;
+  return useSWR<GscTopPagesResponse>(key, (url: string) => apiFetch<GscTopPagesResponse>(url), {
+    revalidateOnFocus: false,
+    keepPreviousData: true,
+  });
+}
+
+export function useGscSitemaps(siteUrl: string | null) {
+  const key = siteUrl
+    ? `/api/gsc/indexing/sitemaps?site_url=${encodeURIComponent(siteUrl)}`
+    : null;
+  return useSWR<GscSitemapsResponse>(key, (url: string) => apiFetch<GscSitemapsResponse>(url), {
+    revalidateOnFocus: false,
+  });
+}
+
+export async function refreshGscTopPages(siteUrl: string, range: GscReportRange): Promise<GscTopPagesResponse> {
+  return apiFetch<GscTopPagesResponse>(
+    `/api/gsc/indexing/top-pages?site_url=${encodeURIComponent(siteUrl)}&range=${range}&force=true`
+  );
+}
+
+export async function refreshGscSitemaps(siteUrl: string): Promise<GscSitemapsResponse> {
+  return apiFetch<GscSitemapsResponse>(
+    `/api/gsc/indexing/sitemaps?site_url=${encodeURIComponent(siteUrl)}&force=true`
   );
 }
 

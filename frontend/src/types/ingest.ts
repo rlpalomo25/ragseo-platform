@@ -170,6 +170,70 @@ export interface GscReportPanel {
   captured_at: string | null;
 }
 
+export interface GscIndexRow {
+  url: string;
+  verdict: string | null;
+  coverage_state: string | null;
+  indexing_state: string | null;
+  robots_txt_state: string | null;
+  page_fetch_state: string | null;
+  last_crawl_time: string | null;
+  crawled_as: string | null;
+  google_canonical: string | null;
+  user_canonical: string | null;
+  canonical_match: boolean | null;
+  sitemaps: string[];
+  referring_urls: number | null;
+  rich_results: Array<string | null>;
+  mobile_verdict: string | null;
+  inspection_result_link: string | null;
+  captured_at: string | null;
+}
+
+export interface GscTopPagesResponse {
+  site_url: string;
+  range: GscReportRange;
+  start_date: string;
+  end_date: string;
+  rows: GscIndexRow[];
+  summary: {
+    inspected: number;
+    cache_hits: number;
+    by_coverage_state: Record<string, number>;
+    by_verdict: Record<string, number>;
+  };
+  is_estimate: boolean;
+  signal_family: string;
+  note: string;
+}
+
+export interface GscSitemapEntry {
+  path: string | null;
+  type: string | null;
+  is_sitemaps_index: boolean | null;
+  is_pending: boolean | null;
+  last_submitted: string | null;
+  last_downloaded: string | null;
+  warnings: number | null;
+  errors: number | null;
+  contents: Array<{ type: string | null; submitted: number | null; indexed: number | null }>;
+}
+
+export interface GscSitemapsResponse {
+  site_url: string;
+  sitemaps: GscSitemapEntry[];
+  summary: {
+    sitemap_count: number;
+    submitted: number | null;
+    indexed: number | null;
+    cache_hit: boolean;
+    captured_at: string | null;
+  };
+  is_estimate: boolean;
+  signal_family: string;
+  note: string;
+}
+
 export interface GscReportResponse {
   site_url: string;
   range: GscReportRange;

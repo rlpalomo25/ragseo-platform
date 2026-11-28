@@ -208,6 +208,14 @@ written approval are supplied. The authoritative plan is in
   fingerprinted snapshot; `force=true` appends a new capture instead of overwriting. Days,
   Pages, Devices and totals use `webMultimodal`; Queries uses `web` because Google rejects
   query grouping for multimodal. Absent metrics stay `NULL` and render as `—`.
+- **GSC Page Indexing** — the GSC UI's aggregate Page Indexing screen has no public API, so the
+  second tab uses official per-URL `urlInspection.index.inspect` results for up to 25 top pages
+  from the selected window plus official `sitemaps.list/get` declarations. `services/gsc_indexing.py`
+  caches both as append-only `external_exports` (`gsc_url_inspection`, `gsc_sitemaps`,
+  `gsc_indexing_top_pages`) with full provenance, `is_estimate=false` and `signal_family=measured`.
+  Missing canonicals/verdicts/counts stay `NULL` (rendered `—`); a sitemap total is only shown when
+  every contributing value is known. Core Vitals is deliberately absent: PageSpeed Insights needs
+  its own API key and the user chose to skip it for now.
 - **GA4** — numeric property IDs only, `BetaAnalyticsDataClient`, `analytics.readonly`,
   ≤5 concurrent requests/property, realtime isolated from history; key events are never
   auto-mapped to leads.

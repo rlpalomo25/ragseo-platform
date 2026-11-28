@@ -53,6 +53,9 @@ class GscClient:
         self,
         query_fn: Callable[[str, dict[str, Any]], dict[str, Any]] | None = None,
         sites_fn: Callable[[], dict[str, Any]] | None = None,
+        inspect_fn: Callable[[str, str], dict[str, Any]] | None = None,
+        sitemaps_fn: Callable[[str], dict[str, Any]] | None = None,
+        sitemap_fn: Callable[[str, str], dict[str, Any]] | None = None,
         credentials_path: str | None = None,
         settings=None,
         limiter=None,
@@ -66,6 +69,9 @@ class GscClient:
         )
         self._query_fn = query_fn
         self._sites_fn = sites_fn
+        self._inspect_fn = inspect_fn
+        self._sitemaps_fn = sitemaps_fn
+        self._sitemap_fn = sitemap_fn
         self._service = None
         self._limiter = limiter
         self._retry_wait = retry_wait or time.sleep
@@ -137,6 +143,61 @@ class GscClient:
                     continue
                 raise wrapped from exc
         raise GscRateLimited("GSC retry budget exhausted")
+
+    def _call(self, site_url: str, call: Callable[[], Any]) -> Any:
+        """Rate-limited, retried wrapper for the non-analytics official APIs."""
+        for attempt in range(3):
+            self._grant(site_url)
+            try:
+                return call() or {}
+            except GscApiError as exc:
+                if exc.retryable and attempt < 2:
+                    self._retry_wait(2**attempt)
+                    continue
+                raise
+            except Exception as exc:
+                status, reason = _http_error_details(exc)
+                wrapped = GscApiError(str(exc), status=status, reason=reason)
+                if wrapped.retryable and attempt < 2:
+                    self._retry_wait(2**attempt)
+                    continue
+                raise wrapped from exc
+        raise GscRateLimited("GSC retry budget exhausted")
+
+    def inspect_url(self, site_url: str, inspection_url: str) -> dict[str, Any]:
+        """Official URL Inspection API: current index state for one exact URL."""
+        self._check()
+        if not inspection_url:
+            raise GscApiError("inspectionUrl is required", status=400, reason="invalidParameter")
+        if self._inspect_fn is not None:
+            return self._call(site_url, lambda: self._inspect_fn(site_url, inspection_url))
+        return self._call(
+            site_url,
+            lambda: self._get_service()
+            .urlInspection()
+            .index()
+            .inspect(body={"inspectionUrl": inspection_url, "siteUrl": site_url})
+            .execute(),
+        )
+
+    def list_sitemaps(self, site_url: str) -> dict[str, Any]:
+        """Official Sitemaps API: declared feeds and their index counts."""
+        self._check()
+        if self._sitemaps_fn is not None:
+            return self._call(site_url, lambda: self._sitemaps_fn(site_url))
+        return self._call(
+            site_url,
+            lambda: self._get_service().sitemaps().list(siteUrl=site_url).execute(),
+        )
+
+    def get_sitemap(self, site_url: str, feedpath: str) -> dict[str, Any]:
+        self._check()
+        if self._sitemap_fn is not None:
+            return self._call(site_url, lambda: self._sitemap_fn(site_url, feedpath))
+        return self._call(
+            site_url,
+            lambda: self._get_service().sitemaps().get(siteUrl=site_url, feedpath=feedpath).execute(),
+        )
 
     def query(
         self,

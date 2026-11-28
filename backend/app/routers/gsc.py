@@ -14,6 +14,7 @@ from app.models.external import ApiSyncRun
 from app.models.gsc import GscProperty
 from app.models.user import User
 from app.services.audit import log_audit
+from app.services.gsc_indexing import GscIndexingUnavailable, get_sitemaps, get_top_pages_indexing
 from app.services.gsc_report import GscReportUnavailable, RANGES, get_gsc_report
 from app.services.gsc_sync import ensure_properties, get_gsc_summary
 
@@ -130,6 +131,39 @@ def read_report(
     try:
         return get_gsc_report(db, site_url=site_url, range_key=range_key, force=force)
     except GscReportUnavailable as exc:
+        status = 409 if "kill switch" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+
+
+@router.get("/gsc/indexing/top-pages")
+def read_indexing_top_pages(
+    site_url: str,
+    range_key: str = Query(default="30d", alias="range"),
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Per-URL index state for the top pages in the selected Performance window."""
+    if range_key not in RANGES:
+        raise HTTPException(status_code=422, detail=f"Unsupported range '{range_key}'")
+    try:
+        return get_top_pages_indexing(db, site_url=site_url, range_key=range_key, force=force)
+    except GscIndexingUnavailable as exc:
+        status = 409 if "kill switch" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc
+
+
+@router.get("/gsc/indexing/sitemaps")
+def read_indexing_sitemaps(
+    site_url: str,
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Sitemap declarations and submitted/indexed counts."""
+    try:
+        return get_sitemaps(db, site_url=site_url, force=force)
+    except GscIndexingUnavailable as exc:
         status = 409 if "kill switch" in str(exc) else 422
         raise HTTPException(status_code=status, detail=str(exc)) from exc
 

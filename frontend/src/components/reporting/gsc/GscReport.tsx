@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Spinner } from "@/components/ui/Spinner";
+import { Tabs } from "@/components/ui/Tabs";
+import { GscIndexing } from "@/components/reporting/gsc/GscIndexing";
 import { refreshGscReport, useGscReport, useGscReportProperties } from "@/lib/hooks/useGsc";
 import type {
   GscReportMetric,
@@ -179,6 +181,42 @@ function Provenance({ report }: { report: GscReportResponse }) {
   );
 }
 
+function PerformanceReport({ report }: { report: GscReportResponse }) {
+  return (
+    <>
+      <KpiTiles totals={report.totals} end_date={report.end_date} />
+      <Card>
+        <CardHeader><h2 className="text-base font-semibold text-ink">Performance over time</h2></CardHeader>
+        <CardContent><TrendStrip rows={report.panels.days?.rows ?? []} /></CardContent>
+      </Card>
+      <section aria-labelledby="gsc-drivers-heading" className="grid gap-4 lg:grid-cols-2">
+        <h2 id="gsc-drivers-heading" className="sr-only">Dimension breakdowns</h2>
+        <section aria-labelledby="gsc-queries-heading">
+          <DataTable
+            id="gsc-queries-heading"
+            title="Queries"
+            panel={report.panels.queries}
+            keyLabel="Query"
+          />
+          <p className="mt-2 text-xs text-muted">
+            Web search type — Google does not allow query grouping for multimodal.
+          </p>
+        </section>
+        <section aria-labelledby="gsc-pages-heading">
+          <DataTable id="gsc-pages-heading" title="Pages" panel={report.panels.pages} keyLabel="Page" />
+        </section>
+        <section aria-labelledby="gsc-devices-heading">
+          <DataTable id="gsc-devices-heading" title="Search devices" panel={report.panels.devices} keyLabel="Device" />
+        </section>
+        <section aria-labelledby="gsc-days-heading">
+          <DataTable id="gsc-days-heading" title="Days" panel={report.panels.days} keyLabel="Day" />
+        </section>
+      </section>
+      <Provenance report={report} />
+    </>
+  );
+}
+
 /** A measured, source-scoped report. No estimates, no coerced zeroes. */
 export function GscReport() {
   const headingId = useId();
@@ -209,10 +247,10 @@ export function GscReport() {
     <AppShell
       eyebrow="Reporting"
       title="Google Search Console"
-      description="Measured search performance from the official Search Analytics API. Final data only, no estimates."
+      description="Measured search performance and page indexing from official Google APIs. Final data only, no estimates."
       actions={
         <Button variant="secondary" onClick={refresh} loading={refreshing} disabled={!siteUrl}>
-          Refresh data
+          Refresh performance
         </Button>
       }
     >
@@ -257,56 +295,49 @@ export function GscReport() {
           </fieldset>
         </div>
 
-        {actionError && (
-          <p role="alert" className="rounded-chip border border-danger px-4 py-3 text-sm font-medium text-danger">
-            {actionError}
-          </p>
-        )}
         {propertiesError && (
           <p role="alert" className="text-sm font-medium text-danger">Could not load GSC properties.</p>
         )}
-        {error && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {error instanceof Error ? error.message : "Could not load the GSC report."}
-          </p>
-        )}
-        {(propertiesLoading || (isLoading && !report)) && <Spinner />}
+        {propertiesLoading && <Spinner />}
         {!propertiesLoading && properties?.properties.length === 0 && (
           <p className="text-sm text-muted">No enabled GSC properties are configured.</p>
         )}
 
-        {report && (
-          <>
-            <KpiTiles totals={report.totals} end_date={report.end_date} />
-            <Card>
-              <CardHeader><h2 className="text-base font-semibold text-ink">Performance over time</h2></CardHeader>
-              <CardContent><TrendStrip rows={report.panels.days?.rows ?? []} /></CardContent>
-            </Card>
-            <section aria-labelledby="gsc-drivers-heading" className="grid gap-4 lg:grid-cols-2">
-              <h2 id="gsc-drivers-heading" className="sr-only">Dimension breakdowns</h2>
-              <section aria-labelledby="gsc-queries-heading">
-                <DataTable
-                  id="gsc-queries-heading"
-                  title="Queries"
-                  panel={report.panels.queries}
-                  keyLabel="Query"
-                />
-                <p className="mt-2 text-xs text-muted">
-                  Web search type — Google does not allow query grouping for multimodal.
-                </p>
-              </section>
-              <section aria-labelledby="gsc-pages-heading">
-                <DataTable id="gsc-pages-heading" title="Pages" panel={report.panels.pages} keyLabel="Page" />
-              </section>
-              <section aria-labelledby="gsc-devices-heading">
-                <DataTable id="gsc-devices-heading" title="Search devices" panel={report.panels.devices} keyLabel="Device" />
-              </section>
-              <section aria-labelledby="gsc-days-heading">
-                <DataTable id="gsc-days-heading" title="Days" panel={report.panels.days} keyLabel="Day" />
-              </section>
-            </section>
-            <Provenance report={report} />
-          </>
+        {siteUrl && (
+          <Tabs
+            label="Google Search Console report views"
+            items={[
+              {
+                id: "performance",
+                label: "Performance",
+                content: (
+                  <div className="space-y-5">
+                    {actionError && (
+                      <p role="alert" className="rounded-chip border border-danger px-4 py-3 text-sm font-medium text-danger">
+                        {actionError}
+                      </p>
+                    )}
+                    {error ? (
+                      <p role="alert" className="text-sm font-medium text-danger">
+                        {error instanceof Error ? error.message : "Could not load the GSC report."}
+                      </p>
+                    ) : isLoading && !report ? (
+                      <Spinner />
+                    ) : report ? (
+                      <PerformanceReport report={report} />
+                    ) : (
+                      <p className="text-sm text-muted">No performance data is available for this property and period.</p>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                id: "page-indexing",
+                label: "Page Indexing",
+                content: <GscIndexing siteUrl={siteUrl} range={range} />,
+              },
+            ]}
+          />
         )}
       </section>
     </AppShell>

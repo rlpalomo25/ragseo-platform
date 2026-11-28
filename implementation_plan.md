@@ -102,3 +102,29 @@ work in this worktree's UI and API.
 2. Backend targeted + full pytest suite (407 passed).
 3. `docker compose -f docker-compose.yml up -d --build frontend`; check `:6969` route and `:8000/api/health`.
 4. Live smoke: both properties, all three ranges, cache reuse on second call.
+
+---
+
+# GSC Page Indexing tab — implementation plan (current)
+
+## Decisions locked by user
+- Add a second top-level tab inside `/reporting/google-search-console`, sharing the property selector and period.
+- Google does not expose the aggregate Page Indexing UI report via API; use official URL Inspection + Sitemaps APIs instead.
+- Top Pages: max 25 URLs per property, taken from the Search Analytics `page` panel for the selected range.
+- Sitemaps get their own nested tab; Core Vitals is skipped for now because PageSpeed Insights requires a separate API key.
+- Measured only, append-only cached, `force=true` refreshes; missing fields stay `null` and render `—`.
+
+## Files to touch
+- `[MODIFY] backend/app/services/gsc_client.py` — rate-limited wrappers for `urlInspection.index.inspect`, `sitemaps.list`, `sitemaps.get`.
+- `[NEW] backend/app/services/gsc_indexing.py` — top-page URL inspections, sitemap declarations, provenance, cache and null-safe shaping.
+- `[MODIFY] backend/app/routers/gsc.py` — reader-accessible `/api/gsc/indexing/top-pages` and `/api/gsc/indexing/sitemaps`.
+- `[NEW] backend/tests/test_gsc_indexing.py` — measured/cache/null/kill-switch and reader-access coverage.
+- `[MODIFY] frontend/src/types/ingest.ts` — indexing response types.
+- `[MODIFY] frontend/src/lib/hooks/useGsc.ts` — indexing hooks and force-refresh helpers.
+- `[NEW] frontend/src/components/reporting/gsc/GscIndexing.tsx` — nested Top Pages / Sitemaps tabs.
+- `[MODIFY] frontend/src/components/reporting/gsc/GscReport.tsx` — top-level Performance / Page Indexing tabs.
+
+## Verification
+1. Targeted pytest (indexing + report + GSC) and full pytest suite in the running container.
+2. `npx tsc --noEmit` and `npm run lint` in `frontend/` (no host `npm run build` while compose serves the app).
+3. Compose rebuild frontend; smoke-test the GSC route, API health, live top-pages and sitemaps endpoints.

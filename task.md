@@ -223,3 +223,19 @@ Measured GSC/GA4 facts and third-party estimates never share a KPI.
 - [x] Type-check + lint frontend (clean)
 - [x] Compose rebuild frontend and smoke-test routes/API (all 200)
 
+---
+
+# GSC Page Indexing — execution checklist (current)
+
+- [x] Confirm official API coverage with live URL Inspection and Sitemaps calls
+- [x] Add rate-limited inspect/list/get wrappers to `GscClient`
+- [x] Add `gsc_indexing.py` with 25-URL cap, append-only cache, provenance and null-safe shaping
+- [x] Add reader-accessible top-pages and sitemaps endpoints
+- [x] Add indexing tests (measured, cache, missing values, kill switch, reader access)
+- [x] Add frontend types, hooks and force-refresh helpers
+- [x] Build nested Top Pages / Sitemaps tabs in `GscIndexing`
+- [x] Add top-level Performance / Page Indexing tabs to `GscReport`
+- [x] Run targeted + full backend tests (16 targeted, 412 full)
+- [x] Type-check + lint frontend
+- [x] Compose rebuild frontend and live smoke-test both indexing endpoints
+
