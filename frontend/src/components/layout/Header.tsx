@@ -12,6 +12,7 @@ const labels: Record<string, string> = {
   exports: "Weekly Exports",
   jobs: "Pipeline",
   learning: "Performance",
+  reporting: "Reporting",
   agents: "Agents",
   ingest: "Data Ingest",
   admin: "Administration",

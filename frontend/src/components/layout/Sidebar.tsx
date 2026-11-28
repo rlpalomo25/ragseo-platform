@@ -33,6 +33,17 @@ const navGroups: NavDefinition[] = [
     icon: "docs",
     items: [{ href: "/docs", label: "Doctrine library", icon: "eye" }],
   },
+  {
+    label: "Reporting",
+    icon: "dashboard",
+    items: [
+      { href: "/reporting/google-search-console", label: "Google Search Console", icon: "search" },
+      { href: "/reporting/google-analytics", label: "Google Analytics", icon: "learning" },
+      { href: "/reporting/ubersuggest", label: "Ubersuggest", icon: "dashboard" },
+      { href: "/reporting/ahrefs", label: "Ahrefs", icon: "link" },
+      { href: "/reporting/answer-the-public", label: "Answer the Public", icon: "docs" },
+    ],
+  },
 ];
 
 interface SidebarProps {
