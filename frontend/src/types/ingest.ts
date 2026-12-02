@@ -300,6 +300,61 @@ export interface Ga4SyncQueued {
   note?: string;
 }
 
+// --- GA4 reporting view (measured, bounded ranges) ---
+
+export type Ga4ReportRange = "30d" | "3mo" | "6mo";
+
+/** Values are `number | null`: an absent metric is never rendered as zero. */
+export interface Ga4ReportMetric {
+  key?: string;
+  sessions: number | null;
+  total_users: number | null;
+  new_users: number | null;
+  engaged_sessions: number | null;
+  engagement_rate: number | null;
+  screen_page_views: number | null;
+  screen_page_views_per_session: number | null;
+  average_session_duration: number | null;
+  key_events: number | null;
+}
+
+export interface Ga4ReportPanel {
+  rows: Ga4ReportMetric[];
+  dimensions: string[];
+  metrics: string[];
+  sampled: boolean;
+  thresholded: boolean;
+  has_other_row: boolean;
+  captured_at: string | null;
+}
+
+export interface Ga4ReportPropertiesResponse {
+  enabled: boolean;
+  properties: Array<{ property_id: string; domain: string; time_zone: string | null }>;
+}
+
+export interface Ga4ReportResponse {
+  property_id: string;
+  domain: string;
+  time_zone: string;
+  range: Ga4ReportRange;
+  range_label: string;
+  start_date: string;
+  end_date: string;
+  data_state: string;
+  is_provisional: boolean;
+  totals: Ga4ReportMetric | null;
+  panels: Record<
+    "totals" | "days" | "channels" | "landing_pages" | "devices" | "countries",
+    Ga4ReportPanel
+  >;
+  is_estimate: boolean;
+  signal_family: string;
+  captured_at: string | null;
+  cache_hit: boolean;
+  note: string;
+}
+
 // --- Commercial sources (code-only until written approval is recorded) ---
 
 export interface AhrefsStatus {

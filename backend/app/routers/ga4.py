@@ -2,18 +2,19 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session as DBSession
 
 from app.celery_app import celery_app
 from app.config import get_settings
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import get_current_user, require_admin
 from app.models.external import ApiSyncRun
 from app.models.ga4 import Ga4Connection
 from app.models.user import User
 from app.services.audit import log_audit
+from app.services.ga4_report import RANGES, Ga4ReportUnavailable, get_ga4_report
 from app.services.ga4_sync import capture_realtime, ensure_connections, get_ga4_summary
 
 router = APIRouter()
@@ -163,3 +164,60 @@ def list_runs(
             for row in rows
         ]
     }
+
+
+@router.get("/ga4/report/properties")
+def report_properties(
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Minimal property list for Reporting readers; no credentials or sync controls."""
+    rows = (
+        db.query(Ga4Connection)
+        .filter(Ga4Connection.enabled.is_(True))
+        .order_by(Ga4Connection.property_id)
+        .all()
+    )
+    return {
+        "enabled": get_settings().source_enabled("ga4"),
+        "properties": [
+            {
+                "property_id": row.property_id,
+                "domain": row.domain,
+                "time_zone": row.time_zone,
+            }
+            for row in rows
+        ],
+    }
+
+
+@router.get("/ga4/report")
+def read_report(
+    property_id: str,
+    range_key: str = Query(default="30d", alias="range"),
+    data_state: str = "final",
+    force: bool = False,
+    user: User = Depends(get_current_user),
+    db: DBSession = Depends(get_db),
+):
+    """Bounded, measured GA4 reporting. Any authenticated reader may view."""
+    if not property_id.isdigit():
+        raise HTTPException(status_code=422, detail="property_id must be numeric")
+    if range_key not in RANGES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unsupported range '{range_key}'; use one of {sorted(RANGES)}",
+        )
+    if data_state not in ("final", "provisional"):
+        raise HTTPException(status_code=422, detail="data_state must be final or provisional")
+    try:
+        return get_ga4_report(
+            db,
+            property_id=property_id,
+            range_key=range_key,
+            data_state=data_state,
+            force=force,
+        )
+    except Ga4ReportUnavailable as exc:
+        status = 409 if "kill switch" in str(exc) else 422
+        raise HTTPException(status_code=status, detail=str(exc)) from exc

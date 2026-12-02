@@ -77,16 +77,25 @@ def _synthetic_hash(fingerprint: str, run_id) -> str:
 
 
 def _metric_values(result: dict, names: list[str]) -> dict[str, float]:
+    """Parse present metrics only; absent values must not become zeroes here."""
     if not result["rows"]:
         return {}
     values = result["rows"][0]["metrics"]
     parsed: dict[str, float] = {}
     for name, raw in zip(result["metrics"], values):
+        if raw is None:
+            continue
         try:
             parsed[name] = float(raw)
         except (TypeError, ValueError):
-            parsed[name] = 0.0
+            continue
     return parsed
+
+
+def _legacy_int(values: dict[str, float], name: str) -> int:
+    """Explicit zero-fill for the legacy non-nullable daily/realtime integer columns."""
+    value = values.get(name)
+    return int(value) if value is not None else 0
 
 
 def _quality(results: list[dict]) -> dict:
@@ -220,14 +229,14 @@ def sync_ga4_day(
             )
 
             suffix = "provisional" if provisional else "final"
-            for metric in totals["metrics"]:
+            for metric, value in values.items():
                 record_observation(
                     db,
                     source="ga4",
                     subject_type="property",
                     subject=str(property_id),
                     metric=f"ga4.{METRIC_LABELS.get(metric, metric)}.{suffix}",
-                    value=values.get(metric, 0.0),
+                    value=value,
                     unit="count",
                     signal_family="measured",
                     source_ref=str(property_id),
@@ -245,10 +254,13 @@ def sync_ga4_day(
                 if not event_name:
                     continue
                 event_values = dict(zip(detail["metrics"], row["metrics"]))
+                raw_event_count = event_values.get("eventCount")
+                if raw_event_count is None:
+                    continue
                 try:
-                    event_count = float(event_values.get("eventCount", 0))
+                    event_count = float(raw_event_count)
                 except (TypeError, ValueError):
-                    event_count = 0.0
+                    continue
                 record_observation(
                     db,
                     source="ga4",
@@ -283,11 +295,11 @@ def sync_ga4_day(
                         day=day,
                         data_state=data_state,
                         is_provisional=provisional,
-                        sessions=int(values.get("sessions", 0)),
-                        total_users=int(values.get("totalUsers", 0)),
-                        screen_page_views=int(values.get("screenPageViews", 0)),
-                        event_count=int(values.get("eventCount", 0)),
-                        key_events=int(values.get("keyEvents", 0)),
+                        sessions=_legacy_int(values, "sessions"),
+                        total_users=_legacy_int(values, "totalUsers"),
+                        screen_page_views=_legacy_int(values, "screenPageViews"),
+                        event_count=_legacy_int(values, "eventCount"),
+                        key_events=_legacy_int(values, "keyEvents"),
                         currency=quality["currency"],
                         time_zone=quality["time_zone"],
                         sampled=quality["sampled"],
@@ -395,8 +407,8 @@ def capture_realtime(
                     domain=connection.domain,
                     captured_at=captured_at,
                     timespan="30m",
-                    active_users=int(values.get("activeUsers", 0)),
-                    event_count=int(values.get("eventCount", 0)),
+                    active_users=_legacy_int(values, "activeUsers"),
+                    event_count=_legacy_int(values, "eventCount"),
                     sampled=quality["sampled"],
                     thresholded=quality["thresholded"],
                     has_other_row=quality["has_other_row"],
@@ -416,7 +428,7 @@ def capture_realtime(
             return {
                 "property_id": str(property_id),
                 "captured_at": captured_at.isoformat(),
-                "active_users": int(values.get("activeUsers", 0)),
+                "active_users": _legacy_int(values, "activeUsers"),
                 "sampled": quality["sampled"],
                 "thresholded": quality["thresholded"],
                 "run_id": str(run.id),

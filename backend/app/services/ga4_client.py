@@ -162,6 +162,15 @@ class Ga4Client:
                 names.add(name)
         return names
 
+    def supported_dimensions(self) -> set[str]:
+        metadata = self.get_metadata()
+        names = set()
+        for entry in metadata.get("dimensions", []):
+            name = entry.get("apiName") or entry.get("api_name")
+            if name:
+                names.add(name)
+        return names
+
     def run_report(
         self,
         *,
@@ -242,7 +251,9 @@ def _normalise(response: dict[str, Any], *, dimensions: list[str], metrics: list
     rows = []
     for row in response.get("rows", []):
         dim_values = [str(v.get("value", "")) for v in row.get("dimension_values", [])]
-        metric_values = [v.get("value", "0") for v in row.get("metric_values", [])]
+        # An absent metric stays absent. Callers that need a legacy integer column
+        # must make that zero-fill explicit; reporting never invents a value.
+        metric_values = [v.get("value") for v in row.get("metric_values", [])]
         rows.append({"dimensions": dim_values, "metrics": metric_values})
     metadata = dict(response.get("metadata") or {})
     sampling = metadata.get("sampling_metadatas") or metadata.get("samplingMetadatas") or []
