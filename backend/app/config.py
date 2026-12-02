@@ -64,6 +64,15 @@ class Settings(BaseSettings):
     # Written human approval for a local mirror / redistribution. Never implied
     # by the kill switch: paid sources stay inert until this is explicitly set.
     ahrefs_mirror_approved: bool = False
+    # Live reader report. It reads on demand into a process cache (no vendor
+    # rows are persisted) and still respects the kill switch, the mirror
+    # approval gate above, the rate limit and the monthly unit cap.
+    ahrefs_country: str = "us"
+    ahrefs_max_keywords: int = 30
+    ahrefs_serp_top_positions: int = 10
+    ahrefs_report_ttl_seconds: int = 1800
+    ahrefs_include_drive_keywords: bool = True
+    ahrefs_report_keywords: str = ""
     atp_enabled: bool = False
     atp_api_key: str = ""
     atp_workspace_id: str = ""
@@ -82,6 +91,19 @@ class Settings(BaseSettings):
     visby_domains: str = ""
     visby_visibility_engines: str = "chatgpt,claude,google_ai_overview"
     visby_rate_limit_per_minute: int = 30
+    # SERP exports arrive as a shared Google Drive folder, not a vendor API.
+    # The folder id is safe to keep in config; access is still gated by the
+    # read-only credential and the master SEO kill switch.
+    serp_enabled: bool = False
+    serp_credentials_file: str = ""
+    serp_drive_folder_id: str = "1oYJz6wdZTbSiFthEo2-XmOFjG58yxYxE"
+    serp_drive_folder_url: str = (
+        "https://drive.google.com/drive/folders/1oYJz6wdZTbSiFthEo2-XmOFjG58yxYxE"
+    )
+    # Outbound SERP data-collection dispatch: keywords submitted from the
+    # SERP reporting surface are POSTed here (n8n) so collection can be kicked
+    # off externally. Server-side only; never exposed to the browser.
+    serp_webhook_url: str = "https://n8n.yourbrandagents.com/webhook/SERP-data-collection-n8n"
 
     environment: str = "development"  # "development" | "production"
     cors_origins: str = "http://localhost:3000"
@@ -130,6 +152,10 @@ class Settings(BaseSettings):
         return self._split_csv(self.ahrefs_domains)
 
     @property
+    def ahrefs_report_keyword_list(self) -> list[str]:
+        return self._split_csv(self.ahrefs_report_keywords)
+
+    @property
     def ubersuggest_domain_list(self) -> list[str]:
         return self._split_csv(self.ubersuggest_domains)
 
@@ -153,6 +179,10 @@ class Settings(BaseSettings):
     @property
     def ga4_credentials_path(self) -> str:
         return self.ga4_credentials_file or self.google_application_credentials
+
+    @property
+    def serp_credentials_path(self) -> str:
+        return self.serp_credentials_file or self.google_application_credentials
 
     def source_enabled(self, source: str) -> bool:
         """One master kill switch plus a per-adapter switch (all default off)."""

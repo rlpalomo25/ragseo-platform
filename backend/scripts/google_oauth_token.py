@@ -36,7 +36,10 @@ TOKEN_URI = "https://oauth2.googleapis.com/token"
 DEFAULT_SCOPES = (
     "https://www.googleapis.com/auth/webmasters.readonly",
     "https://www.googleapis.com/auth/analytics.readonly",
+    "https://www.googleapis.com/auth/drive.readonly",
 )
+
+
 def _default_secrets_dir() -> Path:
     for parent in Path(__file__).resolve().parents:
         if (parent / ".git").exists():
