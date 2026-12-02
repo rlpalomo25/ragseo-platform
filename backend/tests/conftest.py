@@ -42,12 +42,14 @@ from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.models.gsc import GscProperty
 from app.models.job import AgentJob, JobStage
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.settings import AppSetting
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.models.user import Session as UserSession
 from app.models.user import User
 from app.models.visby import (
-    VisbyBrandMention, VisbyCitation, VisbyCompetitorBenchmark, VisbyMetricDictionary,
-    VisbyObservation, VisbyProject, VisbyPrompt, VisbyPromptSetVersion, VisbyTrafficDaily,
+    VisbyBrandMention, VisbyCitation, VisbyCompetitorBenchmark, VisbyContent,
+    VisbyGapAnalysis, VisbyMetricDictionary, VisbyObservation, VisbyProject,
+    VisbyPrompt, VisbyPromptSetVersion, VisbyReview, VisbyTask, VisbyTrafficDaily,
 )
 from fastapi.testclient import TestClient
 from pgvector.sqlalchemy import Vector
@@ -69,6 +71,7 @@ ALL_TABLES = [
     User.__table__,
     UserSession.__table__,
     AuditLog.__table__,
+    AppSetting.__table__,
     Document.__table__,
     DocReference.__table__,
     AgentTask.__table__,
@@ -110,6 +113,10 @@ ALL_TABLES = [
     VisbyCompetitorBenchmark.__table__,
     VisbyTrafficDaily.__table__,
     VisbyMetricDictionary.__table__,
+    VisbyTask.__table__,
+    VisbyContent.__table__,
+    VisbyGapAnalysis.__table__,
+    VisbyReview.__table__,
     LeadSummary.__table__,
     GA4Event.__table__,
     DomainReport.__table__,

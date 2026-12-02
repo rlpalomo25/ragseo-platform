@@ -31,17 +31,22 @@ from app.models.external import (
 )
 from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.settings import AppSetting
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.models.user import Session, User
 from app.models.visby import (
     VisbyBrandMention,
     VisbyCitation,
     VisbyCompetitorBenchmark,
+    VisbyContent,
+    VisbyGapAnalysis,
     VisbyMetricDictionary,
     VisbyObservation,
     VisbyProject,
     VisbyPrompt,
     VisbyPromptSetVersion,
+    VisbyReview,
+    VisbyTask,
     VisbyTrafficDaily,
 )
 
@@ -51,6 +56,7 @@ __all__ = [
     "AhrefsRefDomain",
     "AhrefsUsage",
     "ApiSyncRun",
+    "AppSetting",
     "AtpParentSearch",
     "AtpProviderSearch",
     "AtpReportSnapshot",
@@ -90,10 +96,14 @@ __all__ = [
     "VisbyBrandMention",
     "VisbyCitation",
     "VisbyCompetitorBenchmark",
+    "VisbyContent",
+    "VisbyGapAnalysis",
     "VisbyMetricDictionary",
     "VisbyObservation",
     "VisbyProject",
     "VisbyPrompt",
     "VisbyPromptSetVersion",
+    "VisbyReview",
+    "VisbyTask",
     "VisbyTrafficDaily",
 ]
