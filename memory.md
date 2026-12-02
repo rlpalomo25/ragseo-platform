@@ -1,4 +1,4 @@
-# Project Memory — Odin: SEO Engine
+# Project Memory — Hephaestus: SEO Engine
 
 > **Read § UI rebuild — 2026-11-24 (near the end of this file) for the current state of the
 > in-progress worktree.** The snapshot table below is historical (2026-10-28).
@@ -871,7 +871,7 @@ Also on the login path:
 
 ### Product/visual decisions
 
-- Branding stays **Odin: SEO Engine**; machine identifiers stay `ragseo`.
+- Branding is **Hephaestus: SEO Engine** (renamed from Odin on 2026-11-30); machine identifiers stay `ragseo`.
 - Palette: yellow-green accent, dim grey, white; dark theme too. Contrast audit **44/44 pass**
   in both themes. Command:
   `node /home/roberto/.claude/skills/synced/286bb582-c20c-40cc-87ea-17e038eeddae_8a696da1-3586-4423-ad95-f606e2660c8c/intopia-web-accessibility/scripts/check-colour-contrast.js frontend/design/palette.json`

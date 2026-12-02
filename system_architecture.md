@@ -140,12 +140,13 @@ working tree was not modified.
 
 ## Branding
 
-- User-facing product name is **Odin: SEO Engine**: sidebar, login, page metadata,
-  docs description, README/LICENSE/REQUIREMENTS/plan headings.
-- Logo is vendored locally at `frontend/public/odin-seo-engine-logo.svg` (source:
-  `https://cdn.worldvectorlogo.com/logos/phoenix.svg`). The same file is used as
-  `src/app/icon.svg`, with `src/app/apple-icon.png` generated from it. Both brand
-  marks are decorative (`alt=""`, `aria-hidden`) because adjacent text names the product.
+- User-facing product name is **Hephaestus: SEO Engine** (renamed from Odin on
+  2026-11-30): sidebar, login, page metadata, docs description,
+  README/LICENSE/REQUIREMENTS/plan headings, and the Settings product document.
+- Logo is vendored locally at `frontend/public/hephaestus-seo-engine-logo.jpg`
+  (1000×1000 source supplied by the product owner). `src/app/icon.png` and
+  `src/app/apple-icon.png` are generated from it. Brand marks are decorative
+  (`alt=""`, `aria-hidden`) because adjacent text names the product.
 - Deliberately **not** renamed: `===RAGSEO_META===` / `===RAGSEO_CONTENT===` delimiters,
   DB/user names, filesystem paths, Docker image tags, SSH key names, package names and
   the `ragseo-theme` localStorage key. These are machine contracts; changing them would
@@ -232,9 +233,125 @@ written approval are supplied. The authoritative plan is in
   are traffic-only sources. `visibility_fusion_daily` shows Visby estimates next to GSC facts
   side by side, never summed into one score.
 
+## Control-room monochrome visual system (2026-11-27)
+
+- Direction came from themes.dev MCP (`card`, `tabs`, `filter-bar`, `table`, `stats-01`):
+  monochrome hairline-ruled panels, segmented controls, right-aligned tabular figures and
+  restrained accent. No data, copy, fetch logic, provenance or approval flag changed.
+- Shared presentation classes live only in `globals.css`: `page-head`, `page-title`,
+  `page-description`, `app-header`, `control-sidebar`, `brand-block`, `brand-mark`,
+  `brand-name`, `control-nav`, `toolbar`, `toolbar-field`, `field-label`, `segmented`,
+  `segment-button`, `metric-grid`, `metric-tile`, `metric-label`, `metric-value`,
+  `data-table`, `login-frame`, `login-aside` and `login-title`. Components should use these
+  instead of repeating spacing/border combinations.
+- Dark tokens are deliberately high-contrast: `canvas #080808`, `surface #1a1a1a`,
+  `raised #2e2e2e`, `line #9a9a9a`. Light tokens are unchanged. `.panel`, `.app-header` and
+  `.login-frame` use stronger shadows; `.app-header`, `.page-head` and `.login-aside` carry a
+  short accent rule. All colours still come from semantic tokens, so the light/dark flip stays
+  in `:root` / `.dark`.
+- The bolder pass also uses 2px rules on the shell and login frame, 34px KPI figures, an
+  inset segmented control, `ink` table headers and a hover tint on table rows. No displayed
+  text, data, link, filter, tab behaviour or approval flag changed.
+- `Tabs` is a segmented control but keeps the ARIA tablist contract. Active tabs and primary
+  buttons switch their focus ring to `accent-ink` because an accent-on-accent ring would be
+  invisible. Status chips still pair icon + text.
+- GSC Performance, GSC Page Indexing and dashboard KPIs share `metric-grid`/`metric-tile`;
+  their tables share `.data-table`. Missing values still render `—` and are never coerced.
+- `frontend/design/accessibility-audit.md` records the refresh; the Intopia script must be
+  re-run against `frontend/design/palette.json` whenever these tokens change.
+
 ## Verification commands
 
 ```
-cd frontend && npm run build
+cd frontend && npx tsc --noEmit
 cd frontend && npm run lint
+node <intopia-skill>/scripts/check-colour-contrast.js frontend/design/palette.json
+docker compose -f docker-compose.yml up -d --build frontend
 ```
+
+## GA4 reporting (2026-11-28)
+
+- `services/ga4_report.py` is the measured reporting layer. It calls the property's official
+  `getMetadata` once, intersects requested fields, and fetches six bounded `runReport` panels:
+  totals, `date`, `sessionDefaultChannelGroup`, `landingPage`, `deviceCategory` and `country`.
+  Final reports stop at property-local D-3; `data_state=provisional` may end at D-1 and is
+  always labelled. Realtime snapshots never enter this path.
+- Every panel is an append-only `external_exports` row with `source_type=ga4_report_api`,
+  `is_estimate=false`, `signal_family=measured`, the request fingerprint, quality flags
+  (sampled/thresholded/other-row), quota and raw rows. A repeat request reuses the fingerprinted
+  snapshot; `force=true` appends a new capture instead of overwriting it.
+- Reader endpoints are `/api/ga4/report/properties` and `/api/ga4/report` (with `range` and
+  `force`). They use `get_current_user`, not `require_admin`; sync/realtime controls stay admin-only.
+- The reader UI at `/reporting/google-analytics` has four tabs: Overview (KPIs + daily trend +
+  channels), Traffic acquisition (session-share and engagement-rate bar charts, daily trend and
+  channel detail), Landing pages (range-aggregated entry pages) and Audience & device
+  (device/country toggle). The Refresh button calls `force=true`, writes a new append-only
+  snapshot and updates the provenance panel. Missing metrics stay `NULL` and render as `—`; chart
+  geometry is only drawn for measured values, never for absent ones. Key events are counted but
+  never mapped to leads. No cross-property rollup is shown while all connections are canonical.
+
+## Admin Settings (2026-11-28)
+
+- `backend/app/models/settings.py` + `0020_app_settings` add one JSON value per allowlisted key.
+  `services/settings_service.py` merges code defaults with DB overrides, validates every write,
+  derives source/system status from the same config and registries the adapters use, and writes
+  an `AuditLog` row in the same transaction. No credentials, kill switches or approval flags are
+  writable through this API.
+- `routers/settings.py` is mounted at `/api/settings` and every read/write uses `require_admin`.
+  Writes are `PATCH /api/settings` with `{section, values}`; status reads are
+  `/api/settings/sources` and `/api/settings/system`. Section writes are limited to General,
+  Reporting defaults, Writing workflow and Accessibility/display defaults.
+- Seven pages live under `/settings/*`, all wrapped by `SettingsShell` (`requireAdmin`) with a
+  per-page `nav aria-label="Settings sections"`. Users & audit reuses `UsersContent` from
+  `/admin/users` and adds a read-only audit table; Source status and System health are read-only.
+- Accessibility/display choices are per-admin-browser (`localStorage`), not workspace data. They
+  set `data-density`, `data-font-scale` and `data-motion` on `<html>` and keep the existing theme
+  token in sync. No new colours or contrast overrides were introduced.
+- `Sidebar` adds a distinct Settings accordion group in a separate named `<nav>`, rendered only
+  for `user.role === "admin"`. The desktop rail and mobile drawer are flex columns with the main
+  nav as `flex-1` and the Settings block as `mt-auto`, so it stays at the bottom without moving
+  Writer, Calendar, Doctrine or Reporting above it.
+- Verification: 423 backend tests passed (5 settings tests), `npx tsc --noEmit` and
+  `npm run lint` clean, Intopia contrast 44/44, one Alembic head `0020_app_settings`, live
+  migration applied, all seven routes 200, `/settings` 307 to General, admin `/api/settings*`
+  200, temporary writer `/api/settings*` 403, admin login still 200.
+
+## Visby modules (2026-11-28)
+
+- Scope: Prompt visibility, Competitors, Citations, Tasks sorted by priority, Content, Gap
+  Analysis and Reviews. All are vendor estimates with append-only provenance; none enter GSC or
+  GA4 measured facts.
+- `0021_visby_modules` adds `visby_tasks`, `visby_content`, `visby_gap_analyses` and
+  `visby_reviews`, and widens `source_kind` to 40 characters for names such as
+  `prompt_visibility_csv`. Natural-id uniqueness is always scoped to `source_export_id`.
+- `services/visby_modules.py` accepts only documented/canonical CSV headers. Unknown headers fail
+  with an explicit error instead of being renamed silently. Blank values stay `NULL`; explicit
+  vendor zero is the only zero. Priority labels map to `priority_rank` 3/2/1, unknown stays `NULL`
+  and is never inferred.
+- Admin-only reads are `/api/visby/{prompt-visibility,competitors,citations,tasks,content,
+  gap-analysis,reviews}`; admin import is `POST /api/visby/import/{module}`. Every row carries
+  `source_kind`, `observed_at`, `methodology_version`, `is_estimate` and `signal_family`. No token,
+  credential reference or approval flag value is present in responses.
+- `/api/visby/status` reports `token_state` from the local token file plus the append-only run
+  ledger. It never calls MCP. Auth error codes (`auth_required`, `oauth_required`,
+  `oauth_refresh_failed`) newer than the last successful run become `reauth_required`; only the
+  state string is returned, never the error body or token material.
+- Four modules also read the append-only `external_exports.raw_payload` from the five sanctioned
+  MCP tools: Tasks from `insights[].tasks`, Content from `CONTENT_BRIEF_GENERATION.brief`, Gap
+  Analysis from `CITATION_CONTENT_GAP.gaps` and Reviews from `REVIEW_ANALYSIS.reviews`. Derived
+  rows carry `source_kind=mcp_summary_insights` plus the export's fingerprint, methodology and
+  estimate flags. `URGENT` tasks are displayed verbatim but keep `priority_rank=NULL` because it is
+  not in the approved High/Medium/Low scale; no rank is inferred. Review bodies and brief bodies
+  are never copied out of the raw payload.
+- `/reporting/visby` replaces the placeholder with seven tabs. Empty states say that no sanctioned
+  data has been imported; blocked modules display the backend note verbatim.
+- Current live blocker: the stored Visby OAuth token returns `401 invalid_token` and refresh
+  returned HTTP `400`. A sanctioned validation run logged `oauth_refresh_failed`, so status shows
+  `reauth_required`. A human must re-approve the official MCP connection before live pulls.
+  Dashboard-only modules remain blocked until an official CSV/MCP export is available.
+- Verification: 22 targeted Visby tests and 431 backend tests passed, `npx tsc --noEmit` and
+  `npm run lint` clean, Intopia contrast 44/44, one Alembic head `0021_visby_modules` applied live,
+  compose backend + frontend rebuilt, admin module/status endpoints `200`, temporary writer `403`,
+  `/reporting/visby` `200`, no token or credential reference in responses. Live snapshot reads
+  expose 50 tasks (of 70), 21 content briefs, 50 gaps (of 365) and 22 reviews without review/brief
+  bodies; prompt visibility, competitors and citations remain empty pending sanctioned exports.

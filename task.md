@@ -239,3 +239,87 @@ Measured GSC/GA4 facts and third-party estimates never share a KPI.
 - [x] Type-check + lint frontend
 - [x] Compose rebuild frontend and live smoke-test both indexing endpoints
 
+---
+
+# Control-room monochrome visual refresh — execution checklist (current)
+
+- [x] Add shared presentation classes to `globals.css` using existing semantic tokens
+- [x] Refine AppShell page header and shell rhythm
+- [x] Refine Sidebar, Header and NavGroup presentation without changing navigation
+- [x] Refine Button, Card, StatusChip, Tabs and Input primitives
+- [x] Apply metric/table/control classes to DashboardContent, GscReport and GscIndexing
+- [x] Apply the refined card treatment to SourceReportPlaceholder and login
+- [x] Run tsc + lint (no host build while compose serves `:6969`)
+- [x] Re-run Intopia contrast script against the unchanged palette (44/44)
+- [x] Compose rebuild frontend and smoke-test key routes + API health
+- [x] Update `system_architecture.md` and `accessibility-audit.md`
+
+---
+
+# Bolder control-room pass — execution checklist (current)
+
+- [x] Darken dark canvas/surface/raised and brighten line; mirror in `palette.json`
+- [x] Strengthen panel/header/sidebar/login borders and shadows; add accent rules
+- [x] Enlarge page title and KPI values; thicken table headers and add row hover
+- [x] Make active nav child and selected tab accent-filled with `accent-ink` text
+- [x] Keep semantic landmarks, headings, captions, ARIA tabs and 44px targets unchanged
+- [x] Run tsc + lint (no host build while compose serves `:6969`)
+- [x] Re-run Intopia contrast script against the updated palette (44/44)
+- [x] Compose rebuild frontend and smoke-test key routes + API health
+- [x] Update `implementation_plan.md`, `system_architecture.md`, `accessibility-audit.md`
+
+---
+
+# GA4 reporting — execution checklist (current)
+
+- [x] Add `supported_dimensions()` and preserve missing metric values in `ga4_client.py`
+- [x] Keep legacy daily-write behaviour explicit when a metric is absent in `ga4_sync.py`
+- [x] Add metadata-validated `ga4_report.py` with six bounded, append-only panels
+- [x] Add reader endpoints and `force` refresh to `ga4.py`
+- [x] Add `test_ga4_report.py` for provenance, cache/force, null handling and reader access
+- [x] Add GA4 report types and `useGa4Report` hook
+- [x] Build accessible `Ga4Report` with Overview / Landing pages / Audience & device tabs
+- [x] Add the Refresh button and wire the reporting page to `Ga4Report`
+- [x] Run backend targeted tests (12) and full suite (418)
+- [x] Run `npx tsc --noEmit` and `npm run lint`
+- [x] Re-run Intopia contrast script (44/44, no new colours)
+- [x] Compose rebuild frontend and smoke-test `/reporting/google-analytics` + APIs
+- [x] Update `system_architecture.md` and `frontend/design/accessibility-audit.md`
+- [x] Add a fresh Traffic acquisition tab with session-share and engagement-rate charts
+- [x] Re-run `npx tsc --noEmit` and `npm run lint` after the chart tab; rebuild frontend and smoke-test the new tab
+
+---
+
+# Admin Settings — execution checklist (current)
+
+- [x] Add `AppSetting` model, `0020_app_settings` migration and test-table registration
+- [x] Add settings service with defaults, allowlisted validation, audit writes and derived status
+- [x] Add admin-only settings router and register it in `main.py`
+- [x] Add settings types, hooks, shell and seven route pages
+- [x] Reuse the existing user-management list and add a read-only audit panel
+- [x] Hide Settings from non-admins and pin the nav group to the bottom on desktop + mobile
+- [x] Add safe density / font-scale / reduced-motion hooks for display preferences
+- [x] Run targeted + full backend tests
+- [x] Run `npx tsc --noEmit` and `npm run lint`
+- [x] Re-run Intopia contrast script (unchanged palette)
+- [x] Compose rebuild backend + frontend and smoke-test routes, admin `200`, writer `403`
+- [x] Update `system_architecture.md` and `frontend/design/accessibility-audit.md`
+
+---
+
+# Visby modules — execution checklist (current)
+
+- [x] Add `0021_visby_modules` and register the four new append-only tables
+- [x] Add strict official CSV importers with hash dedupe and run ledger
+- [x] Add admin-only module read/import endpoints with provenance and no secret leakage
+- [x] Sort tasks by explicit priority rank, never inferred priority
+- [x] Replace `/reporting/visby` with seven accessible tabs and provenance panel
+- [ ] Human re-authorise Visby MCP and verify the live tool list; OAuth validation logged
+  `oauth_refresh_failed` and status now surfaces `reauth_required` without leaking token data
+- [ ] Supply official CSV samples for modules without documented exports
+- [x] Run targeted (22 passed) + full backend tests (431 passed)
+- [x] Run `npx tsc --noEmit` and `npm run lint`
+- [x] Re-run Intopia contrast script (unchanged palette)
+- [x] Compose rebuild backend + frontend and smoke-test admin `200`, writer `403`, page `200`
+- [x] Update `system_architecture.md` and `frontend/design/accessibility-audit.md`
+

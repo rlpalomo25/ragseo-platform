@@ -128,3 +128,222 @@ work in this worktree's UI and API.
 1. Targeted pytest (indexing + report + GSC) and full pytest suite in the running container.
 2. `npx tsc --noEmit` and `npm run lint` in `frontend/` (no host `npm run build` while compose serves the app).
 3. Compose rebuild frontend; smoke-test the GSC route, API health, live top-pages and sitemaps endpoints.
+
+---
+
+# Control-room monochrome visual refresh (current)
+
+## Direction
+Approved by user: **Control-room monochrome**. Source direction came from themes.dev MCP
+(`initialize` → `tools/list` → `show_item` for `card`, `tabs`, `filter-bar`, `table`,
+`stats-01`): hairline-ruled panels, segmented filter/tab controls, right-aligned tabular
+figures and restrained use of the yellow-green accent. The free catalogue has no dashboard
+template, so the existing shell stays structurally intact; only presentation changes.
+No copy, metric, fetch logic, provenance text, route or approval flag changes.
+
+## Files to touch
+- `[MODIFY] frontend/src/app/globals.css` — add reusable `.page-head`, `.brand-block`,
+  `.control-nav`, `.toolbar`, `.metric-grid`, `.metric-tile`, `.data-table` and `.login-frame`
+  classes using only existing semantic tokens; keep contrast-safe colours and reduced-motion.
+- `[MODIFY] frontend/src/components/layout/AppShell.tsx` — apply `.page-head`, a subtle
+  title rule and tighter action alignment; keep one `<h1>` and route-change focus.
+- `[MODIFY] frontend/src/components/layout/Sidebar.tsx` — apply `.brand-block` and
+  `.control-nav`; keep all labels, links, icons and drawer behaviour.
+- `[MODIFY] frontend/src/components/layout/Header.tsx` — refine sticky top bar, breadcrumb
+  separators and user cluster visually; preserve all text and controls.
+- `[MODIFY] frontend/src/components/layout/NavGroup.tsx` — refine active rail and child
+  link presentation without changing disclosure semantics or tab order.
+- `[MODIFY] frontend/src/components/ui/Button.tsx` — add a crisper pressed/hover treatment
+  and consistent focus-visible ring; no new variants.
+- `[MODIFY] frontend/src/components/ui/Card.tsx` — apply the refined panel rhythm and
+  header rule.
+- `[MODIFY] frontend/src/components/ui/StatusChip.tsx` — tighter chip layout with the same
+  icon+text status semantics.
+- `[MODIFY] frontend/src/components/ui/Tabs.tsx` — segmented tab treatment; keep ARIA
+  tablist, roving tabindex and Arrow/Home/End handling.
+- `[MODIFY] frontend/src/components/ui/Input.tsx` — refine field surface and focus ring;
+  keep labels, hints, errors and ARIA wiring.
+- `[MODIFY] frontend/src/components/dashboard/DashboardContent.tsx` — use shared metric
+  tiles and data-table rhythm; preserve every displayed value and hint.
+- `[MODIFY] frontend/src/components/reporting/gsc/GscReport.tsx` — use `.toolbar` for
+  property/period controls, `.metric-grid`/`.metric-tile` for KPIs and `.data-table` for
+  all four dimension tables; preserve null-as-dash behaviour.
+- `[MODIFY] frontend/src/components/reporting/gsc/GscIndexing.tsx` — use the same toolbar,
+  metric and table classes for Top Pages and Sitemaps; preserve filters, counts, links and notes.
+- `[MODIFY] frontend/src/components/reporting/SourceReportPlaceholder.tsx` — apply the
+  refined card header and status presentation; keep exact source text.
+- `[MODIFY] frontend/src/app/login/page.tsx` — apply `.login-frame` to the existing two-pane
+  card; keep logo, copy, form fields, validation and auth flow unchanged.
+- `[MODIFY] frontend/design/accessibility-audit.md` — record the visual pass and re-run the
+  Intopia contrast script against the unchanged palette.
+- `[MODIFY] system_architecture.md` — persist the new shared-class design contract.
+
+## Verification
+1. `npx tsc --noEmit` and `npm run lint` in `frontend/` (no host `npm run build` while compose serves the app).
+2. Intopia contrast script against `frontend/design/palette.json` (expect 44/44).
+3. `docker compose -f docker-compose.yml up -d --build frontend`.
+4. HTTP 200 on `/`, `/login`, `/calendar`, `/reporting/google-search-console` and
+   `http://192.168.0.19:8000/api/health`; admin login remains 200.
+
+---
+
+# Bolder control-room pass (current)
+
+## Direction
+User confirmed the first restrained pass was not visible enough and chose **Make it bolder**.
+Still the same themes.dev-informed control-room language; no information, route, fetch logic,
+metric, provenance text or approval flag changes. Only presentation and semantic colour tokens.
+
+## Files to touch
+- `[MODIFY] frontend/src/app/globals.css` — darker dark canvas/surface/raised, brighter line,
+  thicker panel/header/sidebar borders, accent rule on page head/header/login, larger page
+  title and metric values, inset segmented control, stronger table headers and hover rows.
+- `[MODIFY] frontend/design/palette.json` — mirror the new dark tokens; re-run Intopia contrast.
+- `[MODIFY] frontend/src/components/layout/Sidebar.tsx` — apply `.control-sidebar` to desktop
+  rail and mobile drawer.
+- `[MODIFY] frontend/src/components/layout/Header.tsx` — current breadcrumb uses accent text,
+  still paired with `aria-current="page"`.
+- `[MODIFY] frontend/src/components/layout/NavGroup.tsx` — wider active accent rail and an
+  accent-filled active child link with `accent-ink` text.
+- `[MODIFY] frontend/src/components/ui/Tabs.tsx` — unselected segments get a visible border;
+  labels and ARIA tablist contract unchanged.
+- `[MODIFY] frontend/src/components/ui/Button.tsx` — bolder label and canvas-based secondary
+  surface; variants and focus ring unchanged.
+- `[MODIFY] frontend/src/app/login/page.tsx` — apply `.login-aside` and `.login-title`.
+- `[MODIFY] frontend/src/components/dashboard/DashboardContent.tsx` — use shared `.metric-value`.
+- `[MODIFY] task.md`, `system_architecture.md`, `frontend/design/accessibility-audit.md` —
+  record the pass and verification.
+
+## Verification
+1. `npx tsc --noEmit` and `npm run lint` in `frontend/`.
+2. Intopia contrast script against the updated palette (expect 44/44).
+3. `docker compose -f docker-compose.yml up -d --build frontend`.
+4. Smoke-test the same routes plus admin login and API health.
+
+---
+
+## GA4 reporting — approved 3-tab implementation
+
+Scope approved by the user: three reader-facing tabs plus a Refresh button.
+
+- **Overview**: daily trend + `sessionDefaultChannelGroup`; sessions, users, new users,
+  engaged sessions, engagement rate, page views, key events.
+- **Landing pages**: range-aggregated `landingPage`; sessions, engaged sessions,
+  engagement rate, views/session, key events.
+- **Audience & device**: toggle between `deviceCategory` and `country`; sessions,
+  engaged sessions, engagement rate, average session duration, key events.
+- **Refresh**: `force=true` bounded re-pull, append-only snapshot, no overwrite.
+
+### Files to touch
+- `[MODIFY] backend/app/services/ga4_client.py` — `supported_dimensions()` and preserve
+  missing metric values as `None` in normalised rows.
+- `[MODIFY] backend/app/services/ga4_sync.py` — keep legacy daily columns explicit when
+  a metric is absent; skip absent observations rather than inventing zeroes.
+- `[NEW] backend/app/services/ga4_report.py` — metadata intersection, six bounded panels,
+  fingerprinted append-only `external_exports` snapshots, final D-3 / provisional D-1..D-2.
+- `[MODIFY] backend/app/routers/ga4.py` — reader endpoints `/api/ga4/report/properties`
+  and `/api/ga4/report` with `force`.
+- `[NEW] backend/tests/test_ga4_report.py` — provenance, cache, force, missing-value and
+  reader-role tests.
+- `[MODIFY] frontend/src/types/ingest.ts` — GA4 report types.
+- `[NEW] frontend/src/lib/hooks/useGa4Report.ts` — report hook + `refreshGa4Report`.
+- `[NEW] frontend/src/components/reporting/ga4/Ga4Report.tsx` — three accessible tabs,
+  property/range controls, Refresh button, KPI tiles, tables and provenance panel.
+- `[MODIFY] frontend/src/app/reporting/google-analytics/page.tsx` — mount `Ga4Report`.
+
+### Explicitly excluded
+Content-pages tab, GA4-side Search Console reports, realtime-as-history, event dumps,
+revenue reports and cross-property rollups.
+
+---
+
+## Admin Settings — approved 2026-11-28
+
+Decisions locked by the user: admin-only access; seven sections (General, Reporting defaults,
+Source status, Accessibility/display, Writing workflow, Users & audit, System health); source
+control is read-only status; the Settings nav group sits at the bottom of both the desktop
+sidebar and the mobile drawer. Display preferences are per-admin-browser only. Credentials,
+kill switches and the three paid-source approval flags stay in backend config and are never
+editable from this UI.
+
+### Files to touch
+- `[NEW] backend/app/models/settings.py` + `0020_app_settings` — one validated JSON value per key.
+- `[NEW] backend/app/services/settings_service.py` — code defaults, DB overrides, allowlisted
+  values, derived source/system status, audit writes.
+- `[NEW] backend/app/routers/settings.py` — admin-only read, patch and status endpoints.
+- `[MODIFY] backend/app/main.py`, `models/__init__.py`, `tests/conftest.py` — registration.
+- `[NEW] backend/tests/test_settings.py` — admin gate, defaults, validation, audit, no secrets.
+- `[NEW] frontend/src/types/settings.ts`, `lib/hooks/useSettings.ts`,
+  `lib/hooks/useDisplayPreferences.ts` — typed document, dirty state, local display prefs.
+- `[NEW] frontend/src/components/settings/*` — shell, editable sections, read-only status,
+  audit panel.
+- `[NEW] frontend/src/app/settings/**` — seven routes plus `/settings` redirect.
+- `[MODIFY] frontend/src/components/layout/Sidebar.tsx`, `Header.tsx`, `ui/Icon.tsx`,
+  `app/globals.css` — bottom-pinned admin-only nav group and display preference hooks.
+- `[MODIFY] frontend/src/app/admin/users/page.tsx` — export the existing user list for reuse.
+- `[MODIFY] task.md`, `system_architecture.md`, `frontend/design/accessibility-audit.md`.
+
+### Verification
+1. `pytest tests/test_settings.py` then the full backend suite.
+2. `npx tsc --noEmit` and `npm run lint` (no host `npm run build` while compose serves `:6969`).
+3. Intopia contrast script against the unchanged palette.
+4. Compose rebuild backend + frontend; apply `0020_app_settings` on boot.
+5. HTTP smoke: seven settings routes, `/api/settings` 200 for admin / 403 for writer,
+   source and system status read-only, admin login still 200.
+
+---
+
+## Visby modules — approved 2026-11-28
+
+Goal: bring the seven requested Visby surfaces into `/reporting/visby`: Prompt visibility,
+Competitors, Citations, Tasks (sorted by priority), Content, Gap Analysis and Reviews.
+
+### Source constraints
+
+- Official OAuth MCP and user-provided official CSV exports only. No REST guessing, scraping,
+  browser automation, CAPTCHA/2FA bypass or private endpoints.
+- The public MCP docs still list five tools; the live token currently returns `401 invalid_token`
+  and refresh returns HTTP `400`, so human re-authorisation is required before a live pull.
+- Only Prompt Visibility CSV is publicly documented as an export. The other modules are built as
+  strict importers keyed to canonical headers; unknown headers fail loudly until real Visby
+  samples are supplied or Visby publishes a sanctioned tool/export.
+- Visby values stay estimates. They are never written to GSC/GA4 fact tables and are never summed
+  with measured data.
+
+### Files to touch
+- `[NEW] backend/alembic/versions/0021_visby_modules.py` — append-only module tables and
+  `source_kind` widening after `0020_app_settings`.
+- `[MODIFY] backend/app/models/visby.py`, `models/__init__.py`, `tests/conftest.py` —
+  register `VisbyTask`, `VisbyContent`, `VisbyGapAnalysis`, `VisbyReview`.
+- `[NEW] backend/app/services/visby_modules.py` — strict official CSV importers, hash dedupe,
+  run ledger, provenance and read models.
+- `[MODIFY] backend/app/services/visby_sync.py`, `routers/visby.py`, `tasks.py`, `celery_app.py`
+  — source-kind mapping, admin reads/imports and bounded sweeps.
+- `[NEW] backend/tests/test_visby_modules.py` — gate, schema strictness, dedupe, null semantics,
+  priority order and no secret leakage.
+- `[NEW] frontend/src/types/visby.ts`, `lib/hooks/useVisby.ts`,
+  `components/reporting/visby/*.tsx` — typed seven-tab reader with provenance.
+- `[MODIFY] frontend/src/app/reporting/visby/page.tsx` — replace the placeholder.
+- `[MODIFY] task.md`, `system_architecture.md`, `frontend/design/accessibility-audit.md`.
+
+### Verification
+1. Targeted backend Visby tests plus the full backend suite.
+2. `npx tsc --noEmit` and `npm run lint`.
+3. Intopia contrast script against the unchanged palette.
+4. Compose rebuild backend + frontend; apply `0021_visby_modules`.
+5. HTTP smoke: admin module/status endpoints `200`, writer `403`, `/reporting/visby` `200`,
+   no token or `credential_ref` in any response.
+
+### Verification results (2026-11-28)
+1. Targeted Visby tests: 22 passed; full backend suite: 431 passed.
+2. `npx tsc --noEmit` and `npm run lint` clean.
+3. Intopia contrast script against unchanged `palette.json`: 44/44 pass, 0 failures.
+4. Compose backend + frontend rebuilt; `alembic current` is `0021_visby_modules (head)`.
+5. Live smoke: admin `/api/visby/status` and all seven module reads `200`; temporary writer
+   `403` on status, reads and import; `/reporting/visby` `200`; no token or `credential_ref` in
+   any response. A sanctioned OAuth validation run logged `oauth_refresh_failed` and status now
+   reports `reauth_required` without printing token material.
+6. Existing official MCP snapshot insights are read for Tasks (50 shown from 70), Content (21),
+   Gap Analysis (50 shown from 365) and Reviews (22); review bodies and brief bodies never leave
+   the raw append-only export. Prompt visibility, competitors and citations stay empty until a
+   sanctioned export with those fields is supplied.
