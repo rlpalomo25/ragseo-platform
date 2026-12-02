@@ -29,6 +29,7 @@ from app.services.ga4_sync import (
 from app.services.gsc_sync import ensure_properties, sync_gsc_day
 from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.orchestrator import advance_job, sweep_stale_tasks
+from app.services.analysis.runner import run_analysis
 
 logger = logging.getLogger(__name__)
 
@@ -346,3 +347,16 @@ def visby_modules_weekly():
                 content=path.read_bytes(), file_name=path.name,
             ))
     return {"results": results}
+
+
+@celery_app.task(name="analysis.build")
+def analysis_build(started_by: str = "weekly_schedule"):
+    """Run a full analysis: collect, fuse, score keywords across all domains."""
+    with session_scope() as db:
+        run = run_analysis(db, started_by=started_by)
+        return {
+            "run_id": str(run.id),
+            "status": run.status,
+            "summary": run.summary,
+            "keyword_count": run.keyword_count,
+        }

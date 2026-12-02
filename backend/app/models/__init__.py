@@ -1,4 +1,5 @@
 from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
+from app.models.analysis import AnalysisContext, AnalysisKeywordSignal, AnalysisRun
 from app.models.atp import (
     AtpParentSearch,
     AtpProviderSearch,
@@ -55,6 +56,9 @@ __all__ = [
     "AhrefsRankSnapshot",
     "AhrefsRefDomain",
     "AhrefsUsage",
+    "AnalysisContext",
+    "AnalysisKeywordSignal",
+    "AnalysisRun",
     "ApiSyncRun",
     "AppSetting",
     "AtpParentSearch",

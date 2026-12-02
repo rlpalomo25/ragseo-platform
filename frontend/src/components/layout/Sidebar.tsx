@@ -47,6 +47,13 @@ const navGroups: NavDefinition[] = [
       { href: "/reporting/visby", label: "Visby", icon: "eye" },
     ],
   },
+  {
+    label: "Analysis",
+    icon: "learning",
+    items: [
+      { href: "/analysis", label: "Analysis runs", icon: "dashboard" },
+    ],
+  },
 ];
 
 const settingsGroups: NavDefinition[] = [
