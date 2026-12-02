@@ -31,7 +31,7 @@ class _VisbyMixin(ProvenanceMixin):
     )
     observed_at = Column(DateTime(timezone=True), default=_now, nullable=False)
     ingested_at = Column(DateTime(timezone=True), default=_now, nullable=False)
-    source_kind = Column(String(20), nullable=False)  # prompt_csv | mcp_summary
+    source_kind = Column(String(40), nullable=False)  # prompt_csv | mcp_summary | *_csv modules
     methodology_version = Column(String(40))
 
 
@@ -120,7 +120,7 @@ class VisbyCitation(_VisbyMixin, Base):
     )
     cited_url = Column(String(1000), nullable=False, index=True)
     cited_domain = Column(String(255), index=True)
-    is_own_domain = Column(Boolean, nullable=False, default=False)
+    is_own_domain = Column(Boolean)  # unknown stays NULL, never coerced to False
     citation_position = Column(Integer)
     source_title = Column(String(500))
 
@@ -166,3 +166,79 @@ class VisbyMetricDictionary(_VisbyMixin, Base):
     denominator = Column(String(100))
     collection_method = Column(String(50))
     caveat = Column(String(500))
+
+
+class VisbyTask(_VisbyMixin, Base):
+    """Official task report rows; priority labels map to rank, never guessed."""
+
+    __tablename__ = "visby_tasks"
+    __table_args__ = (
+        UniqueConstraint("source_export_id", "task_id", name="uq_visby_task_export"),
+    )
+
+    project_id = Column(String(100), nullable=False, index=True)
+    task_id = Column(String(100), nullable=False, index=True)
+    title = Column(String(500))
+    description = Column(String(2000))
+    status = Column(String(50), index=True)
+    priority = Column(String(50))
+    priority_rank = Column(Integer, index=True)  # high=3, medium=2, low=1, unknown=NULL
+    impact = Column(String(100))
+    category = Column(String(100))
+    page_url = Column(String(1000))
+    due_at = Column(DateTime(timezone=True))
+
+
+class VisbyContent(_VisbyMixin, Base):
+    """Official content inventory rows, append-only per export."""
+
+    __tablename__ = "visby_content"
+    __table_args__ = (
+        UniqueConstraint("source_export_id", "content_id", name="uq_visby_content_export"),
+    )
+
+    project_id = Column(String(100), nullable=False, index=True)
+    content_id = Column(String(100), nullable=False, index=True)
+    title = Column(String(500))
+    status = Column(String(50), index=True)
+    brief_id = Column(String(100))
+    url = Column(String(1000))
+    funnel_stage = Column(String(50))
+    created_at = Column(DateTime(timezone=True))
+    updated_at = Column(DateTime(timezone=True))
+
+
+class VisbyGapAnalysis(_VisbyMixin, Base):
+    """Vendor-sampled gap/opportunity scoring, never a measured conversion."""
+
+    __tablename__ = "visby_gap_analysis"
+    __table_args__ = (
+        UniqueConstraint("source_export_id", "gap_id", name="uq_visby_gap_export"),
+    )
+
+    project_id = Column(String(100), nullable=False, index=True)
+    gap_id = Column(String(100), nullable=False, index=True)
+    prompt = Column(String(1000))
+    competitor = Column(String(255))
+    gap_type = Column(String(100))
+    opportunity_score = Column(Float)
+    funnel_stage = Column(String(50))
+    recommended_task_id = Column(String(100))
+    recommended_content_id = Column(String(100))
+
+
+class VisbyReview(_VisbyMixin, Base):
+    """Review metadata only; full review text is never ingested or stored."""
+
+    __tablename__ = "visby_reviews"
+    __table_args__ = (
+        UniqueConstraint("source_export_id", "review_id", name="uq_visby_review_export"),
+    )
+
+    project_id = Column(String(100), nullable=False, index=True)
+    review_id = Column(String(100), nullable=False, index=True)
+    platform = Column(String(100), index=True)
+    rating = Column(Float)
+    sentiment = Column(String(50))
+    reviewed_at = Column(DateTime(timezone=True))
+    source_url = Column(String(1000))

@@ -97,5 +97,10 @@ celery_app.conf.update(
             "task": "visby.project_sweep",
             "schedule": crontab(minute=0, hour=7, day_of_week=1),
         },
+        # Local CSVs only; inert unless the sanctioned source directory exists.
+        "visby-weekly-modules": {
+            "task": "visby.modules_weekly",
+            "schedule": crontab(minute=30, hour=7, day_of_week=1),
+        },
     },
 )

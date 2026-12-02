@@ -1,5 +1,7 @@
 import logging
+import os
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from uuid import UUID
 
 from app.celery_app import celery_app
@@ -10,6 +12,7 @@ from app.services.atp_sync import check_workspace as atp_check_workspace
 from app.services.atp_sync import run_search as atp_run_search
 from app.services.atp_sync import snapshot_report as atp_snapshot_report
 from app.services.ubersuggest_sync import sync_mcp_report as ubersuggest_mcp_report
+from app.services.visby_modules import MODULES, import_module_csv
 from app.services.visby_sync import sync_mcp_summary as visby_mcp_summary
 from app.database import session_scope
 from app.services.agent_runner import run_agent
@@ -310,4 +313,36 @@ def visby_project_sweep():
     with session_scope() as db:
         for domain in settings.visby_domain_list:
             results.append(visby_mcp_summary(db, domain=domain, project_id=domain))
+    return {"results": results}
+
+
+@celery_app.task(name="visby.modules_weekly")
+def visby_modules_weekly():
+    """Bounded weekly import of sanctioned local CSVs only.
+
+    No MCP tools are called: the existing OAuth token is not valid, and module
+    endpoints have no sanctioned live tool. Without an explicitly configured
+    source directory (and files in it) this is a no-op.
+    """
+    settings = get_settings()
+    if not (settings.source_enabled("visby") and settings.source_approved("visby")):
+        return {"skipped": "not_approved"}
+    configured = os.environ.get("VISBY_MODULE_SOURCE_DIR", "").strip()
+    if not configured or not Path(configured).is_dir():
+        return {"skipped": "no_sanctioned_source"}
+    pending = []
+    for domain in settings.visby_domain_list[:5]:
+        for module in MODULES:
+            path = Path(configured) / f"{module}.csv"
+            if path.is_file() and path.stat().st_size <= 20 * 1024 * 1024:
+                pending.append((module, domain, path))
+    if not pending:
+        return {"skipped": "no_sanctioned_source"}
+    results = []
+    with session_scope() as db:
+        for module, domain, path in pending:
+            results.append(import_module_csv(
+                db, module=module, domain=domain, project_id=domain,
+                content=path.read_bytes(), file_name=path.name,
+            ))
     return {"results": results}

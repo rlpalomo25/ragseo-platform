@@ -97,8 +97,10 @@ def validate_engine(engine: str, *, role: str) -> str:
 
 
 def _export(db, *, run_id, fingerprint, domain, file_hash, source_kind, rows=0, metadata=None, file_name="snapshot.json"):
+    # Every official module CSV is a file import; only the MCP summary is API.
+    is_csv = source_kind.endswith("_csv")
     export = ExternalExport(
-        source_type="visby_prompt_csv" if source_kind == "prompt_csv" else "visby_mcp_snapshot",
+        source_type=f"visby_{source_kind}" if is_csv else "visby_mcp_snapshot",
         domain=domain,
         file_name=file_name,
         file_hash=file_hash,
@@ -107,7 +109,7 @@ def _export(db, *, run_id, fingerprint, domain, file_hash, source_kind, rows=0, 
         status="api",
         provider="visby",
         provenance_source="visby",
-        import_method="file" if source_kind == "prompt_csv" else "api",
+        import_method="file" if is_csv else "api",
         capture_method=source_kind,
         request_fingerprint=fingerprint,
         data_as_of=datetime.now(UTC),
@@ -141,7 +143,7 @@ def _bool_or_none(value):
 def _provenance(source_kind, methodology_version, module):
     return dict(
         provenance_source="visby",
-        import_method="file" if source_kind == "prompt_csv" else "api",
+        import_method="file" if source_kind.endswith("_csv") else "api",
         capture_method=source_kind,
         is_estimate=True,
         signal_family="visby_simulated_visibility" if module == "visibility" else "visby_referral_traffic",
@@ -239,7 +241,7 @@ def _store_observations(
                 observation_id=observation.id,
                 cited_url=str(citation.get("url") or citation.get("cited_url") or ""),
                 cited_domain=citation.get("domain"),
-                is_own_domain=bool(citation.get("is_own_domain", False)),
+                is_own_domain=_bool_or_none(citation.get("is_own_domain")),
                 citation_position=citation.get("position"),
                 source_title=citation.get("title"),
                 source_export_id=source_export_id,
