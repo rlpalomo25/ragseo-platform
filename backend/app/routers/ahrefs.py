@@ -1,4 +1,9 @@
-"""Admin-only Ahrefs API v3 status and task queue (approval-gated)."""
+"""Ahrefs API v3: admin task queue plus a live reader report.
+
+The stored-snapshot endpoints stay admin-only and approval-gated. The report
+endpoints below are read-only and in-memory: any signed-in user may view the
+latest parsed response, and only an admin can force a rebuild.
+"""
 
 from datetime import date
 
@@ -9,9 +14,16 @@ from sqlalchemy.orm import Session as DBSession
 from app.celery_app import celery_app
 from app.config import get_settings
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import get_current_user, require_admin
 from app.models.ahrefs import AhrefsRankSnapshot, AhrefsUsage
 from app.models.user import User
+from app.services import ahrefs_report
+from app.services.ahrefs_client import (
+    AhrefsApiError,
+    AhrefsBudgetExhausted,
+    AhrefsError,
+    AhrefsNotReady,
+)
 from app.services.audit import log_audit
 
 router = APIRouter()
@@ -41,6 +53,63 @@ def _status() -> dict:
 @router.get("/ahrefs/status")
 def status(user: User = Depends(require_admin)):
     return _status()
+
+
+def _report_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, AhrefsNotReady):
+        return HTTPException(status_code=409, detail=str(exc))
+    if isinstance(exc, AhrefsBudgetExhausted):
+        return HTTPException(status_code=429, detail=str(exc))
+    if isinstance(exc, AhrefsApiError):
+        if exc.status in (401, 403):
+            return HTTPException(
+                status_code=502,
+                detail=(
+                    "Ahrefs rejected the configured API key for data endpoints. "
+                    "Use a key with API v3 data access."
+                ),
+            )
+        return HTTPException(status_code=502, detail=str(exc))
+    if isinstance(exc, AhrefsError):
+        return HTTPException(status_code=502, detail=str(exc))
+    return HTTPException(status_code=502, detail="The Ahrefs report could not be built.")
+
+
+@router.get("/ahrefs/report/status")
+def report_status(user: User = Depends(get_current_user)):
+    """Kill-switch and credential state for the report, without calling Ahrefs."""
+    settings = get_settings()
+    return {
+        "enabled": settings.source_enabled("ahrefs"),
+        "configured": bool(settings.ahrefs_api_key),
+        "approved": settings.source_approved("ahrefs"),
+        "country": settings.ahrefs_country,
+        "domains": settings.ahrefs_domain_list,
+        "include_drive_keywords": settings.ahrefs_include_drive_keywords,
+        "max_keywords": settings.ahrefs_max_keywords,
+        "attribution": "Data by Ahrefs",
+        "estimate_note": (
+            "Ahrefs values are estimates. They are kept separate from measured GSC/GA4 KPIs."
+        ),
+    }
+
+
+@router.get("/ahrefs/report")
+def report(user: User = Depends(get_current_user)):
+    """Live Ahrefs SERP and keyword metrics for the configured keyword set."""
+    try:
+        return ahrefs_report.build_report()
+    except AhrefsError as exc:
+        raise _report_error(exc) from exc
+
+
+@router.post("/ahrefs/report/refresh")
+def refresh_report(user: User = Depends(require_admin)):
+    """Admin-only: bypass the short-lived report cache and reread Ahrefs."""
+    try:
+        return {**ahrefs_report.build_report(force=True), "refreshed": True}
+    except AhrefsError as exc:
+        raise _report_error(exc) from exc
 
 
 @router.post("/ahrefs/rank", status_code=202)

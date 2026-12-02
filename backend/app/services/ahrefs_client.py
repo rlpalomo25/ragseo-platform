@@ -7,6 +7,7 @@ are labelled estimates.
 """
 
 import time
+import threading
 from typing import Any, Callable
 
 import httpx
@@ -27,6 +28,7 @@ ALLOWED_ENDPOINTS = frozenset(
         "/v3/rank-tracker/overview",
         "/v3/batch-analysis/batch-analysis",
         "/v3/keywords-explorer/overview",
+        "/v3/serp-overview/serp-overview",
     }
 )
 ALLOWED_SELECT = frozenset(
@@ -52,6 +54,28 @@ ALLOWED_SELECT = frozenset(
         "org_cost",
         "value",
         "position",
+        # SERP Overview, organic keywords and keyword metrics columns.
+        "keyword",
+        "keywords",
+        "difficulty",
+        "traffic_potential",
+        "global_volume",
+        "cpc",
+        "clicks",
+        "best_position",
+        "best_position_url",
+        "best_position_kind",
+        "traffic",
+        "type",
+        "page_type",
+        "update_date",
+        "ahrefs_rank",
+        "backlinks",
+        "top_keyword",
+        "top_keyword_volume",
+        "serp_features",
+        "serp_last_update",
+        "country",
     }
 )
 UNIT_FLOOR = 50
@@ -93,6 +117,8 @@ class AhrefsClient:
         self._client = None
         self._retry_wait = retry_wait or time.sleep
         self.units_spent = 0
+        self._units_lock = threading.Lock()
+        self._client_lock = threading.Lock()
 
     @property
     def ready(self) -> bool:
@@ -107,17 +133,21 @@ class AhrefsClient:
         if endpoint not in ALLOWED_ENDPOINTS:
             raise AhrefsNotReady(f"Ahrefs endpoint is not allowlisted: {endpoint}")
         if not self.ready:
-            raise AhrefsNotReady(
-                "Ahrefs requires kill switch, API key and recorded mirror approval"
-            )
+            if not self.settings.source_enabled("ahrefs"):
+                raise AhrefsNotReady("Ahrefs is disabled by kill switch")
+            if not self.settings.ahrefs_api_key:
+                raise AhrefsNotReady("Ahrefs API key is not configured")
+            raise AhrefsNotReady("Ahrefs requires recorded mirror approval")
 
     def _http(self) -> httpx.Client:
         if self._client is None:
-            self._client = httpx.Client(
-                base_url=BASE_URL,
-                headers={"Authorization": f"Bearer {self.settings.ahrefs_api_key}"},
-                timeout=30,
-            )
+            with self._client_lock:
+                if self._client is None:
+                    self._client = httpx.Client(
+                        base_url=BASE_URL,
+                        headers={"Authorization": f"Bearer {self.settings.ahrefs_api_key}"},
+                        timeout=30,
+                    )
         return self._client
 
     def get(self, endpoint: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -157,10 +187,12 @@ class AhrefsClient:
         raise AhrefsApiError("Ahrefs retry budget exhausted", status=429)
 
     def _charge(self, cost: int) -> None:
-        self.units_spent += cost
-        if self.units_spent > int(self.settings.ahrefs_monthly_unit_cap):
+        with self._units_lock:
+            self.units_spent += cost
+            spent = self.units_spent
+        if spent > int(self.settings.ahrefs_monthly_unit_cap):
             raise AhrefsBudgetExhausted(
-                f"Ahrefs unit cap reached ({self.units_spent}/{self.settings.ahrefs_monthly_unit_cap})"
+                f"Ahrefs unit cap reached ({spent}/{self.settings.ahrefs_monthly_unit_cap})"
             )
 
     def paged(

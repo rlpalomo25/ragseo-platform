@@ -130,3 +130,102 @@ def test_admin_status_is_role_gated(db_session, client, admin_user, test_user, m
     assert response.status_code == 200
     assert response.json()["approved"] is True
     assert response.json()["attribution"] == "Data by Ahrefs"
+
+
+def test_report_keywords_interleave_domains_and_drive():
+    from app.services import ahrefs_report
+
+    domain_rows = [
+        {
+            "keyword": f"domain keyword {index}",
+            "source": "domain:example.com",
+            "domain": "example.com",
+            "volume": index,
+            "difficulty": 20,
+            "best_position": index,
+            "best_position_url": f"https://example.com/{index}",
+            "traffic": index * 10,
+        }
+        for index in range(1, 10)
+    ]
+    drive_rows = [
+        {"keyword": f"drive keyword {index}", "source": "drive"} for index in range(1, 4)
+    ]
+    # A keyword can be both a domain organic keyword and an existing Drive run.
+    drive_rows.append({"keyword": "domain keyword 1", "source": "drive"})
+
+    selected = ahrefs_report._select_keywords(
+        domain_rows, drive_rows, ["explicit keyword"], limit=6
+    )
+    keywords = [item["keyword"] for item in selected]
+
+    assert keywords[0] == "explicit keyword"
+    assert any(keyword.startswith("drive keyword") for keyword in keywords)
+    assert any(keyword.startswith("domain keyword") for keyword in keywords)
+    assert len(keywords) == 6
+    overlap = next(item for item in selected if item["keyword"] == "domain keyword 1")
+    assert {"domain:example.com", "drive"} <= set(overlap["sources"])
+
+
+def test_page_type_uses_the_root_of_the_hierarchy():
+    from app.services import ahrefs_report
+
+    summary = ahrefs_report._page_type_summary(
+        [
+            {"page_type": "/commercial/product"},
+            {"page_type": "/commercial/category"},
+        ]
+    )
+    assert summary["primary_type"] == "commercial"
+    assert summary["confidence"] == "high"
+
+
+def test_report_normalises_serp_rows():
+    from app.services import ahrefs_report
+
+    row = {
+        "position": 3,
+        "url": "https://www.example.com/page",
+        "title": "Example page",
+        "type": "organic, ai_overview",
+        "page_type": "/informational/guide",
+        "domain_rating": 71.5,
+        "url_rating": 12,
+        "backlinks": 100,
+        "refdomains": 10,
+        "traffic": 250,
+        "top_keyword": "example",
+        "top_keyword_volume": 1000,
+        "value": 500,
+        "update_date": "2026-11-30",
+    }
+    result = ahrefs_report._normalise_position(row, ["example.com"])
+
+    assert result["domain"] == "example.com"
+    assert result["is_target"] is True
+    assert result["type"] == ["organic", "ai_overview"]
+    assert result["domain_rating"] == 71.5
+    assert result["position"] == 3
+
+
+def test_report_reads_for_signed_in_users_and_refresh_is_admin_only(
+    db_session, client, admin_user, test_user, monkeypatch, tmp_path
+):
+    from app.services import ahrefs_report
+
+    enable_ahrefs(monkeypatch, tmp_path)
+    payload = {"runs": [], "summary": {}, "errors": [], "attribution": "Data by Ahrefs"}
+    monkeypatch.setattr(ahrefs_report, "build_report", lambda force=False: payload)
+
+    assert login(client, "testwriter", "secret123").status_code == 200
+    status = client.get("/api/ahrefs/report/status")
+    assert status.status_code == 200
+    assert status.json()["configured"] is True
+    assert status.json()["country"] == "us"
+    assert client.get("/api/ahrefs/report").status_code == 200
+    assert client.post("/api/ahrefs/report/refresh").status_code == 403
+
+    assert login(client, "testadmin", "adminpass").status_code == 200
+    refresh = client.post("/api/ahrefs/report/refresh")
+    assert refresh.status_code == 200
+    assert refresh.json()["refreshed"] is True

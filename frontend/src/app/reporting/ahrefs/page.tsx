@@ -1,14 +1,13 @@
-"use client";
-
-import { SourceReportPlaceholder } from "@/components/reporting/SourceReportPlaceholder";
+import { AppShell } from "@/components/layout/AppShell";
+import { AhrefsReport } from "@/components/reporting/ahrefs/AhrefsReport";
 
 export default function AhrefsReportPage() {
   return (
-    <SourceReportPlaceholder
+    <AppShell
       title="Ahrefs"
-      description="Paid backlink, rank and domain metrics from API v3. Paused until the API key, unit caps and mirroring approval are in place."
-      source="Ahrefs"
-      live={false}
-    />
+      description="Live SERP positions and keyword estimates from Ahrefs API v3. Read-only; no vendor rows are stored."
+    >
+      <AhrefsReport />
+    </AppShell>
   );
 }
