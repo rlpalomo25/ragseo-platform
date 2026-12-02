@@ -29,7 +29,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`block w-full rounded-chip border bg-canvas px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent ${
+          className={`block w-full rounded-chip border bg-canvas px-3 py-2.5 text-sm text-ink placeholder:text-muted transition-colors duration-150 focus:border-accent motion-reduce:transition-none ${
             error ? "border-danger" : "border-line"
           } ${className}`}
           {...props}

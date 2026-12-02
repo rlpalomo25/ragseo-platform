@@ -47,15 +47,13 @@ function KpiTiles({ totals, end_date }: { totals: GscReportMetric | null; end_da
         <Badge variant="info">Multimodal</Badge>
         <span className="text-xs text-muted">Through {end_date ?? "—"} (Pacific)</span>
       </div>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="metric-grid">
         {tiles.map((tile) => {
           const raw = totals?.[tile.value as keyof GscReportMetric] as number | null | undefined;
           return (
-            <div key={tile.value} className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">{tile.label}</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">
-                {display(raw, tile.format)}
-              </dd>
+            <div key={tile.value} className="metric-tile">
+              <dt className="metric-label">{tile.label}</dt>
+              <dd className="metric-value">{display(raw, tile.format)}</dd>
             </div>
           );
         })}
@@ -122,29 +120,29 @@ function DataTable({
         ) : (
           <>
             <div className="scroll-region overflow-x-auto">
-              <table className="w-full min-w-[400px] text-sm">
+              <table className="data-table min-w-[400px]">
                 <caption className="sr-only">
                   {title} — measured Google Search Console rows. {keyLabel} and four metrics per row.
                 </caption>
                 <thead>
-                  <tr className="border-b border-line text-muted">
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">{keyLabel}</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Clicks</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Impr.</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">CTR</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Pos.</th>
+                  <tr>
+                    <th scope="col">{keyLabel}</th>
+                    <th scope="col" className="text-right">Clicks</th>
+                    <th scope="col" className="text-right">Impr.</th>
+                    <th scope="col" className="text-right">CTR</th>
+                    <th scope="col" className="text-right">Pos.</th>
                   </tr>
                 </thead>
                 <tbody>
                   {panel.rows.map((row, index) => (
-                    <tr key={`${row.key ?? "row"}-${index}`} className="border-b border-line/60 last:border-0">
-                      <th scope="row" className="max-w-[220px] break-words px-2 py-2 text-left font-medium text-ink">
+                    <tr key={`${row.key ?? "row"}-${index}`}>
+                      <th scope="row" className="max-w-[220px] break-words font-medium text-ink">
                         {row.key ?? "—"}
                       </th>
-                      <td className="px-2 py-2 text-right tabular-nums text-ink">{display(row.clicks, "count")}</td>
-                      <td className="px-2 py-2 text-right tabular-nums text-ink">{display(row.impressions, "count")}</td>
-                      <td className="px-2 py-2 text-right tabular-nums text-ink">{display(row.ctr, "percent")}</td>
-                      <td className="px-2 py-2 text-right tabular-nums text-ink">{display(row.position, "position")}</td>
+                      <td className="text-right tabular-nums text-ink">{display(row.clicks, "count")}</td>
+                      <td className="text-right tabular-nums text-ink">{display(row.impressions, "count")}</td>
+                      <td className="text-right tabular-nums text-ink">{display(row.ctr, "percent")}</td>
+                      <td className="text-right tabular-nums text-ink">{display(row.position, "position")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -256,9 +254,9 @@ export function GscReport() {
     >
       <section aria-labelledby={headingId} className="space-y-5">
         <h2 id={headingId} className="sr-only">Reporting controls</h2>
-        <div className="panel flex flex-wrap items-end gap-4 px-5 py-4">
-          <div className="min-w-[240px] flex-1">
-            <label htmlFor="gsc-property" className="mb-1 block text-xs font-semibold text-muted">
+        <div className="toolbar">
+          <div className="toolbar-field">
+            <label htmlFor="gsc-property" className="field-label">
               Property
             </label>
             <select
@@ -275,23 +273,25 @@ export function GscReport() {
               ))}
             </select>
           </div>
-          <fieldset className="flex flex-wrap gap-2">
-            <legend className="mb-1 text-xs font-semibold text-muted">Period</legend>
-            {RANGES.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => setRange(item.key)}
-                aria-pressed={range === item.key}
-                className={`min-h-11 rounded-chip border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  range === item.key
-                    ? "border-accent bg-accent text-accent-ink"
-                    : "border-line bg-raised text-ink hover:bg-surface"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+          <fieldset>
+            <legend className="field-label mb-1">Period</legend>
+            <div className="segmented">
+              {RANGES.map((item) => (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setRange(item.key)}
+                  aria-pressed={range === item.key}
+                  className={`segment-button focus-visible:ring-2 focus-visible:ring-accent ${
+                    range === item.key
+                      ? "border-accent bg-accent text-accent-ink focus-visible:ring-accent-ink"
+                      : "border-transparent text-muted hover:bg-raised hover:text-ink"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
           </fieldset>
         </div>
 

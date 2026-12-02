@@ -1,4 +1,4 @@
-# Odin: SEO Engine — Implementation Plan & Status
+# Hephaestus: SEO Engine — Implementation Plan & Status
 
 _Last updated: 2026-09-10. §5B closed out — pipeline reaches the human gate._
 

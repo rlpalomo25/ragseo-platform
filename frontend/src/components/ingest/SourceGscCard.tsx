@@ -48,7 +48,7 @@ function SummaryTable({ summary }: { summary: GscSummaryResponse | undefined }) 
           Google Search Console measured totals. Detail rows are never summed into these values.
         </caption>
         <thead>
-          <tr className="border-b border-line text-muted">
+          <tr className="border-b border-line-soft text-muted">
             <th scope="col" className="px-3 py-2 text-left font-semibold">Data state</th>
             <th scope="col" className="px-3 py-2 text-right font-semibold">Clicks</th>
             <th scope="col" className="px-3 py-2 text-right font-semibold">Impressions</th>
@@ -133,7 +133,7 @@ export function SourceGscCard() {
           <h4 className="mt-5 text-sm font-semibold text-ink">Properties</h4>
           <ul className="mt-2 space-y-2">
             {data.properties.map((property) => (
-              <li key={property.site_url} className="rounded-chip border border-line bg-raised px-3 py-2 text-sm">
+              <li key={property.site_url} className="rounded-chip border border-line-soft bg-raised px-3 py-2 text-sm">
                 <button
                   type="button"
                   onClick={() => setSelected(property.site_url)}

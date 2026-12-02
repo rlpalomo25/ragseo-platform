@@ -8,7 +8,7 @@ export default function DocsPage() {
     <AppShell
       eyebrow="Knowledge base"
       title="Doctrine Reference"
-      description="Browse, search, and cross-reference doctrine documents for Odin: SEO Engine."
+      description="Browse, search, and cross-reference doctrine documents for Hephaestus: SEO Engine."
       fullWidth
     >
       <DocList />

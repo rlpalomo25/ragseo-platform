@@ -35,7 +35,7 @@ export default function AdminUsersPage() {
   );
 }
 
-function UsersContent() {
+export function UsersContent() {
   const { data, isLoading, mutate } = useSWR("/api/users", fetcher);
   const [showCreate, setShowCreate] = useState(false);
   const [editUser, setEditUser] = useState<User | null>(null);
@@ -102,10 +102,10 @@ function UsersContent() {
         </p>
       )}
 
-      <div className="panel scroll-region overflow-hidden">
-        <table className="min-w-full divide-y divide-line">
+      <div className="panel overflow-x-auto">
+        <table className="data-table min-w-full">
           <caption className="sr-only">User accounts and access</caption>
-          <thead className="bg-raised">
+          <thead>
             <tr>
               <th scope="col" className="eyebrow px-4 py-3 text-left">Username</th>
               <th scope="col" className="eyebrow px-4 py-3 text-left">Role</th>
@@ -114,7 +114,7 @@ function UsersContent() {
               <th scope="col" className="eyebrow px-4 py-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line">
+          <tbody>
             {data?.users.map((user) => (
               <tr key={user.id}>
                 <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-ink">{user.username}</td>
@@ -136,7 +136,7 @@ function UsersContent() {
                     : "Never"}
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right text-sm">
-                  <div className="flex items-center justify-end gap-3">
+                  <div className="flex items-center justify-end gap-4">
                     {user.deleted_at ? (
                       <Button size="sm" loading={busyId === user.id} onClick={() => restore(user)}>
                         Restore
@@ -313,7 +313,7 @@ function EditUserModal({ user, onClose, onUpdated }: { user: User; onClose: () =
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-5 w-5 min-h-0 rounded-chip border-line accent-accent"
+            className="h-5 w-5 min-h-0 rounded-chip border-line-soft accent-accent"
           />
           <label htmlFor="edit-active" className="text-sm font-medium text-ink">Active</label>
         </div>

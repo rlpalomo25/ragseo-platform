@@ -54,7 +54,7 @@ function SummaryTable({ summary }: { summary: Ga4SummaryResponse | undefined }) 
           Google Analytics 4 daily facts. Realtime snapshots are excluded from this table.
         </caption>
         <thead>
-          <tr className="border-b border-line text-muted">
+          <tr className="border-b border-line-soft text-muted">
             <th scope="col" className="px-3 py-2 text-left font-semibold">Data state</th>
             <th scope="col" className="px-3 py-2 text-right font-semibold">Sessions</th>
             <th scope="col" className="px-3 py-2 text-right font-semibold">Users</th>
@@ -154,7 +154,7 @@ export function SourceGa4Card() {
           <h4 className="mt-5 text-sm font-semibold text-ink">Properties</h4>
           <ul className="mt-2 space-y-2">
             {data.connections.map((connection) => (
-              <li key={connection.property_id} className="rounded-chip border border-line bg-raised px-3 py-2 text-sm">
+              <li key={connection.property_id} className="rounded-chip border border-line-soft bg-raised px-3 py-2 text-sm">
                 <button
                   type="button"
                   onClick={() => setSelected(connection.property_id)}

@@ -53,7 +53,7 @@ export function DocDeleteDialog({ doc, onClose, onDeleted }: DocDeleteDialogProp
             <Icon name="alert" className="h-4 w-4 shrink-0" /> {actionError}
           </p>
         )}
-        <div className="flex justify-end gap-2 border-t border-line pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <Button variant="secondary" onClick={onClose}>Keep document</Button>
           <Button variant="danger" loading={deleting} onClick={handleDelete}>
             <Icon name="trash" className="h-4 w-4" /> Delete document

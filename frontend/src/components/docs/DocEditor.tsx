@@ -160,7 +160,7 @@ export function DocEditor({ docId, title, onClose, onSaved }: DocEditorProps) {
       onKeyDown={handleKeyDown}
       className="fixed inset-0 z-50 flex h-screen flex-col bg-canvas outline-none"
     >
-      <div className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
+      <div className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-3 border-b border-line-soft bg-surface px-4 py-2">
         <button
           type="button"
           onClick={requestClose}
@@ -239,7 +239,7 @@ export function DocEditor({ docId, title, onClose, onSaved }: DocEditorProps) {
         <div className="flex min-h-0 flex-1">
           <div
             aria-hidden="true"
-            className="scroll-region w-16 shrink-0 overflow-hidden border-r border-line bg-surface text-right font-mono text-sm leading-6"
+            className="scroll-region w-16 shrink-0 overflow-hidden border-r border-line-soft bg-surface text-right font-mono text-sm leading-6"
           >
             <div className="pt-4" style={{ transform: `translateY(${-scrollTop}px)` }}>
               {Array.from({ length: lineCount }, (_, i) => (
@@ -282,13 +282,13 @@ export function DocEditor({ docId, title, onClose, onSaved }: DocEditorProps) {
         Markdown source. Saving replaces the stored content and rebuilds the agent searchable chunks. Press Control S or Command S to save.
       </p>
 
-      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-4 py-1 font-mono text-xs text-muted">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line-soft bg-surface px-4 py-1 font-mono text-xs text-muted">
         <span>
-          Ln {cursor.line}, Col {cursor.column} <span className="mx-2 text-line">|</span> {lineCount} lines
+          Ln {cursor.line}, Col {cursor.column} <span className="mx-2 text-line-soft">|</span> {lineCount} lines
         </span>
         <span>
-          {wordCount.toLocaleString()} words <span className="mx-2 text-line">|</span>{" "}
-          {content.length.toLocaleString()} chars <span className="mx-2 text-line">|</span> Markdown
+          {wordCount.toLocaleString()} words <span className="mx-2 text-line-soft">|</span>{" "}
+          {content.length.toLocaleString()} chars <span className="mx-2 text-line-soft">|</span> Markdown
         </span>
       </div>
     </div>,

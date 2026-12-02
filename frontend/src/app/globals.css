@@ -4,12 +4,13 @@
 
 @layer base {
   :root {
-    --canvas: 255 255 255;
-    --surface: 248 248 248;
-    --raised: 242 242 242;
-    --line: 110 110 110;
-    --ink: 42 42 42;
-    --muted: 110 110 110;
+    --canvas: 252 252 250;
+    --surface: 246 246 243;
+    --raised: 238 238 234;
+    --line: 142 142 136;
+    --line-soft: 224 224 218;
+    --ink: 28 28 26;
+    --muted: 96 96 90;
     --accent: 85 112 0;
     --accent-ink: 17 17 17;
     --info: 29 78 216;
@@ -20,19 +21,20 @@
   }
 
   .dark {
-    --canvas: 17 17 17;
-    --surface: 36 36 36;
-    --raised: 58 58 58;
-    --line: 138 138 138;
-    --ink: 255 255 255;
-    --muted: 184 184 184;
-    --accent: 186 255 57;
-    --accent-ink: 17 17 17;
-    --info: 106 169 255;
-    --success: 72 199 142;
-    --warning: 240 179 85;
-    --danger: 255 138 148;
-    --danger-ink: 17 17 17;
+    --canvas: 12 12 11;
+    --surface: 21 21 20;
+    --raised: 33 33 31;
+    --line: 118 118 112;
+    --line-soft: 62 62 58;
+    --ink: 245 245 240;
+    --muted: 166 166 158;
+    --accent: 190 255 72;
+    --accent-ink: 14 14 13;
+    --info: 122 176 255;
+    --success: 92 210 156;
+    --warning: 240 190 105;
+    --danger: 255 148 157;
+    --danger-ink: 14 14 13;
   }
 
   html {
@@ -42,6 +44,7 @@
 
   body {
     @apply min-h-screen bg-canvas text-ink antialiased;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -66,18 +69,139 @@
   }
 
   ::selection {
-    background: rgb(var(--accent) / 0.3);
+    background: rgb(var(--accent) / 0.28);
     color: rgb(var(--ink));
   }
 }
 
 @layer components {
+  /* Small supporting text. Normal case and no tracking: labels should read as
+     language, not as decoration repeated above every heading. */
   .eyebrow {
-    @apply text-[11px] font-semibold uppercase tracking-[0.12em] text-muted;
+    @apply text-xs font-medium leading-5 text-muted;
   }
 
   .panel {
-    @apply rounded-card border border-line bg-surface;
+    @apply rounded-card border border-line-soft bg-surface;
+  }
+
+  .control-sidebar {
+    @apply border-r border-line-soft bg-canvas;
+  }
+
+  .page-head {
+    @apply mb-8 flex flex-col gap-4 pb-0 sm:flex-row sm:items-end sm:justify-between;
+  }
+
+  .page-title {
+    @apply text-[28px] font-semibold leading-[1.12] tracking-[-0.025em] text-ink sm:text-[34px];
+  }
+
+  .login-title {
+    @apply text-[28px] font-semibold leading-tight tracking-[-0.025em] text-ink;
+  }
+
+  .page-description {
+    @apply mt-2 max-w-[64ch] text-[15px] leading-6 text-muted;
+  }
+
+  .app-header {
+    @apply sticky top-0 z-20 flex h-14 items-center justify-between gap-4 border-b border-line-soft bg-canvas px-4 sm:px-6;
+  }
+
+  .brand-block {
+    @apply flex h-16 items-center gap-3 border-b border-line-soft bg-canvas px-5;
+  }
+
+  .brand-mark {
+    @apply h-9 w-9 shrink-0 rounded-[5px] border border-line-soft bg-canvas object-contain;
+  }
+
+  .brand-name {
+    @apply text-sm font-semibold leading-tight tracking-[-0.01em] text-ink;
+  }
+
+  .brand-sub {
+    @apply mt-0.5 text-xs leading-4 text-muted;
+  }
+
+  .control-nav {
+    @apply space-y-1 px-3 py-5;
+  }
+
+  .settings-subnav {
+    @apply border-b border-line-soft pb-4;
+  }
+
+  .toolbar {
+    @apply flex flex-wrap items-end gap-4 border-y border-line-soft px-0 py-5;
+  }
+
+  .toolbar-field {
+    @apply min-w-[240px] flex-1;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-xs font-medium text-muted;
+  }
+
+  .segmented {
+    @apply inline-flex flex-wrap gap-1 rounded-chip border border-line-soft bg-raised p-1;
+  }
+
+  .segment-button {
+    @apply min-h-11 rounded-[3px] border border-transparent px-3.5 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none;
+  }
+
+  .segment-button[aria-pressed="true"],
+  .segment-button[aria-selected="true"] {
+    @apply bg-surface text-ink;
+  }
+
+  .metric-grid {
+    @apply grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-soft bg-line-soft sm:grid-cols-4;
+  }
+
+  .metric-tile {
+    @apply min-w-0 bg-surface px-4 py-4 sm:px-5 sm:py-5;
+  }
+
+  .metric-label {
+    @apply text-xs font-medium text-muted;
+  }
+
+  .metric-value {
+    @apply mt-2 text-[28px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink;
+  }
+
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .data-table thead th {
+    @apply border-b border-line-soft px-3 py-3 text-left text-xs font-medium text-muted;
+  }
+
+  .data-table tbody th,
+  .data-table tbody td {
+    @apply border-b border-line-soft px-3 py-3 align-top;
+  }
+
+  .data-table tbody tr:hover {
+    background-color: rgb(var(--raised) / 0.5);
+  }
+
+  .data-table tbody tr:last-child th,
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .login-frame {
+    @apply grid w-full max-w-5xl overflow-hidden rounded-card border border-line-soft bg-surface lg:grid-cols-2;
+  }
+
+  .login-aside {
+    @apply relative flex flex-col justify-between border-r border-line-soft bg-canvas p-10;
   }
 
   .scroll-region {
@@ -86,7 +210,7 @@
   }
 
   .kbd {
-    @apply rounded-chip border border-line bg-raised px-1.5 py-0.5 font-mono text-xs text-muted;
+    @apply rounded-chip border border-line-soft bg-raised px-1.5 py-0.5 font-mono text-xs text-muted;
   }
 
   .markdown {
@@ -104,12 +228,12 @@
   .markdown ol { @apply list-decimal pl-6; }
   .markdown li { @apply mb-1; }
   .markdown strong { @apply font-semibold text-ink; }
-  .markdown code { @apply rounded-chip border border-line bg-raised px-1.5 py-0.5 font-mono text-xs; }
-  .markdown pre { @apply scroll-region mb-4 border border-line bg-raised p-4 text-xs; }
+  .markdown code { @apply rounded-chip border border-line-soft bg-raised px-1.5 py-0.5 font-mono text-xs; }
+  .markdown pre { @apply scroll-region mb-4 border border-line-soft bg-raised p-4 text-xs; }
   .markdown table { @apply mb-4 w-full border-collapse text-left text-xs; }
-  .markdown th, .markdown td { @apply border border-line px-3 py-2; }
+  .markdown th, .markdown td { @apply border border-line-soft px-3 py-2; }
   .markdown th { @apply bg-raised font-semibold text-ink; }
-  .markdown blockquote { @apply border-l-2 border-accent pl-4 text-muted; }
+  .markdown blockquote { @apply border-l border-accent pl-4 text-muted; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,3 +245,21 @@
   }
 }
 
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html[data-font-scale="110"] { font-size: 110%; }
+html[data-font-scale="125"] { font-size: 125%; }
+
+html[data-density="compact"] .app-header { height: 3rem; }
+html[data-density="compact"] .data-table tbody th,
+html[data-density="compact"] .data-table tbody td {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}

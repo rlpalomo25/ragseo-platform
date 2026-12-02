@@ -17,6 +17,12 @@ const labels: Record<string, string> = {
   ingest: "Data Ingest",
   admin: "Administration",
   users: "Users",
+  settings: "Settings",
+  general: "General",
+  sources: "Source status",
+  workflow: "Writing workflow",
+  accessibility: "Accessibility & display",
+  system: "System health",
 };
 
 interface HeaderProps {
@@ -34,7 +40,7 @@ export function Header({ onOpenNav }: HeaderProps) {
   }));
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface px-4 sm:px-6">
+    <header className="app-header">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -46,14 +52,16 @@ export function Header({ onOpenNav }: HeaderProps) {
         </button>
         <nav aria-label="Breadcrumb" className="min-w-0">
           <ol className="flex items-center gap-1.5 text-xs text-muted">
-            <li><Link href="/" className="hover:text-ink">Home</Link></li>
+            <li>
+              <Link href="/" className="underline decoration-transparent underline-offset-4 hover:text-ink hover:decoration-current">Home</Link>
+            </li>
             {crumbs.map((crumb, index) => (
               <li key={crumb.href} className="flex items-center gap-1.5">
-                <Icon name="chevron-right" className="h-3.5 w-3.5" />
+                <Icon name="chevron-right" className="h-3.5 w-3.5 shrink-0 text-line-soft" />
                 {index === crumbs.length - 1 ? (
-                  <span aria-current="page" className="truncate font-medium capitalize text-ink">{crumb.label}</span>
+                  <span aria-current="page" className="truncate font-medium text-ink">{crumb.label}</span>
                 ) : (
-                  <Link href={crumb.href} className="truncate hover:text-ink">{crumb.label}</Link>
+                  <Link href={crumb.href} className="truncate underline decoration-transparent underline-offset-4 hover:text-ink hover:decoration-current">{crumb.label}</Link>
                 )}
               </li>
             ))}
@@ -77,7 +85,7 @@ export function Header({ onOpenNav }: HeaderProps) {
             <button
               type="button"
               onClick={logout}
-              className="min-h-11 rounded-chip border border-line px-3 text-xs font-semibold text-muted hover:bg-raised hover:text-ink"
+              className="min-h-11 rounded-chip border border-line-soft px-3 text-xs font-medium text-muted hover:bg-raised hover:text-ink"
             >
               Sign out
             </button>

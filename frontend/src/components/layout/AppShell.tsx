@@ -22,7 +22,6 @@ interface AppShellProps {
 export function AppShell({
   title,
   description,
-  eyebrow,
   actions,
   requireAdmin,
   fullWidth = false,
@@ -44,7 +43,7 @@ export function AppShell({
     <AuthGuard requireAdmin={requireAdmin}>
       <SkipLink />
       <div className="min-h-screen lg:flex">
-        <Suspense fallback={<div className="hidden w-60 shrink-0 border-r border-line bg-surface lg:block" />}>
+        <Suspense fallback={<div className="hidden w-60 shrink-0 border-r border-line-soft bg-surface lg:block" />}>
           <Sidebar mobileOpen={mobileOpen} onCloseMobile={closeNav} />
         </Suspense>
         <div className="min-w-0 flex-1">
@@ -54,23 +53,12 @@ export function AppShell({
             tabIndex={-1}
             className={fullWidth ? "" : "mx-auto max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8"}
           >
-            <div
-              className={
-                fullWidth
-                  ? "flex flex-col gap-4 border-b border-line bg-surface px-4 py-4 sm:flex-row sm:items-end sm:justify-between sm:px-6 lg:px-8"
-                  : "mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
-              }
-            >
+            <div className={fullWidth ? "page-head mb-0 px-4 pt-6 sm:px-6 lg:px-8" : "page-head"}>
               <div className="min-w-0">
-                {eyebrow && <p className="eyebrow mb-1.5">{eyebrow}</p>}
-                <h1
-                  ref={headingRef}
-                  tabIndex={-1}
-                  className="text-2xl font-bold tracking-tight text-ink sm:text-3xl"
-                >
+                <h1 ref={headingRef} tabIndex={-1} className="page-title">
                   {title}
                 </h1>
-                {description && <p className="mt-2 max-w-2xl text-sm text-muted">{description}</p>}
+                {description && <p className="page-description">{description}</p>}
               </div>
               {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
             </div>

@@ -38,7 +38,7 @@ export default function JobDetailPage() {
       title="Job detail"
       description="Stage-by-stage execution, draft review, audit findings and publication tracking."
       actions={
-        <Link href="/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-chip border border-line px-3 text-xs font-semibold text-muted hover:bg-raised hover:text-ink">
+        <Link href="/jobs" className="inline-flex min-h-11 items-center gap-2 rounded-chip border border-line-soft px-3 text-xs font-semibold text-muted hover:bg-raised hover:text-ink">
           <Icon name="arrow-left" className="h-4 w-4" /> Back to pipeline
         </Link>
       }
@@ -103,7 +103,7 @@ function JobDetailContent() {
           <StatusChip variant={chipVariant(job.status)}>{job.status.replace(/_/g, " ")}</StatusChip>
         </div>
         <div className="mt-4"><ProgressRail stages={[...stageStates]} summary={`${stageStates.filter((s) => s.state === "done").length} of 3 stages complete`} /></div>
-        <dl className="mt-4 grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+        <dl className="mt-4 grid gap-4 border-t border-line-soft pt-4 sm:grid-cols-2">
           <div><dt className="eyebrow">Request</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-ink">{job.request}</dd></div>
           {job.notes && <div><dt className="eyebrow">Notes</dt><dd className="mt-1 whitespace-pre-wrap text-sm text-ink">{job.notes}</dd></div>}
         </dl>
@@ -111,7 +111,7 @@ function JobDetailContent() {
 
       {actionError && <p className="text-sm font-medium text-danger" role="alert">{actionError}</p>}
 
-      <div className="sticky top-16 z-10 flex flex-wrap items-center justify-between gap-3 border border-line bg-surface px-4 py-3">
+      <div className="sticky top-16 z-10 flex flex-wrap items-center justify-between gap-3 border border-line-soft bg-surface px-4 py-3">
         <p className="text-xs text-muted">Actions apply to this job immediately.</p>
         <div className="flex flex-wrap gap-2">
           {job.status === "awaiting_approval" && (
@@ -148,7 +148,7 @@ function OverviewPanel({ job }: { job: JobDetail }) {
         <h2 id="timeline-heading" className="text-sm font-semibold text-ink">Execution timeline</h2>
         <ol className="mt-4 space-y-3">
           {job.stages.map((stage) => (
-            <li key={stage.id} className="flex items-start gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+            <li key={stage.id} className="flex items-start gap-3 border-b border-line-soft pb-3 last:border-0 last:pb-0">
               <span aria-hidden="true" className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${
                 stage.status === "completed" ? "bg-success" : stage.status === "failed" ? "bg-danger" : "bg-muted"
               }`} />
@@ -205,9 +205,9 @@ function StageCard({ stage }: { stage: StageDetail }) {
         </span>
       </button>
       {expanded && (
-        <div id={detailsId} className="space-y-4 border-t border-line px-5 py-4">
+        <div id={detailsId} className="space-y-4 border-t border-line-soft px-5 py-4">
           {stage.feedback && (
-            <section><h3 className="eyebrow">Revision feedback</h3><pre className="scroll-region mt-2 max-h-48 border border-line bg-raised p-3 text-xs text-warning" tabIndex={0}>{stage.feedback}</pre></section>
+            <section><h3 className="eyebrow">Revision feedback</h3><pre className="scroll-region mt-2 max-h-48 border border-line-soft bg-raised p-3 text-xs text-warning" tabIndex={0}>{stage.feedback}</pre></section>
           )}
           {stage.error_message && (
             <section><h3 className="eyebrow text-danger">Error</h3><pre className="scroll-region mt-2 max-h-48 border border-danger bg-raised p-3 text-xs text-danger" tabIndex={0}>{stage.error_message}</pre></section>
@@ -215,7 +215,7 @@ function StageCard({ stage }: { stage: StageDetail }) {
           {stage.output_data && (
             <section>
               <h3 className="eyebrow">Output</h3>
-              <pre aria-label={`Output from ${AGENT_LABELS[stage.agent_type] ?? stage.agent_type} stage`} className="scroll-region mt-2 max-h-64 border border-line bg-raised p-3 font-mono text-xs text-ink" tabIndex={0}>
+              <pre aria-label={`Output from ${AGENT_LABELS[stage.agent_type] ?? stage.agent_type} stage`} className="scroll-region mt-2 max-h-64 border border-line-soft bg-raised p-3 font-mono text-xs text-ink" tabIndex={0}>
                 {JSON.stringify(stage.output_data, null, 2)}
               </pre>
             </section>
@@ -236,7 +236,7 @@ function DraftPreview({ stage }: { stage: StageDetail }) {
 
   return (
     <section className="panel" aria-labelledby="draft-heading">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-5 py-4">
         <div>
           <h2 id="draft-heading" className="text-sm font-semibold text-ink">Latest draft</h2>
           <p className="text-xs text-muted">{provenance.length} doctrine source{provenance.length === 1 ? "" : "s"}</p>
@@ -247,14 +247,14 @@ function DraftPreview({ stage }: { stage: StageDetail }) {
       </div>
       <div className="px-5 py-6">
         {raw ? (
-          <pre aria-label="Raw markdown draft" tabIndex={0} className="scroll-region max-h-[32rem] border border-line bg-raised p-4 text-sm text-ink">{content}</pre>
+          <pre aria-label="Raw markdown draft" tabIndex={0} className="scroll-region max-h-[32rem] border border-line-soft bg-raised p-4 text-sm text-ink">{content}</pre>
         ) : (
           <div className="markdown">
             <ReactMarkdown>{content}</ReactMarkdown>
           </div>
         )}
         {provenance.length > 0 && (
-          <details className="mt-8 border-t border-line pt-4">
+          <details className="mt-8 border-t border-line-soft pt-4">
             <summary className="cursor-pointer text-sm font-semibold text-ink">Doctrine sources</summary>
             <ul className="mt-3 space-y-1.5 text-xs text-muted">
               {provenance.map((source, i) => (
@@ -283,7 +283,7 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
 
   return (
     <section className="panel" aria-labelledby="audit-heading">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line-soft px-5 py-4">
         <h2 id="audit-heading" className="text-sm font-semibold text-ink">Audit result</h2>
         <StatusChip variant={auditVerdictVariant(verdict)}>{verdict.replace(/_/g, " ")}</StatusChip>
       </div>
@@ -292,7 +292,7 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
         {findings.length === 0 ? (
           <p className="text-sm text-muted">No findings were reported.</p>
         ) : (
-          <div className="scroll-region border border-line">
+          <div className="scroll-region border border-line-soft">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <caption className="sr-only">Audit findings with severity and scope</caption>
               <thead className="bg-raised">
@@ -305,7 +305,7 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
               </thead>
               <tbody>
                 {findings.map((finding, i) => (
-                  <tr key={i} className="border-t border-line align-top">
+                  <tr key={i} className="border-t border-line-soft align-top">
                     <th scope="row" className="px-3 py-2.5 text-left font-medium text-ink">{String(finding.check ?? "Finding")}</th>
                     <td className="px-3 py-2.5"><StatusChip variant={chipVariant(String(finding.severity ?? "minor"))}>{String(finding.severity ?? "minor")}</StatusChip></td>
                     <td className="px-3 py-2.5 text-xs text-muted">{String(finding.scope ?? "content")}</td>
@@ -390,7 +390,7 @@ function PublishedContentPanel({ job }: { job: JobDetail }) {
 function SnapshotMetrics({ snapshot }: { snapshot: Publication["latest"] }) {
   if (!snapshot) return <p className="mt-3 text-xs text-muted">No performance snapshot yet — it appears after the next weekly exports import.</p>;
   return (
-    <div className="mt-4 border border-line bg-raised p-3">
+    <div className="mt-4 border border-line-soft bg-raised p-3">
       <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink">
         {snapshot.position != null && <div className="flex gap-1"><dt className="text-muted">Position</dt><dd className="font-mono font-semibold">{snapshot.position.toFixed(1)}</dd></div>}
         <div className="flex gap-1"><dt className="text-muted">Impressions</dt><dd className="font-mono">{snapshot.impressions.toLocaleString()}</dd></div>

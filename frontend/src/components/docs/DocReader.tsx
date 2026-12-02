@@ -82,7 +82,7 @@ export function DocReader({ docId, onClose }: DocReaderProps) {
       onKeyDown={handleKeyDown}
       className="fixed inset-0 z-50 flex h-screen flex-col bg-canvas outline-none"
     >
-      <div className="flex min-h-[64px] shrink-0 items-center gap-3 border-b border-line bg-surface px-4 py-2 sm:px-6">
+      <div className="flex min-h-[64px] shrink-0 items-center gap-3 border-b border-line-soft bg-surface px-4 py-2 sm:px-6">
         <button
           type="button"
           data-autofocus
@@ -116,7 +116,7 @@ export function DocReader({ docId, onClose }: DocReaderProps) {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1600px] gap-10">
             <div className="min-w-0 flex-1">
-              <div className="mb-5 flex flex-wrap items-center gap-2 border-b border-line pb-4">
+              <div className="mb-5 flex flex-wrap items-center gap-2 border-b border-line-soft pb-4">
                 {doc.version && <Badge>v{doc.version}</Badge>}
                 {doc.series && <Badge variant="info">Doc {doc.series}</Badge>}
                 {doc.doc_type && <Badge>{doc.doc_type}</Badge>}

@@ -87,7 +87,7 @@ function DocDetailContent({ docId }: { docId: string }) {
           <h2 className="eyebrow mb-2">References</h2>
           <ul className="flex flex-wrap gap-1">
             {refs.outgoing.map((r) => (
-              <li key={r.target} className="rounded-chip border border-line bg-raised px-2 py-0.5 text-xs text-muted">
+              <li key={r.target} className="rounded-chip border border-line-soft bg-raised px-2 py-0.5 text-xs text-muted">
                 Doc {r.target}
               </li>
             ))}

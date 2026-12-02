@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { NavGroup, type NavChild } from "@/components/layout/NavGroup";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { useAuth } from "@/lib/hooks/useAuth";
 
 interface NavDefinition {
   label: string;
@@ -38,11 +39,28 @@ const navGroups: NavDefinition[] = [
     icon: "dashboard",
     items: [
       { href: "/reporting/google-search-console", label: "Google Search Console", icon: "search" },
+      { href: "/reporting/serp", label: "SERP", icon: "eye" },
       { href: "/reporting/google-analytics", label: "Google Analytics", icon: "learning" },
       { href: "/reporting/ubersuggest", label: "Ubersuggest", icon: "dashboard" },
       { href: "/reporting/ahrefs", label: "Ahrefs", icon: "link" },
       { href: "/reporting/answer-the-public", label: "Answer the Public", icon: "docs" },
       { href: "/reporting/visby", label: "Visby", icon: "eye" },
+    ],
+  },
+];
+
+const settingsGroups: NavDefinition[] = [
+  {
+    label: "Settings",
+    icon: "settings",
+    items: [
+      { href: "/settings/general", label: "General", icon: "settings" },
+      { href: "/settings/reporting", label: "Reporting defaults", icon: "learning" },
+      { href: "/settings/sources", label: "Source status", icon: "eye" },
+      { href: "/settings/accessibility", label: "Accessibility & display", icon: "sun" },
+      { href: "/settings/workflow", label: "Writing workflow", icon: "write" },
+      { href: "/settings/users", label: "Users & audit", icon: "users" },
+      { href: "/settings/system", label: "System health", icon: "info" },
     ],
   },
 ];
@@ -58,6 +76,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
   const drawerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   const navigatingRef = useRef(false);
+  const { user } = useAuth();
+  const showSettings = user?.role === "admin";
 
   const isActive = (href: string) => {
     if (href.startsWith("/jobs?")) {
@@ -73,6 +93,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
       return pathname === "/calendar" && searchParams.get("new") !== "1";
     }
     if (href === "/docs") return pathname === "/docs" || pathname.startsWith("/docs/");
+    if (href.startsWith("/settings/")) return pathname === href;
     return pathname === href;
   };
 
@@ -119,22 +140,22 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     onCloseMobile();
   };
 
-  const renderContent = (navLabel: string) => (
-    <>
-      <div className="flex h-16 items-center gap-3 border-b border-line px-5">
+  const renderContent = (navLabel: string, settingsLabel: string) => (
+    <div className="flex min-h-full flex-col">
+      <div className="brand-block">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/odin-seo-engine-logo.svg"
+          src="/hephaestus-seo-engine-logo.jpg"
           alt=""
           aria-hidden="true"
-          className="h-9 w-9 shrink-0 rounded-chip border border-line bg-white object-contain"
+          className="brand-mark"
         />
         <div>
-          <p className="text-xs font-bold leading-tight tracking-tight text-ink">Odin: SEO Engine</p>
-          <p className="eyebrow">Control Room</p>
+          <p className="brand-name">Hephaestus: SEO Engine</p>
+          <p className="text-xs leading-4 text-muted">Control Room</p>
         </div>
       </div>
-      <nav aria-label={navLabel} className="space-y-1 px-3 py-5">
+      <nav aria-label={navLabel} className="control-nav flex-1">
         {navGroups.map((group) => (
           <NavGroup
             key={group.label}
@@ -146,13 +167,29 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
           />
         ))}
       </nav>
-    </>
+      {showSettings && (
+        <div className="mt-auto border-t border-line-soft px-3 py-3">
+          <nav aria-label={settingsLabel}>
+            {settingsGroups.map((group) => (
+              <NavGroup
+                key={group.label}
+                label={group.label}
+                icon={group.icon}
+                items={group.items}
+                isActive={isActive}
+                onNavigate={closeOnNavigate}
+              />
+            ))}
+          </nav>
+        </div>
+      )}
+    </div>
   );
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 border-r border-line bg-surface lg:block">
-        {renderContent("Main navigation")}
+      <aside className="control-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto lg:flex">
+        {renderContent("Main navigation", "Settings navigation")}
       </aside>
 
       {mobileOpen && (
@@ -163,17 +200,17 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
             role="dialog"
             aria-modal="true"
             aria-label="Main navigation"
-            className="absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto border-r border-line bg-surface"
+            className="control-sidebar absolute inset-y-0 left-0 w-72 max-w-[85vw] overflow-y-auto"
           >
             <button
               type="button"
               onClick={onCloseMobile}
               aria-label="Close navigation"
-              className="absolute right-3 top-4 flex h-11 w-11 items-center justify-center rounded-chip text-muted hover:bg-raised hover:text-ink"
+              className="absolute right-3 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-chip text-muted hover:bg-raised hover:text-ink"
             >
               <Icon name="x" />
             </button>
-            {renderContent("Mobile navigation")}
+            {renderContent("Mobile navigation", "Mobile settings navigation")}
           </div>
         </div>
       )}

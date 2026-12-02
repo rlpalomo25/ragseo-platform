@@ -207,7 +207,7 @@ function CalendarContent() {
               <table className="w-full border-collapse">
                 <caption className="sr-only">Content calendar for {monthLabel(month)}</caption>
                 <thead>
-                  <tr className="border-b border-line">
+                  <tr className="border-b border-line-soft">
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
                       <th key={day} scope="col" className="eyebrow px-2 py-3 text-left">{day}</th>
                     ))}
@@ -215,14 +215,14 @@ function CalendarContent() {
                 </thead>
                 <tbody>
                   {weeks.map((week, index) => (
-                    <tr key={index} className="border-b border-line last:border-b-0">
+                    <tr key={index} className="border-b border-line-soft last:border-b-0">
                       {week.map((day) => {
                         const key = isoDate(day);
                         const inMonth = day.getMonth() === month.getMonth();
                         const items = byDate.get(key) ?? [];
                         return (
                           <td key={key} className="align-top p-2">
-                            <div className={`min-h-28 rounded-chip border p-2 ${inMonth ? "border-line bg-canvas" : "border-line bg-raised opacity-70"}`}>
+                            <div className={`min-h-28 rounded-chip border p-2 ${inMonth ? "border-line-soft bg-canvas" : "border-line-soft bg-raised opacity-70"}`}>
                               <span className={`block text-xs font-semibold ${inMonth ? "text-ink" : "text-muted"}`} aria-hidden="true">
                                 {day.getDate()}
                               </span>
@@ -235,7 +235,7 @@ function CalendarContent() {
                                     onClick={() => setEditing(entry)}
                                     aria-label={`${entry.title}, ${statusLabel(entry.status)}, ${key}`}
                                     title={entry.title}
-                                    className="flex min-h-11 w-full truncate rounded-chip border border-line bg-surface px-2 text-left text-xs font-medium text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                    className="flex min-h-11 w-full truncate rounded-chip border border-line-soft bg-surface px-2 text-left text-xs font-medium text-ink hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                   >
                                     {entry.title}
                                   </button>
@@ -306,7 +306,7 @@ function EntryRow({ entry, onEdit, onCreateJob, compact = false }: {
   const [working, setWorking] = useState(false);
   const canCreateJob = !entry.job_id || !["running", "awaiting_approval"].includes(entry.job_status || "");
   return (
-    <article className="rounded-chip border border-line bg-surface p-3">
+    <article className="rounded-chip border border-line-soft bg-surface p-3">
       <div className="flex items-start justify-between gap-2">
         <button type="button" onClick={() => onEdit(entry)} className="min-h-11 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           <span className="block text-sm font-semibold text-ink">{entry.title}</span>

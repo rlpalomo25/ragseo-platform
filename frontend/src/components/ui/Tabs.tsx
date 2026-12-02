@@ -36,7 +36,7 @@ export function Tabs({ items, label, initial }: TabsProps) {
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex flex-wrap gap-1 border-b border-line">
+      <div role="tablist" aria-label={label} className="segmented mb-5">
         {items.map((item, index) => {
           const selected = item.id === active;
           return (
@@ -51,10 +51,10 @@ export function Tabs({ items, label, initial }: TabsProps) {
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(item.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
-              className={`min-h-11 border-b-2 px-4 text-sm font-semibold transition-colors -mb-px ${
+              className={`min-h-11 rounded-[3px] border px-5 text-sm font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-accent ${
                 selected
-                  ? "border-accent text-ink"
-                  : "border-transparent text-muted hover:text-ink"
+                  ? "border-accent bg-accent text-accent-ink focus-visible:ring-accent-ink"
+                  : "border-line-soft bg-canvas text-muted hover:bg-raised hover:text-ink"
               }`}
             >
               {item.label}

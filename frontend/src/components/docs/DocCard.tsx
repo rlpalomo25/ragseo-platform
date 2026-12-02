@@ -56,7 +56,7 @@ export function DocCard({ doc, search, actions, selected, onView }: DocCardProps
 
   return (
     <div
-      className={`group flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-3 transition-colors hover:bg-raised sm:px-6 lg:px-8 ${
+      className={`group flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-soft px-4 py-3 transition-colors hover:bg-raised sm:px-6 lg:px-8 ${
         selected ? "bg-raised" : ""
       }`}
     >

@@ -19,8 +19,8 @@ export function SourceReportPlaceholder({
   return (
     <AppShell eyebrow="Reporting" title={title} description={description}>
       <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-ink">{source}</h2>
+        <CardHeader className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <h2 className="text-base font-semibold tracking-tight text-ink">{source}</h2>
           <Badge variant={live ? "success" : "warning"}>
             {live ? "Connected" : "Not connected"}
           </Badge>

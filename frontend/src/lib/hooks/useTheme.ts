@@ -19,5 +19,9 @@ export function useTheme() {
     window.localStorage.setItem(STORAGE_KEY, dark ? "dark" : "light");
   }, [dark]);
 
-  return { dark, toggle: () => setDark((d) => !d) };
+  return {
+    dark,
+    setTheme: (value: boolean) => setDark(value),
+    toggle: () => setDark((d) => !d),
+  };
 }

@@ -12,7 +12,7 @@ export function Card({ className = "", children, ...props }: CardProps) {
 
 export function CardHeader({ className = "", children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`border-b border-line px-5 py-3 ${className}`} {...props}>
+    <div className={`border-b border-line-soft px-5 py-3.5 ${className}`} {...props}>
       {children}
     </div>
   );
@@ -20,7 +20,7 @@ export function CardHeader({ className = "", children, ...props }: HTMLAttribute
 
 export function CardContent({ className = "", children, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={`px-5 py-4 ${className}`} {...props}>
+    <div className={`px-5 py-5 ${className}`} {...props}>
       {children}
     </div>
   );

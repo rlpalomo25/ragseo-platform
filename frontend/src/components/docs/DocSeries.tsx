@@ -33,13 +33,13 @@ export function DocSeries({ value, onChange }: DocSeriesProps) {
           type="button"
           aria-pressed={value === s.value}
           onClick={() => onChange(s.value)}
-          className={`inline-flex min-h-11 items-center gap-1.5 rounded-chip border px-3 py-1.5 text-xs font-semibold transition-colors ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-chip border px-3 py-1.5 text-xs font-medium transition-colors ${
             value === s.value
-              ? "border-accent bg-accent text-accent-ink"
-              : "border-line bg-raised text-muted hover:bg-surface hover:text-ink"
+              ? "border-line bg-surface text-ink"
+              : "border-transparent text-muted hover:bg-raised hover:text-ink"
           }`}
         >
-          {value === s.value && <Icon name="check" className="h-3.5 w-3.5 shrink-0" />}
+          {value === s.value && <Icon name="check" className="h-3.5 w-3.5 shrink-0 text-accent" />}
           {s.label}
         </button>
       ))}

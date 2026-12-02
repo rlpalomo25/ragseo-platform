@@ -13,6 +13,7 @@ const config: Config = {
         surface: token("--surface"),
         raised: token("--raised"),
         line: token("--line"),
+        "line-soft": token("--line-soft"),
         ink: token("--ink"),
         muted: token("--muted"),
         accent: token("--accent"),

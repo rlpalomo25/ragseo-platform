@@ -31,7 +31,8 @@ export type IconName =
   | "rewrite"
   | "eye"
   | "edit"
-  | "trash";
+  | "trash"
+  | "settings";
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
   name: IconName;
@@ -90,4 +91,5 @@ const paths: Record<IconName, React.ReactNode> = {
   eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
   edit: <><path d="M4 20h4l11-11a2 2 0 00-3-3L5 17v3Z" /><path d="M14 7l3 3" /></>,
   trash: <><path d="M4 7h16" /><path d="M10 11v6m4-6v6" /><path d="M6 7l1 13h10l1-13" /><path d="M9 7V4h6v3" /></>,
+  settings: <><path d="M4 7h9m4 0h3M4 17h3m4 0h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
 };

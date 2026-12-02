@@ -53,7 +53,7 @@ export function DocList() {
   return (
     <div className="w-full">
       {/* Toolbar spans the full window. */}
-      <section aria-label="Doctrine library" className="w-full border-t border-line">
+      <section aria-label="Doctrine library" className="w-full border-t border-line-soft">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
           <DocSearch value={search} onChange={setSearch} />
           <DocType
@@ -63,7 +63,7 @@ export function DocList() {
               setPage(1);
             }}
           />
-          <div className="hidden h-11 w-px bg-line lg:block" aria-hidden="true" />
+          <div className="hidden h-11 w-px bg-line-soft lg:block" aria-hidden="true" />
           <DocSeries
             value={series}
             onChange={(v) => {
@@ -73,7 +73,7 @@ export function DocList() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line bg-surface px-4 py-2 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line-soft bg-surface px-4 py-2 sm:px-6 lg:px-8">
           <p className="text-sm text-muted" role="status">
             <span className="sr-only">Search results: </span>
             {data ? data.total.toLocaleString() : "…"} document
@@ -85,7 +85,7 @@ export function DocList() {
         </div>
 
         {/* Column headings mirror the row grid on wide screens. */}
-        <div className="hidden items-center gap-x-4 border-b border-line px-4 py-2 sm:px-6 lg:flex lg:px-8">
+        <div className="hidden items-center gap-x-4 border-b border-line-soft px-4 py-2 sm:px-6 lg:flex lg:px-8">
           <span className="min-w-0 flex-1 eyebrow">Document</span>
           <span className="w-56 shrink-0 eyebrow">Classification</span>
           <span className="w-40 shrink-0 eyebrow">Version</span>
@@ -163,7 +163,7 @@ export function DocList() {
         )}
 
         {data && data.total > data.page_size && (
-          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-line px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-center gap-2 border-t border-line-soft px-4 py-3 sm:px-6 lg:px-8">
             <Button
               size="sm"
               variant="secondary"

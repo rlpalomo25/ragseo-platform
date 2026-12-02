@@ -1,6 +1,6 @@
-# Odin: SEO Engine
+# Hephaestus: SEO Engine
 
-Content-production platform that operationalizes the Odin: SEO Engine doctrine library
+Content-production platform that operationalizes the Hephaestus: SEO Engine doctrine library
 (`../Doc *.md`): it ingests the doctrine corpus into a searchable, chunked,
 embedding-backed store and routes content requests through AI agents grounded
 in retrieved doctrine.
@@ -120,7 +120,7 @@ status, verification log, and next steps.
 
 ## License
 
-**Proprietary — paid commercial software.** Odin: SEO Engine is not open
+**Proprietary — paid commercial software.** Hephaestus: SEO Engine is not open
 source. Use, modification, and distribution are governed by the license you
 purchased. You must have a valid paid license to run this software. See
 `LICENSE` for the full terms; contact the maintainer for licensing.

@@ -117,47 +117,43 @@ function JobsContent() {
   return (
     <div className="space-y-6">
       {rewriteMode && (
-        <section aria-labelledby="rewrite-heading" className="panel border-accent p-4">
-          <h2 id="rewrite-heading" className="font-semibold text-ink">Rewrite an old article</h2>
+        <section aria-labelledby="rewrite-heading" className="panel p-4">
+          <h2 id="rewrite-heading" className="text-sm font-semibold text-ink">Rewrite an old article</h2>
           <p className="mt-1 text-sm text-muted">
             Pick an existing article below. “Rewrite” starts a fresh pipeline run seeded from that article.
           </p>
           {rewriteError && <p className="mt-2 text-sm font-medium text-danger" role="alert">{rewriteError}</p>}
         </section>
       )}
-      <section aria-labelledby="filters-heading" className="panel p-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="filters-heading" className="eyebrow">Filters</h2>
-          {filtersActive && (
-            <button
-              type="button"
-              onClick={() => { setStatus(""); setBrand(""); setContentType(""); }}
-              className="min-h-11 text-xs font-semibold text-accent hover:underline"
-            >
-              Clear filters
-            </button>
-          )}
+      <section aria-labelledby="filters-heading" className="toolbar">
+        <h2 id="filters-heading" className="sr-only">Filters</h2>
+        <div className="toolbar-field">
+          <label htmlFor="filter-status" className="field-label">Status</label>
+          <select id="filter-status" className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
+            {JOB_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+          </select>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div>
-            <label htmlFor="filter-status" className="mb-1.5 block text-xs font-medium text-muted">Status</label>
-            <select id="filter-status" className={selectClass} value={status} onChange={(e) => setStatus(e.target.value)}>
-              {JOB_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="filter-brand" className="mb-1.5 block text-xs font-medium text-muted">Brand</label>
-            <select id="filter-brand" className={selectClass} value={brand} onChange={(e) => setBrand(e.target.value)}>
-              {BRANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="filter-type" className="mb-1.5 block text-xs font-medium text-muted">Content type</label>
-            <select id="filter-type" className={selectClass} value={contentType} onChange={(e) => setContentType(e.target.value)}>
-              {CONTENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-            </select>
-          </div>
+        <div className="toolbar-field">
+          <label htmlFor="filter-brand" className="field-label">Brand</label>
+          <select id="filter-brand" className={selectClass} value={brand} onChange={(e) => setBrand(e.target.value)}>
+            {BRANDS.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}
+          </select>
         </div>
+        <div className="toolbar-field">
+          <label htmlFor="filter-type" className="field-label">Content type</label>
+          <select id="filter-type" className={selectClass} value={contentType} onChange={(e) => setContentType(e.target.value)}>
+            {CONTENT_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </div>
+        {filtersActive && (
+          <button
+            type="button"
+            onClick={() => { setStatus(""); setBrand(""); setContentType(""); }}
+            className="min-h-11 text-xs font-medium text-muted hover:text-ink"
+          >
+            Clear filters
+          </button>
+        )}
       </section>
 
       <div className="flex items-center justify-between gap-3">
@@ -172,7 +168,7 @@ function JobsContent() {
       ) : jobs.length === 0 ? (
         <p className="panel px-5 py-8 text-sm text-muted">No jobs match these filters. Start one with “New job”.</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-line-soft overflow-hidden rounded-card border border-line-soft bg-surface">
           {jobs.map((job) => (
             <li key={job.id}>
               <JobRow
@@ -223,11 +219,11 @@ function JobRow({
   }, [job.id, onMutate]);
 
   return (
-    <article className="panel p-4 sm:p-5">
+    <article className="p-4 sm:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <Link href={`/jobs/${job.id}`} className="text-sm font-semibold text-ink hover:text-accent hover:underline">
+            <Link href={`/jobs/${job.id}`} className="text-sm font-medium text-ink hover:text-accent hover:underline">
               {job.title}
             </Link>
             <StatusChip variant={chipVariant(job.status)}>{STATUS_LABELS[job.status] ?? job.status}</StatusChip>
@@ -235,7 +231,7 @@ function JobRow({
           <p className="mt-1 text-xs text-muted">
             {job.brand ?? "unrouted"} · {job.content_type ?? "—"} · {job.revision_count}/{job.max_revisions} revisions
           </p>
-          <p className="mt-1 font-mono text-[11px] text-muted">
+          <p className="mt-1 font-mono text-xs text-muted">
             {new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(job.created_at))}
           </p>
           <div className="mt-3"><ProgressRail stages={railFor(job.status)} summary={`${job.revision_count} revision${job.revision_count === 1 ? "" : "s"}`} compact /></div>
@@ -255,7 +251,7 @@ function JobRow({
           {(job.status === "failed" || job.status === "cancelled") && (
             <Button size="sm" variant="secondary" loading={acting === "retry"} onClick={() => act("retry")}><Icon name="retry" className="h-4 w-4" /> Retry</Button>
           )}
-          <Link href={`/jobs/${job.id}`} className="inline-flex min-h-11 items-center rounded-chip border border-line px-3 text-xs font-semibold text-ink hover:bg-raised">
+          <Link href={`/jobs/${job.id}`} className="inline-flex min-h-11 items-center rounded-chip border border-line-soft px-3 text-xs font-medium text-ink hover:bg-raised">
             Open
           </Link>
         </div>
@@ -336,7 +332,7 @@ function CreateJobModal({ onClose, onCreated }: { onClose: () => void; onCreated
             </select>
           </div>
         </div>
-        <div className="flex justify-end gap-2 border-t border-line pt-4">
+        <div className="flex justify-end gap-2 border-t border-line-soft pt-4">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={loading}>Start pipeline</Button>
         </div>

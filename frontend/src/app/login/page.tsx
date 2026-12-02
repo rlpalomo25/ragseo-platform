@@ -48,28 +48,28 @@ export default function LoginPage() {
 
   return (
     <main id="main-content" className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-card border border-line bg-surface lg:grid-cols-2">
-        <div className="hidden flex-col justify-between border-r border-line bg-raised p-10 lg:flex">
+      <div className="login-frame">
+        <div className="login-aside hidden lg:flex">
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/odin-seo-engine-logo.svg"
+              src="/hephaestus-seo-engine-logo.jpg"
               alt=""
               aria-hidden="true"
-              className="h-12 w-12 rounded-chip border border-line bg-white object-contain"
+              className="brand-mark"
             />
-            <p className="mt-6 text-xl font-bold tracking-tight text-ink">Odin: SEO Engine</p>
-            <p className="eyebrow mt-1">Control Room</p>
+            <p className="mt-6 text-xl font-semibold tracking-tight text-ink">Hephaestus: SEO Engine</p>
+            <p className="mt-1 text-sm text-muted">Control Room</p>
           </div>
           <p className="max-w-xs text-sm leading-6 text-muted">
             Doctrine-grounded content production: router, writer, auditor, and a human gate.
           </p>
         </div>
         <div className="p-8 sm:p-10">
-          <h1 className="text-xl font-semibold tracking-tight text-ink">Sign in</h1>
+          <h1 className="login-title">Sign in</h1>
           <p className="mt-2 text-sm text-muted">Use your platform credentials to continue.</p>
           {error && (
-            <p ref={errorRef} tabIndex={-1} className="mt-5 border border-danger bg-raised px-3 py-2 text-sm font-medium text-danger" role="alert">
+            <p ref={errorRef} tabIndex={-1} className="mt-5 rounded-chip border border-danger px-3 py-2 text-sm font-medium text-danger" role="alert">
               {error}
             </p>
           )}

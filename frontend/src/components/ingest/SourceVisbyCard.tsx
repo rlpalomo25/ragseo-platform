@@ -114,7 +114,7 @@ export function SourceVisbyCard() {
               Queue visibility snapshot
             </Button>
 
-            <div className="border-t border-line pt-3">
+            <div className="border-t border-line-soft pt-3">
               <p className="eyebrow">Official Prompt Visibility CSV</p>
               <div className="mt-2">
                 <Input

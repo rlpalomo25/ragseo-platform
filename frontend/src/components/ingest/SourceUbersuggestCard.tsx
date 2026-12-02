@@ -121,7 +121,7 @@ export function SourceUbersuggestCard() {
               Queue MCP report
             </Button>
 
-            <div className="border-t border-line pt-3">
+            <div className="border-t border-line-soft pt-3">
               <p className="eyebrow">Paid CSV export</p>
               <div className="mt-2 space-y-1.5">
                 <label htmlFor={`${selectId}-csv`} className="block text-sm font-medium text-ink">CSV report type</label>

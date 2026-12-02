@@ -150,7 +150,7 @@ export function ExternalDataCard() {
         )}
       </div>
 
-      <div className="mt-5 rounded-card border border-dashed border-line bg-canvas p-4">
+      <div className="mt-5 rounded-card border border-dashed border-line-soft bg-canvas p-4">
         <p className="text-sm font-medium text-ink">Upload this week&apos;s exports</p>
         <p id="export-files-hint" className="mt-0.5 text-xs text-muted">
           Pick all exported files at once (.zip, .csv, .txt, .md) — they&apos;re saved, imported, and
@@ -211,13 +211,13 @@ export function ExternalDataCard() {
           <ExternalSummaryTotals totals={data.totals} />
           {result && <ExternalImportResult result={result} />}
           {deleteMessage && (
-            <div role="status" className="mt-4 rounded-card border border-line bg-canvas p-4">
+            <div role="status" className="mt-4 rounded-card border border-line-soft bg-canvas p-4">
               <h3 className="text-sm font-semibold text-success">{deleteMessage}</h3>
             </div>
           )}
 
           {deletableFiles.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-canvas px-3 py-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line-soft bg-canvas px-3 py-2">
               <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-medium text-ink">
                 <input
                   type="checkbox"
@@ -281,11 +281,11 @@ function ExternalSummaryTotals({ totals }: { totals: ExternalTotals }) {
     { label: "Rows in DB", value: totals.rows, accent: "text-accent" },
   ];
   return (
-    <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="mt-4 flex flex-wrap gap-x-10 gap-y-4">
       {tiles.map((t) => (
-        <div key={t.label} className="rounded-card border border-line bg-canvas p-4">
-          <p className="eyebrow">{t.label}</p>
-          <p className={`mt-1 text-2xl font-bold ${t.accent}`} style={{ fontVariantNumeric: "tabular-nums" }}>
+        <div key={t.label}>
+          <p className="text-xs text-muted">{t.label}</p>
+          <p className={`mt-0.5 font-mono text-xl font-semibold tabular-nums ${t.accent}`}>
             {t.value.toLocaleString()}
           </p>
         </div>
@@ -296,7 +296,7 @@ function ExternalSummaryTotals({ totals }: { totals: ExternalTotals }) {
 
 function ExternalImportResult({ result }: { result: ExternalImportResultResponse }) {
   return (
-    <div role="status" className="mt-4 rounded-card border border-line bg-canvas p-4">
+    <div role="status" className="mt-4 rounded-card border border-line-soft bg-canvas p-4">
       <h3 className="text-sm font-semibold text-success">{result.message}</h3>
       <div className="mt-2 flex flex-wrap gap-x-8 gap-y-1">
         <p className="text-xs text-success">Imported: <b>{result.imported}</b></p>
@@ -306,7 +306,7 @@ function ExternalImportResult({ result }: { result: ExternalImportResultResponse
       {result.errors > 0 && (
         <ul className="mt-2 space-y-1">
           {result.files.filter((f) => f.status === "error").map((f, i) => (
-            <li key={i} className="rounded-chip border border-line bg-canvas px-2 py-1 text-xs text-danger">
+            <li key={i} className="rounded-chip border border-line-soft bg-canvas px-2 py-1 text-xs text-danger">
               Error — {f.filename}: {f.error}
             </li>
           ))}
@@ -339,7 +339,7 @@ function ExternalFileList({
 }: ExternalFileListProps) {
   return (
     <div className="panel scroll-region mt-4">
-      <table className="min-w-full divide-y divide-line">
+      <table className="min-w-full divide-y divide-line-soft">
         <caption className="sr-only">Weekly external export files and import status</caption>
         <thead className="bg-raised">
           <tr>
@@ -354,7 +354,7 @@ function ExternalFileList({
             <th scope="col" className="eyebrow w-24 px-4 py-2.5 text-right">Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody className="divide-y divide-line-soft">
           {files.map((f) => {
             const confirmingThis = confirming === f.filename;
             return (

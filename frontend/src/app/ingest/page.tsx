@@ -66,13 +66,6 @@ function IngestContent() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-semibold tracking-tight text-ink">Data Ingest</h2>
-        <p className="mt-1 text-sm text-muted">
-          Scan the doctrine folder, preview changes, then re-ingest.
-        </p>
-      </div>
-
       {isLoading ? (
         <div className="flex justify-center py-12">
           <Spinner size="lg" />
@@ -130,21 +123,17 @@ function SummaryTiles({ totals }: { totals: IngestTotals }) {
   ];
   const coveragePct = totals.chunks ? Math.round(totals.embedded / totals.chunks * 100) : 0;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line-soft bg-line-soft sm:grid-cols-3 lg:grid-cols-5">
       {tiles.map((t) => (
-        <div key={t.label} className="panel p-4">
-          <p className="eyebrow">{t.label}</p>
-          <p className={`mt-1 text-2xl font-bold ${t.accent}`} style={{ fontVariantNumeric: "tabular-nums" }}>
-            {t.value}
-          </p>
+        <div key={t.label} className="metric-tile">
+          <p className="metric-label">{t.label}</p>
+          <p className={`metric-value font-mono ${t.accent}`}>{t.value}</p>
         </div>
       ))}
-      <div className="panel p-4">
-        <p className="eyebrow">Embed coverage</p>
-        <p className="mt-1 text-2xl font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
-          {coveragePct}%
-        </p>
-        <p className="text-xs text-muted">
+      <div className="metric-tile">
+        <p className="metric-label">Embed coverage</p>
+        <p className="metric-value font-mono text-ink">{coveragePct}%</p>
+        <p className="mt-1.5 text-xs text-muted">
           {totals.embedded.toLocaleString()} / {totals.chunks.toLocaleString()} chunks
         </p>
       </div>
@@ -162,25 +151,23 @@ function IngestResult({ result }: { result: IngestResultResponse }) {
     { label: "Embedding failures", value: stats.embedding_failures },
   ];
   return (
-    <section aria-label="Last reingest result" className="panel border-l-2 border-l-success p-4">
-      <h3 className="flex items-center gap-2 text-sm font-semibold text-success">
-        <Icon name="check" className="h-4 w-4 shrink-0" />
+    <section aria-label="Last reingest result" className="panel p-4">
+      <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+        <Icon name="check" className="h-4 w-4 shrink-0 text-success" />
         Last reingest · {result.message}
       </h3>
-      <div className="mt-3 flex flex-wrap gap-x-8 gap-y-2">
+      <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
         {rows.map((r) => (
           <div key={r.label}>
-            <p className="eyebrow">{r.label}</p>
-            <p className="text-lg font-bold text-ink" style={{ fontVariantNumeric: "tabular-nums" }}>
-              {r.value}
-            </p>
+            <p className="text-xs text-muted">{r.label}</p>
+            <p className="mt-0.5 font-mono text-lg font-semibold text-ink">{r.value}</p>
           </div>
         ))}
       </div>
       {stats.errors.length > 0 && (
-        <ul className="mt-3 space-y-1" role="alert">
+        <ul className="mt-4 space-y-1" role="alert">
           {stats.errors.map((e, i) => (
-            <li key={i} className="flex items-start gap-2 rounded-chip border border-line bg-raised px-2 py-1 text-xs text-danger">
+            <li key={i} className="flex items-start gap-2 text-xs text-danger">
               <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <span>{e}</span>
             </li>
@@ -199,40 +186,40 @@ function IngestResult({ result }: { result: IngestResultResponse }) {
 
 function FileTable({ files }: { files: IngestFileStatus[] }) {
   return (
-    <div className="panel scroll-region overflow-hidden">
-      <table className="min-w-full divide-y divide-line">
+    <div className="panel overflow-x-auto">
+      <table className="data-table">
         <caption className="sr-only">Doctrine files and ingest status</caption>
-        <thead className="bg-raised">
+        <thead>
           <tr>
-            <th scope="col" className="eyebrow px-4 py-3 text-left">File</th>
-            <th scope="col" className="eyebrow px-4 py-3 text-left">Doc</th>
-            <th scope="col" className="eyebrow px-4 py-3 text-left">Words</th>
-            <th scope="col" className="eyebrow px-4 py-3 text-left">Embedded</th>
-            <th scope="col" className="eyebrow px-4 py-3 text-left">Status</th>
+            <th scope="col" className="px-4">File</th>
+            <th scope="col" className="px-4">Doc</th>
+            <th scope="col" className="px-4">Words</th>
+            <th scope="col" className="px-4">Embedded</th>
+            <th scope="col" className="px-4">Status</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
+        <tbody>
           {files.map((f) => (
             <tr key={f.filename}>
-              <td className="px-4 py-3 text-sm text-ink">
-                <span className="block max-w-[26rem] truncate font-medium">{f.title}</span>
+              <td className="px-4 text-sm text-ink">
+                <span className="block max-w-[22rem] truncate font-medium">{f.title}</span>
                 <span className="block text-xs text-muted">{f.filename}</span>
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-sm text-muted">
+              <td className="px-4 text-sm text-muted">
                 {f.doc_number || "—"}
                 {f.series && <span className="ml-1 text-xs text-muted">(series {f.series})</span>}
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-sm text-muted" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <td className="whitespace-nowrap px-4 font-mono text-sm text-muted">
                 {f.word_count.toLocaleString()}
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-sm text-muted" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <td className="whitespace-nowrap px-4 font-mono text-sm text-muted">
                 {f.chunk_count > 0 ? `${f.embedded_chunks} / ${f.chunk_count}` : "—"}
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-sm">
+              <td className="max-w-[18rem] px-4 text-sm">
                 {f.status === "error" ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs text-danger">
-                    <Icon name="alert" className="h-3.5 w-3.5 shrink-0" />
-                    <span className="sr-only">Error: </span>{f.error}
+                  <span className="inline-flex items-start gap-1.5 text-xs text-danger">
+                    <Icon name="alert" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                    <span className="break-words"><span className="sr-only">Error: </span>{f.error}</span>
                   </span>
                 ) : (
                   <Badge variant={STATUS_VARIANT[f.status] ?? "default"}>{f.status}</Badge>

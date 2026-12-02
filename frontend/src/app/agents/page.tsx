@@ -70,6 +70,7 @@ function AgentsContent() {
                   <Badge variant="success">{agent.status}</Badge>
                 </div>
                 <Button
+                  variant="secondary"
                   onClick={() => setRunAgent(agent.name)}
                   className="mt-4 w-full"
                 >
@@ -141,19 +142,19 @@ function TaskRow({ task }: { task: AgentTask }) {
           }).format(new Date(task.created_at))}
         </span>
       </button>
-      <div id={detailsId} hidden={!expanded} className="border-t border-line px-4 pb-4">
+      <div id={detailsId} hidden={!expanded} className="border-t border-line-soft px-4 pb-4">
         {expanded && (
           <>
             <div className="mt-3">
               <h3 className="eyebrow">Input</h3>
-              <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-ink">
+              <pre className="scroll-region mt-1 rounded-chip border border-line-soft bg-canvas p-3 text-xs text-ink">
                 {JSON.stringify(task.input_data, null, 2)}
               </pre>
             </div>
             {task.output_data && (
               <div className="mt-3">
                 <h3 className="eyebrow">Output</h3>
-                <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-ink">
+                <pre className="scroll-region mt-1 rounded-chip border border-line-soft bg-canvas p-3 text-xs text-ink">
                   {JSON.stringify(task.output_data, null, 2)}
                 </pre>
               </div>
@@ -161,7 +162,7 @@ function TaskRow({ task }: { task: AgentTask }) {
             {task.error_message && (
               <div className="mt-3">
                 <h3 className="eyebrow text-danger">Error</h3>
-                <pre className="scroll-region mt-1 rounded-chip border border-line bg-canvas p-3 text-xs text-danger">
+                <pre className="scroll-region mt-1 rounded-chip border border-line-soft bg-canvas p-3 text-xs text-danger">
                   {task.error_message}
                 </pre>
               </div>

@@ -33,7 +33,7 @@ export function StatusChip({ children, variant = "neutral", icon, className = ""
   return (
     <span
       title={title}
-      className={`inline-flex min-h-7 items-center gap-1.5 rounded-chip border border-line bg-raised px-2 py-0.5 text-xs font-semibold ${text[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 text-xs font-medium leading-5 ${text[variant]} ${className}`}
     >
       <Icon name={icon ?? defaultIcon[variant]} className="h-3.5 w-3.5 shrink-0" />
       <span>{children}</span>

@@ -81,21 +81,21 @@ function TopPages({ siteUrl, range }: { siteUrl: string; range: GscReportRange }
 
       {data && (
         <>
-          <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Inspected</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{count(data.summary.inspected)}</dd>
+          <dl className="metric-grid mb-4">
+            <div className="metric-tile">
+              <dt className="metric-label">Inspected</dt>
+              <dd className="metric-value">{count(data.summary.inspected)}</dd>
             </div>
             {Object.entries(data.summary.by_coverage_state).slice(0, 3).map(([state, total]) => (
-              <div key={state} className="panel px-4 py-3">
-                <dt className="text-xs font-medium uppercase tracking-wide text-muted">{state}</dt>
-                <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{count(total)}</dd>
+              <div key={state} className="metric-tile">
+                <dt className="metric-label capitalize">{state}</dt>
+                <dd className="metric-value">{count(total)}</dd>
               </div>
             ))}
           </dl>
 
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <label htmlFor="gsc-coverage-filter" className="text-xs font-semibold text-muted">
+          <div className="toolbar mb-4">
+            <label htmlFor="gsc-coverage-filter" className="field-label mb-0">
               Filter by coverage
             </label>
             <select
@@ -114,41 +114,41 @@ function TopPages({ siteUrl, range }: { siteUrl: string; range: GscReportRange }
             <p className="text-sm text-muted">No inspected URLs match this filter.</p>
           ) : (
             <div className="scroll-region overflow-x-auto">
-              <table className="w-full min-w-[900px] text-sm">
+              <table className="data-table min-w-[900px]">
                 <caption className="sr-only">
                   URL Inspection results for top pages: coverage state, verdict, canonicals, crawl and indexing details.
                 </caption>
                 <thead>
-                  <tr className="border-b border-line text-muted">
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">URL</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Coverage</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Verdict</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Last crawl</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Canonical</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Robots</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Sitemaps</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Report</th>
+                  <tr>
+                    <th scope="col">URL</th>
+                    <th scope="col">Coverage</th>
+                    <th scope="col">Verdict</th>
+                    <th scope="col">Last crawl</th>
+                    <th scope="col">Canonical</th>
+                    <th scope="col">Robots</th>
+                    <th scope="col">Sitemaps</th>
+                    <th scope="col">Report</th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((row: GscIndexRow, index) => (
-                    <tr key={`${row.url}-${index}`} className="border-b border-line/60 last:border-0">
-                      <th scope="row" className="max-w-[280px] break-all px-2 py-2 text-left font-medium text-ink">
+                    <tr key={`${row.url}-${index}`}>
+                      <th scope="row" className="max-w-[280px] break-all font-medium text-ink">
                         {text(row.url)}
                       </th>
-                      <td className="px-2 py-2 text-ink">{text(row.coverage_state)}</td>
-                      <td className="px-2 py-2 text-ink">{text(row.verdict)}</td>
-                      <td className="px-2 py-2 tabular-nums text-ink">{dateOnly(row.last_crawl_time)}</td>
-                      <td className="px-2 py-2 text-ink">
+                      <td className="text-ink">{text(row.coverage_state)}</td>
+                      <td className="text-ink">{text(row.verdict)}</td>
+                      <td className="tabular-nums text-ink">{dateOnly(row.last_crawl_time)}</td>
+                      <td className="text-ink">
                         {row.canonical_match === null
                           ? EMPTY
                           : row.canonical_match
                             ? "Match"
                             : "Mismatch"}
                       </td>
-                      <td className="px-2 py-2 text-ink">{text(row.robots_txt_state)}</td>
-                      <td className="px-2 py-2 tabular-nums text-ink">{count(row.sitemaps?.length)}</td>
-                      <td className="px-2 py-2 text-ink">
+                      <td className="text-ink">{text(row.robots_txt_state)}</td>
+                      <td className="tabular-nums text-ink">{count(row.sitemaps?.length)}</td>
+                      <td className="text-ink">
                         {row.inspection_result_link ? (
                           <a
                             href={row.inspection_result_link}
@@ -214,22 +214,22 @@ function Sitemaps({ siteUrl }: { siteUrl: string }) {
 
       {data && (
         <>
-          <dl className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Sitemaps</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{count(data.summary.sitemap_count)}</dd>
+          <dl className="metric-grid mb-4">
+            <div className="metric-tile">
+              <dt className="metric-label">Sitemaps</dt>
+              <dd className="metric-value">{count(data.summary.sitemap_count)}</dd>
             </div>
-            <div className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Submitted</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{count(data.summary.submitted)}</dd>
+            <div className="metric-tile">
+              <dt className="metric-label">Submitted</dt>
+              <dd className="metric-value">{count(data.summary.submitted)}</dd>
             </div>
-            <div className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Indexed</dt>
-              <dd className="mt-1 text-2xl font-semibold tabular-nums text-ink">{count(data.summary.indexed)}</dd>
+            <div className="metric-tile">
+              <dt className="metric-label">Indexed</dt>
+              <dd className="metric-value">{count(data.summary.indexed)}</dd>
             </div>
-            <div className="panel px-4 py-3">
-              <dt className="text-xs font-medium uppercase tracking-wide text-muted">Captured</dt>
-              <dd className="mt-1 text-sm tabular-nums text-ink">{dateOnly(data.summary.captured_at)}</dd>
+            <div className="metric-tile">
+              <dt className="metric-label">Captured</dt>
+              <dd className="mt-1.5 text-sm tabular-nums text-ink">{dateOnly(data.summary.captured_at)}</dd>
             </div>
           </dl>
 
@@ -237,19 +237,19 @@ function Sitemaps({ siteUrl }: { siteUrl: string }) {
             <p className="text-sm text-muted">No sitemaps are declared for this property.</p>
           ) : (
             <div className="scroll-region overflow-x-auto">
-              <table className="w-full min-w-[860px] text-sm">
+              <table className="data-table min-w-[860px]">
                 <caption className="sr-only">
                   Sitemap declarations with submitted and indexed counts, warnings and errors.
                 </caption>
                 <thead>
-                  <tr className="border-b border-line text-muted">
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Sitemap</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Type</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Submitted</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Indexed</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Warnings</th>
-                    <th scope="col" className="px-2 py-2 text-right font-semibold">Errors</th>
-                    <th scope="col" className="px-2 py-2 text-left font-semibold">Last downloaded</th>
+                  <tr>
+                    <th scope="col">Sitemap</th>
+                    <th scope="col">Type</th>
+                    <th scope="col" className="text-right">Submitted</th>
+                    <th scope="col" className="text-right">Indexed</th>
+                    <th scope="col" className="text-right">Warnings</th>
+                    <th scope="col" className="text-right">Errors</th>
+                    <th scope="col">Last downloaded</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -257,18 +257,18 @@ function Sitemaps({ siteUrl }: { siteUrl: string }) {
                     const submitted = sumOrNull(entry.contents.map((item) => item.submitted));
                     const indexed = sumOrNull(entry.contents.map((item) => item.indexed));
                     return (
-                      <tr key={`${entry.path}-${index}`} className="border-b border-line/60 last:border-0">
-                        <th scope="row" className="max-w-[320px] break-all px-2 py-2 text-left font-medium text-ink">
+                      <tr key={`${entry.path}-${index}`}>
+                        <th scope="row" className="max-w-[320px] break-all font-medium text-ink">
                           {text(entry.path)}
                         </th>
-                        <td className="px-2 py-2 text-ink">
+                        <td className="text-ink">
                           {entry.is_sitemaps_index ? "Index" : text(entry.type)}
                         </td>
-                        <td className="px-2 py-2 text-right tabular-nums text-ink">{count(submitted)}</td>
-                        <td className="px-2 py-2 text-right tabular-nums text-ink">{count(indexed)}</td>
-                        <td className="px-2 py-2 text-right tabular-nums text-ink">{count(entry.warnings)}</td>
-                        <td className="px-2 py-2 text-right tabular-nums text-ink">{count(entry.errors)}</td>
-                        <td className="px-2 py-2 tabular-nums text-ink">{dateOnly(entry.last_downloaded)}</td>
+                        <td className="text-right tabular-nums text-ink">{count(submitted)}</td>
+                        <td className="text-right tabular-nums text-ink">{count(indexed)}</td>
+                        <td className="text-right tabular-nums text-ink">{count(entry.warnings)}</td>
+                        <td className="text-right tabular-nums text-ink">{count(entry.errors)}</td>
+                        <td className="tabular-nums text-ink">{dateOnly(entry.last_downloaded)}</td>
                       </tr>
                     );
                   })}

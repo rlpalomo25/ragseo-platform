@@ -83,9 +83,9 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="w-full max-w-lg rounded-card border border-line bg-surface shadow-2xl focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas"
+        className="w-full max-w-lg rounded-card border border-line-soft bg-surface shadow-lg focus:ring-2 focus:ring-accent focus:ring-offset-2 focus:ring-offset-canvas"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
           <h2 id={titleId} className="text-base font-semibold text-ink">{title}</h2>
           <button
             type="button"

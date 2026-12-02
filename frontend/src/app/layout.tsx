@@ -4,10 +4,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Odin: SEO Engine · Control Room",
-    template: "%s · Odin: SEO Engine",
+    default: "Hephaestus: SEO Engine · Control Room",
+    template: "%s · Hephaestus: SEO Engine",
   },
-  description: "Doctrine, agents and content production pipeline for Odin: SEO Engine.",
+  description: "Doctrine, agents and content production pipeline for Hephaestus: SEO Engine.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

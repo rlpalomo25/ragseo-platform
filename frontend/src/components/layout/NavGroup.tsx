@@ -35,13 +35,10 @@ export function NavGroup({ label, icon, items, isActive, onNavigate }: NavGroupP
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={`relative flex min-h-11 w-full items-center gap-3 rounded-chip px-3 text-sm font-medium transition-colors hover:bg-raised ${
-          groupActive ? "text-accent" : "text-muted hover:text-ink"
+        className={`flex min-h-11 w-full items-center gap-3 rounded-chip px-3 text-sm font-medium transition-colors duration-150 hover:bg-raised hover:text-ink motion-reduce:transition-none ${
+          groupActive ? "bg-raised text-ink" : "text-muted"
         }`}
       >
-        {groupActive && (
-          <span aria-hidden="true" className="absolute left-0 top-2 h-7 w-0.5 rounded-full bg-accent" />
-        )}
         <Icon name={icon} className="h-5 w-5 shrink-0" />
         <span className="flex-1 text-left">{label}</span>
         <Icon
@@ -60,7 +57,7 @@ export function NavGroup({ label, icon, items, isActive, onNavigate }: NavGroupP
         }`}
       >
         <div className="overflow-hidden">
-          <div className="ml-4 space-y-1 border-l border-line pl-3 pt-1">
+          <div className="ml-4 space-y-1 border-l border-line-soft pl-3 pt-1">
             {items.map((item) => {
               const active = isActive(item.href);
               return (
@@ -70,8 +67,8 @@ export function NavGroup({ label, icon, items, isActive, onNavigate }: NavGroupP
                   tabIndex={open ? undefined : -1}
                   onClick={() => { onNavigate(); }}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-2 rounded-chip px-2 text-xs font-medium transition-colors hover:bg-raised hover:text-ink ${
-                    active ? "bg-raised text-accent" : "text-muted"
+                  className={`flex min-h-11 items-center gap-2 rounded-chip px-2 text-xs font-medium transition-colors duration-150 hover:bg-raised hover:text-ink motion-reduce:transition-none ${
+                    active ? "bg-raised text-ink" : "text-muted"
                   }`}
                 >
                   <Icon name={item.icon} className="h-4 w-4 shrink-0" />

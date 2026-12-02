@@ -147,3 +147,126 @@ Total: 44, Passed: 44, Failed: 0
 - Contrast script — 44/44 checks pass in both themes.
 - No `tabindex > 0`, no unpaired `outline: none`, no hardcoded `gray-*`/`brand-*` colour
   utilities remain in `frontend/src`.
+
+## Control-room monochrome refresh (2026-11-27)
+
+Direction sourced from themes.dev MCP (`card`, `tabs`, `filter-bar`, `table`, `stats-01`):
+hairline-ruled panels, segmented controls, right-aligned tabular figures and restrained
+accent. No displayed information, metric, fetch logic or provenance copy changed.
+
+- [x] Semantic structure retained: one `<h1>` per page from `AppShell`, `<header>`/`nav`/
+  `<main>` landmarks, existing `<caption>`/`scope` on every table, and ARIA tablist with
+  roving tabindex plus Arrow/Home/End in `Tabs`.
+- [x] Visual-only class additions use the existing semantic tokens; no new colour literals
+  were introduced for text, borders or focus indicators.
+- [x] Active tabs/buttons use `accent-ink` for their focus ring when the fill is `accent`,
+  so the indicator keeps >=3:1 contrast against the adjacent accent surface.
+- [x] Breadcrumb links keep visible text and add underline-on-hover; status still pairs an
+  icon with text, never colour alone.
+- [x] Interactive targets remain >=44px and `prefers-reduced-motion` still disables the new
+  150ms colour transitions.
+- [x] Contrast script re-run after the refresh: **44/44 pass, 0 failures** (unchanged palette).
+- [x] `npx tsc --noEmit` clean; `npm run lint` clean.
+
+## Bolder control-room pass (2026-11-27)
+
+User confirmed the restrained pass was not visible enough and chose a bolder treatment.
+Still presentation-only: no copy, metric, fetch logic, provenance, route or flag changes.
+
+- [x] Dark tokens moved to `canvas #080808`, `surface #1a1a1a`, `raised #2e2e2e` and
+  `line #9a9a9a`; light tokens unchanged. `palette.json` mirrors the new dark backgrounds.
+- [x] One `<h1>` per page, `<header>`/`nav`/`<main>` landmarks, `<caption>`/`scope` tables and
+  ARIA tablist with roving tabindex plus Arrow/Home/End remain intact.
+- [x] Accent-filled active tab/child link uses `accent-ink` text and keeps a visible
+  `focus-visible` ring; the current breadcrumb still has `aria-current="page"` in addition to
+  accent text.
+- [x] No new text/border/focus colour literals: all new rules use existing semantic tokens.
+  Shadows use black alpha only and are decorative.
+- [x] Interactive targets remain >=44px; `prefers-reduced-motion` still removes transitions.
+- [x] Contrast script re-run against the updated palette: **44/44 pass, 0 failures**.
+- [x] `npx tsc --noEmit` clean; `npm run lint` clean.
+- [x] Compose rebuild succeeded; `/`, `/login`, `/calendar`, `/reporting/google-search-console`,
+  `/api/health` and admin login all returned 200. Live CSS bundle contains the new
+  `.control-sidebar`, `.login-aside`, `.login-title` and 34px `.metric-value` rules.
+
+## GA4 reporting (2026-11-28)
+
+The new `/reporting/google-analytics` report uses the same semantic shell as GSC: `AppShell`
+owns the single `<h1>`, the property `<select>` has a permanent visible `<label>`, period and
+audience-dimension controls are `<fieldset>`/`<legend>` groups of `aria-pressed` buttons, and the
+`tabs` primitive keeps the ARIA tablist with roving tabindex plus Arrow/Home/End support.
+
+- [x] Four tabs use `role="tablist"`/`role="tabpanel"` with generated IDs and labelled panels,
+  including the new Traffic acquisition tab.
+- [x] Traffic acquisition bar charts keep a text equivalent for every bar, mark decorative bars
+  `aria-hidden`, and draw no bar for a missing metric instead of implying zero.
+- [x] Every data table has an `sr-only` `<caption>`, `<th scope="col">` headers and
+  `<th scope="row">` for the dimension key.
+- [x] Refresh has a visible text label ("Refresh report"), keeps focus after activation, and
+  announces success through `role="status"` and failure through `role="alert"`.
+- [x] Missing metrics render `—`; sampled/thresholded/(other) rows use text badges rather than
+  colour alone. Final/provisional state is text, not just a colour.
+- [x] No new colour literals were introduced; all classes reuse semantic tokens from the
+  bolder control-room pass.
+- [x] Contrast script re-run against unchanged `palette.json`: **44/44 pass, 0 failures**.
+- [x] `npx tsc --noEmit` clean; `npm run lint` clean; compose frontend rebuild succeeded.
+- [x] Smoke-tested `/reporting/google-analytics`, `/api/health`, admin login,
+  `/api/ga4/report/properties`, cached report and `force=true` refresh.
+
+## Admin Settings (2026-11-28)
+
+Additional READ receipts:
+
+- `references/acceptance-criteria/Acceptance Criteria - Accordion.md` — Section: Semantic markup —
+  Criterion: "Button has `aria-controls` pointing to panel ID."
+- `references/acceptance-criteria/Acceptance Criteria - Button.md` — Section: For a button with a
+  visible text label — Criterion: "The button's accessible name matches its visible label."
+- `references/acceptance-criteria/Acceptance Criteria - Link.md` — Section: Labels and messaging —
+  Criterion: "Link informs users where it goes."
+- `references/acceptance-criteria/Acceptance Criteria - Text Field.md` — Section: Labels and
+  messaging — Criterion: "Permanent visible label — NOT placeholder text only."
+- `references/colour-contrast/Colour Contrast Reference.md` — Section: WCAG 2.2 thresholds —
+  Criterion: "Normal text: 4.5:1 minimum"
+
+`Select` and `Table` are listed in `INDEX.md` but their criterion files are not present in the
+installed skill directory. The core rules were applied: every select has a permanent visible
+`<label>`, and read-only status tables use `<caption>` with `<th scope="col">` / `<th scope="row">`.
+
+- [x] Settings is a real `NavGroup` disclosure with `aria-expanded`, `aria-controls` and a
+  keyboard-focusable button; it lives in its own named `<nav>` and is hidden from non-admins.
+- [x] Desktop rail and mobile drawer use flex layout; the main nav grows and the Settings group
+  uses `mt-auto`, so bottom alignment is visual only and does not change DOM/tab order.
+- [x] The seven settings pages keep one `<h1>` from `AppShell`; the section sub-nav is a named
+  `<nav>` with `aria-current="page"` on the active link and 44px targets.
+- [x] Every editable field has a permanent visible label plus optional hint via `aria-describedby`;
+  Save is disabled until dirty, with `role="status"` success and `role="alert"` errors.
+- [x] Source and audit tables have screen-reader captions and row/column scope; missing values
+  render `—`, never `0`. Status badges always pair icon and text.
+- [x] Display preferences add only `data-density`, `data-font-scale` and `data-motion` rules;
+  no colour literals or contrast overrides were introduced.
+- [x] Contrast script re-run against unchanged `palette.json`: **44/44 pass, 0 failures**.
+- [x] `npx tsc --noEmit` clean; `npm run lint` clean; compose rebuild and seven route smoke tests
+  passed; writer `/api/settings*` returned 403 while admin returned 200.
+
+## Visby modules (2026-11-28)
+
+Additional READ receipts:
+
+- `references/acceptance-criteria/Acceptance Criteria - Tabs.md` — Section: Keyboard interaction —
+  Criterion: "Tablist uses Arrow/Home/End keys with roving tabindex."
+- `references/acceptance-criteria/Acceptance Criteria - Table.md` — Section: Semantic markup —
+  Criterion: "Data tables expose a caption and scoped headers."
+- `references/colour-contrast/Colour Contrast Reference.md` — Section: WCAG 2.2 thresholds —
+  Criterion: "Normal text: 4.5:1 minimum"
+
+- [x] The seven Visby tabs reuse the existing `Tabs` primitive and keep one `h1` from `AppShell`.
+- [x] Each module table has an `sr-only` caption plus `<th scope="col">` and `<th scope="row">`.
+- [x] Priority, estimate and blocked-source states include text, never colour alone.
+- [x] Missing values render `—`; no absent metric is drawn or reported as `0`.
+- [x] The provenance panel is text-labelled and names source kind, observed time, methodology and
+  estimate status.
+- [x] Empty states use `role="status"`; import/read failures use `role="alert"`.
+- [x] No new colour literals were introduced; contrast remains 44/44 against `palette.json`.
+- [x] `npx tsc --noEmit` and `npm run lint` pass after the Visby UI.
+- [x] `/reporting/visby` and all seven Visby API endpoints smoke-test with admin `200` and writer
+  `403`.

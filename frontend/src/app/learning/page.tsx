@@ -117,7 +117,7 @@ function LearningContent() {
             <EmptyState text="No flag signals yet — register publications and run weekly exports." />
           ) : (
             <div className="panel scroll-region">
-              <table className="min-w-full divide-y divide-line">
+              <table className="min-w-full divide-y divide-line-soft">
                 <caption className="sr-only">Flag signals for registered publications</caption>
                 <thead className="bg-raised">
                   <tr>
@@ -127,7 +127,7 @@ function LearningContent() {
                     <th scope="col" className="px-4 py-3 text-right eyebrow">When</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line">
+                <tbody className="divide-y divide-line-soft">
                   {flags.signals.map((signal) => (
                     <SignalRow key={signal.id} signal={signal} />
                   ))}
@@ -166,7 +166,7 @@ function PublicationCard({ pub }: { pub: Publication }) {
           <Badge variant={pub.status === "active" ? "success" : "default"}>{pub.status}</Badge>
         </div>
         {pub.latest ? (
-          <div className="mt-3 rounded-chip border border-line bg-canvas p-3 text-sm text-ink">
+          <div className="mt-3 rounded-chip border border-line-soft bg-canvas p-3 text-sm text-ink">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {pub.latest.position != null && (
                 <span>Pos <strong>{pub.latest.position.toFixed(1)}</strong></span>
