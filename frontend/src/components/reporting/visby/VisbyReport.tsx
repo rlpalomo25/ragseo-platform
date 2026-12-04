@@ -202,7 +202,17 @@ function ModulePanel<T extends object>({
     <div className="space-y-5">
       {rows.length === 0
         ? <p className="text-sm text-muted">{EMPTY_MESSAGE}</p>
-        : renderRows(rows)}
+        : (
+          <>
+            {rows.some((row) => pick(row, ["source_kind"]) === "mcp_summary_insights") && (
+              <p className="flex flex-wrap items-center gap-2 text-sm text-muted" role="status">
+                <Badge variant="info">Partial snapshot</Badge>
+                Source is MCP snapshot insights; CSV-only metrics stay blank.
+              </p>
+            )}
+            {renderRows(rows)}
+          </>
+        )}
       <ProvenancePanel rows={rows} note={data.note} label={label} />
     </div>
   );

@@ -90,8 +90,8 @@ REQUIRED_HEADERS = {
 PRIORITY_RANK = {"high": 3, "medium": 2, "low": 1}
 NOTE = (
     "Vendor-sampled Visby estimates from official CSVs and MCP snapshot insights, with "
-    "provenance; missing values stay null and these rows are never summed with measured "
-    "GSC/GA4 facts."
+    "provenance; snapshot-derived visibility rows are partial and missing values stay null. "
+    "These rows are never summed with measured GSC/GA4 facts."
 )
 
 
@@ -390,7 +390,10 @@ def _scoped(db, model, domain):
 
 
 SNAPSHOT_SOURCE_KIND = "mcp_summary_insights"
-SNAPSHOT_MODULES = frozenset({"tasks", "content", "gap_analysis", "reviews"})
+SNAPSHOT_MODULES = frozenset({
+    "prompt_visibility", "competitors", "citations", "tasks", "content",
+    "gap_analysis", "reviews",
+})
 NATURAL_IDS = {
     "tasks": "task_id",
     "content": "content_id",
@@ -428,12 +431,28 @@ def _snapshot_provenance(export, observed_at: datetime | None) -> dict[str, Any]
     }
 
 
+def _snapshot_insights(payload: Any) -> list[dict[str, Any]]:
+    """Read either top-level or legacy `data.insights` snapshot payloads."""
+    if not isinstance(payload, dict):
+        return []
+    insights = payload.get("insights")
+    if insights is None and isinstance(payload.get("data"), dict):
+        insights = payload["data"].get("insights")
+    return [item for item in insights or [] if isinstance(item, dict)]
+
+
+def _first_prompt(gap: dict[str, Any]) -> dict[str, Any]:
+    prompts = gap.get("affectedPrompts") or []
+    return prompts[0] if prompts and isinstance(prompts[0], dict) else {}
+
+
 def _snapshot_insight_rows(db: DBSession, *, module: str, domain: str) -> list[dict[str, Any]]:
     """Derive sanctioned module rows from official MCP snapshot insight payloads.
 
     The raw payload is append-only and already carries provenance. Only explicit
     vendor fields are read; absent values remain None and free-text review bodies
-    are never copied out of the snapshot.
+    are never copied out of the snapshot. The three visibility modules are partial
+    when derived here because the snapshot does not carry their full CSV metrics.
     """
     if module not in SNAPSHOT_MODULES:
         return []
@@ -448,13 +467,7 @@ def _snapshot_insight_rows(db: DBSession, *, module: str, domain: str) -> list[d
     )
     result: list[dict[str, Any]] = []
     for export in exports:
-        payload = export.raw_payload
-        insights = payload.get("insights") if isinstance(payload, dict) else None
-        if not isinstance(insights, list):
-            continue
-        for insight in insights:
-            if not isinstance(insight, dict):
-                continue
+        for insight in _snapshot_insights(export.raw_payload):
             if str(insight.get("projectId") or "") != project.project_id:
                 continue
             values = insight.get("insightValues")
@@ -497,8 +510,7 @@ def _snapshot_insight_rows(db: DBSession, *, module: str, domain: str) -> list[d
                 for index, gap in enumerate(values.get("gaps") or []):
                     if not isinstance(gap, dict) or not gap.get("gapId"):
                         continue
-                    prompts = gap.get("affectedPrompts") or []
-                    first_prompt = prompts[0] if prompts and isinstance(prompts[0], dict) else {}
+                    first_prompt = _first_prompt(gap)
                     result.append({
                         "gap_id": gap["gapId"], "prompt": first_prompt.get("prompt"),
                         "competitor": gap.get("citedDomain"), "gap_type": gap.get("gapType"),
@@ -518,16 +530,100 @@ def _snapshot_insight_rows(db: DBSession, *, module: str, domain: str) -> list[d
                     "updated_at": _iso(_dt_safe(insight.get("updatedAt"))),
                     **provenance, "_source_order": 0,
                 })
+            elif module == "competitors" and kind == "CITATION_CONTENT_GAP":
+                seen: set[str] = set()
+                for index, gap in enumerate(values.get("gaps") or []):
+                    if not isinstance(gap, dict):
+                        continue
+                    competitor = gap.get("citedDomain")
+                    if not competitor or competitor in seen:
+                        continue
+                    seen.add(competitor)
+                    first_prompt = _first_prompt(gap)
+                    result.append({
+                        "project_id": project.project_id,
+                        "competitor_id": competitor, "competitor": competitor,
+                        "engine": None, "share_of_voice": None, "mention_rate": None,
+                        "avg_position": None, "visibility_score": None,
+                        "funnel_stage": first_prompt.get("funnelType"),
+                        "competitor_set_version": None,
+                        **provenance,
+                        "_row_uid": f"competitor:{project.project_id}:{competitor}",
+                        "_source_order": index,
+                    })
+            elif module == "citations":
+                seen_urls: set[str] = set()
+                if kind == "CITATION_CONTENT_GAP":
+                    for index, gap in enumerate(values.get("gaps") or []):
+                        if not isinstance(gap, dict) or not gap.get("citedUrl"):
+                            continue
+                        url = gap["citedUrl"]
+                        if url in seen_urls:
+                            continue
+                        seen_urls.add(url)
+                        first_prompt = _first_prompt(gap)
+                        result.append({
+                            "prompt": first_prompt.get("prompt"),
+                            "prompt_text": first_prompt.get("prompt"),
+                            "engine": None, "prompt_id": first_prompt.get("promptId"),
+                            "cited_url": url, "cited_domain": gap.get("citedDomain"),
+                            "is_own_domain": None, "position": None, "citation_position": None,
+                            "source_title": gap.get("citedTitle"),
+                            **provenance,
+                            "_row_uid": f"citation:{project.project_id}:{url}",
+                            "_source_order": index,
+                        })
+                elif kind == "UNLIST_REASONS_ANALYSIS":
+                    for index, citation in enumerate(values.get("citations") or []):
+                        if not isinstance(citation, dict) or not citation.get("url"):
+                            continue
+                        url = citation["url"]
+                        if url in seen_urls:
+                            continue
+                        seen_urls.add(url)
+                        result.append({
+                            "prompt": None, "prompt_text": None,
+                            "engine": None, "prompt_id": None,
+                            "cited_url": url, "cited_domain": citation.get("domain"),
+                            "is_own_domain": None, "position": None, "citation_position": None,
+                            "source_title": citation.get("title"),
+                            **provenance,
+                            "_row_uid": f"citation:{project.project_id}:{url}",
+                            "_source_order": index,
+                        })
+            elif module == "prompt_visibility" and kind == "CITATION_CONTENT_GAP":
+                for index, gap in enumerate(values.get("gaps") or []):
+                    if not isinstance(gap, dict):
+                        continue
+                    for prompt in gap.get("affectedPrompts") or []:
+                        if not isinstance(prompt, dict):
+                            continue
+                        prompt_id = prompt.get("promptId")
+                        prompt_text = prompt.get("prompt")
+                        if not prompt_id and not prompt_text:
+                            continue
+                        result.append({
+                            "project_id": project.project_id,
+                            "prompt_id": prompt_id, "prompt": prompt_text,
+                            "prompt_text": prompt_text, "engine": None,
+                            "visibility_score": None,
+                            "mentioned": prompt.get("yourBrandMentioned"),
+                            "mention_count": None, "position": None,
+                            "answers_analyzed": None,
+                            **provenance,
+                            "_row_uid": f"prompt:{project.project_id}:{prompt_id or prompt_text}",
+                            "_source_order": index,
+                        })
     return result
 
 
 def _finalize_rows(module: str, rows: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
     """Dedupe by natural id per source, then apply the explicit read ordering."""
     natural_id = NATURAL_IDS.get(module)
-    seen: set[tuple] = set()
+    seen: set[Any] = set()
     unique: list[dict[str, Any]] = []
     for row in rows:
-        key = (
+        key = row.get("_row_uid") or (
             row.get(natural_id) if natural_id else row.get("_source_order"),
             row.get("source_kind"), row.get("observed_at"),
         )
@@ -546,6 +642,7 @@ def _finalize_rows(module: str, rows: list[dict[str, Any]], limit: int) -> list[
         unique.sort(key=lambda row: (_sort_time(row.get("observed_at")), row.get("_source_order") or 0))
     for row in unique:
         row.pop("_source_order", None)
+        row.pop("_row_uid", None)
     return unique[:limit]
 
 
@@ -568,17 +665,20 @@ def module_rows(db: DBSession, *, module: str, domain: str, limit: int = 50) -> 
             .order_by(VisbyObservation.observed_at.desc(), VisbyObservation.id)
             .limit(limit).all()
         )
-        return [
+        stored = [
             {
                 "project_id": row.project_id, "prompt_id": row.prompt_id,
                 "prompt": prompt_text, "prompt_text": prompt_text,
                 "engine": row.engine, "visibility_score": row.visibility_score,
                 "mentioned": row.mentioned, "mention_count": row.mention_count,
                 "position": row.position, "answers_analyzed": row.answers_analyzed,
-                **_row_provenance(row),
+                **_row_provenance(row), "_source_order": index,
             }
-            for row, prompt_text in rows
+            for index, (row, prompt_text) in enumerate(rows)
         ]
+        return _finalize_rows(
+            module, stored + _snapshot_insight_rows(db, module=module, domain=domain), limit
+        )
 
     if module == "competitors":
         rows = (
@@ -586,7 +686,7 @@ def module_rows(db: DBSession, *, module: str, domain: str, limit: int = 50) -> 
             .order_by(VisbyCompetitorBenchmark.observed_at.desc(), VisbyCompetitorBenchmark.id)
             .limit(limit).all()
         )
-        return [
+        stored = [
             {
                 "project_id": row.project_id, "competitor_id": row.competitor_id,
                 "competitor": row.competitor_id,
@@ -594,10 +694,13 @@ def module_rows(db: DBSession, *, module: str, domain: str, limit: int = 50) -> 
                 "mention_rate": row.mention_rate, "avg_position": row.avg_position,
                 "visibility_score": row.visibility_score, "funnel_stage": row.funnel_stage,
                 "competitor_set_version": row.competitor_set_version,
-                **_row_provenance(row),
+                **_row_provenance(row), "_source_order": index,
             }
-            for row in rows
+            for index, row in enumerate(rows)
         ]
+        return _finalize_rows(
+            module, stored + _snapshot_insight_rows(db, module=module, domain=domain), limit
+        )
 
     if module == "citations":
         rows = (
@@ -613,17 +716,20 @@ def module_rows(db: DBSession, *, module: str, domain: str, limit: int = 50) -> 
             .order_by(VisbyCitation.observed_at.desc(), VisbyCitation.id)
             .limit(limit).all()
         )
-        return [
+        stored = [
             {
                 "prompt": prompt_text, "prompt_text": prompt_text,
                 "engine": engine, "prompt_id": prompt_id,
                 "cited_url": row.cited_url, "cited_domain": row.cited_domain,
                 "is_own_domain": row.is_own_domain,
                 "position": row.citation_position, "citation_position": row.citation_position,
-                "source_title": row.source_title, **_row_provenance(row),
+                "source_title": row.source_title, **_row_provenance(row), "_source_order": index,
             }
-            for row, engine, prompt_id, prompt_text in rows
+            for index, (row, engine, prompt_id, prompt_text) in enumerate(rows)
         ]
+        return _finalize_rows(
+            module, stored + _snapshot_insight_rows(db, module=module, domain=domain), limit
+        )
 
     if module == "tasks":
         priority_order = case(

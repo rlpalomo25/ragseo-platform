@@ -168,8 +168,12 @@ def test_snapshot_insights_are_read_without_invented_or_review_text(
                 "insightType": "CITATION_CONTENT_GAP",
                 "insightValues": {"gaps": [{
                     "gapId": "gap-1", "citedDomain": "competitor.com", "gapType": "CONTENT_GAP",
+                    "citedUrl": "https://competitor.com/guide", "citedTitle": "Competitor guide",
                     "opportunityScore": 85,
-                    "affectedPrompts": [{"prompt": "What works?", "funnelType": "TOP_OF_FUNNEL"}],
+                    "affectedPrompts": [{
+                        "promptId": "prompt-1", "prompt": "What works?",
+                        "funnelType": "TOP_OF_FUNNEL", "yourBrandMentioned": False,
+                    }],
                 }]}, "createdAt": now.isoformat(), "tasks": [],
             },
             {
@@ -211,6 +215,62 @@ def test_snapshot_insights_are_read_without_invented_or_review_text(
     assert contents[0]["content_id"] == "content-1"
     assert contents[0]["url"] is None
     assert "secret brief body" not in json.dumps(contents)
+
+    visibility = client.get("/api/visby/prompt-visibility", params={"domain": DOMAIN}).json()["rows"]
+    assert visibility[0]["prompt_id"] == "prompt-1"
+    assert visibility[0]["prompt"] == "What works?"
+    assert visibility[0]["mentioned"] is False
+    assert visibility[0]["engine"] is None and visibility[0]["visibility_score"] is None
+    assert visibility[0]["source_kind"] == "mcp_summary_insights"
+
+    competitors = client.get("/api/visby/competitors", params={"domain": DOMAIN}).json()["rows"]
+    assert competitors[0]["competitor"] == "competitor.com"
+    assert competitors[0]["share_of_voice"] is None
+    assert competitors[0]["engine"] is None
+    assert competitors[0]["source_kind"] == "mcp_summary_insights"
+
+    citations = client.get("/api/visby/citations", params={"domain": DOMAIN}).json()["rows"]
+    assert citations[0]["cited_url"] == "https://competitor.com/guide"
+    assert citations[0]["cited_domain"] == "competitor.com"
+    assert citations[0]["source_title"] == "Competitor guide"
+    assert citations[0]["prompt"] == "What works?"
+    assert citations[0]["position"] is None and citations[0]["is_own_domain"] is None
+    assert citations[0]["source_kind"] == "mcp_summary_insights"
+
+
+def test_legacy_data_insights_and_unlist_citations_are_read(db_session):
+    now = datetime.now(UTC)
+    export = ExternalExport(
+        source_type="visby_mcp_snapshot", domain="legacy.example", file_name="snapshot.json",
+        file_hash="snapshot-legacy-hash", provider="visby", provenance_source="visby",
+        import_method="api", capture_method="mcp_summary", is_estimate=True,
+        signal_family="visby_simulated_visibility", exported_at=now, data_as_of=now,
+        raw_payload={"data": {"insights": [{
+            "_id": "insight-unlist", "projectId": "prj-legacy",
+            "insightType": "UNLIST_REASONS_ANALYSIS",
+            "insightValues": {"citations": [{
+                "title": "Reference", "url": "https://reference.example/a",
+                "domain": "reference.example",
+            }], "brands": []},
+            "createdAt": now.isoformat(), "tasks": [],
+        }]}},
+    )
+    db_session.add(export)
+    db_session.flush()
+    db_session.add(VisbyProject(
+        workspace_id="ws-legacy", project_id="prj-legacy", domain="legacy.example",
+        source_export_id=export.id, source_kind="mcp_summary", is_estimate=True,
+        signal_family="visby_simulated_visibility", provenance_source="visby",
+        import_method="api", capture_method="mcp_summary",
+    ))
+    db_session.commit()
+
+    citations = module_rows(db_session, module="citations", domain="legacy.example")
+    assert citations[0]["cited_url"] == "https://reference.example/a"
+    assert citations[0]["cited_domain"] == "reference.example"
+    assert citations[0]["source_title"] == "Reference"
+    assert citations[0]["prompt"] is None
+    assert citations[0]["source_kind"] == "mcp_summary_insights"
 
 
 def test_strict_header_validation_and_unknown_module(client, db_session, admin_user, monkeypatch):
