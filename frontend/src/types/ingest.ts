@@ -378,6 +378,66 @@ export interface AtpStatus {
   note: string;
 }
 
+export interface AlsoAskedStatus {
+  enabled: boolean;
+  approved: boolean;
+  configured: boolean;
+  sandbox: boolean;
+  language: string;
+  region: string;
+  depth: number;
+  note: string;
+}
+
+export interface AlsoAskedAccount {
+  ok: boolean;
+  skipped?: string;
+  status?: string;
+  message?: string;
+  account?: Record<string, unknown>;
+}
+
+export interface AlsoAskedQuestion {
+  id: string;
+  term: string;
+  question: string;
+  position: number[];
+  level: number;
+  answer_excerpt: string | null;
+  answer_href: string | null;
+  answer_page_title: string | null;
+  ai_overview: boolean;
+  ai_overview_hrefs: string[];
+  ai_overview_page_titles: string[];
+}
+
+export interface AlsoAskedSearchSummary {
+  id: string;
+  search_id: string;
+  terms: string[];
+  status: string;
+  language: string;
+  region: string;
+  depth: number;
+  cached: boolean | null;
+  credits_remaining: number | null;
+  question_count: number;
+  ai_overview_count: number;
+  requested_at: string | null;
+  completed_at: string | null;
+}
+
+export interface AlsoAskedSearchDetail extends AlsoAskedSearchSummary {
+  questions: AlsoAskedQuestion[];
+}
+
+export interface AlsoAskedSearchList {
+  searches: AlsoAskedSearchSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface VendorStatus {
   enabled: boolean;
   approved: boolean;

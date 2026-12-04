@@ -6,20 +6,21 @@ from uuid import UUID
 
 from app.celery_app import celery_app
 from app.config import get_settings
-from app.services.ahrefs_sync import check_usage as ahrefs_check_usage
-from app.services.ahrefs_sync import sync_rank_snapshot, sync_refdomains
-from app.services.atp_sync import check_workspace as atp_check_workspace
-from app.services.atp_sync import run_search as atp_run_search
-from app.services.atp_sync import snapshot_report as atp_snapshot_report
-from app.services.ubersuggest_sync import sync_mcp_report as ubersuggest_mcp_report
-from app.services.visby_modules import MODULES, import_module_csv
-from app.services.visby_sync import sync_mcp_summary as visby_mcp_summary
 from app.database import session_scope
 from app.services.agent_runner import run_agent
 from app.services.agents.auditor import run_auditor
 from app.services.agents.router import run_router
 from app.services.agents.writer import run_writer
+from app.services.ahrefs_sync import check_usage as ahrefs_check_usage
+from app.services.ahrefs_sync import sync_rank_snapshot, sync_refdomains
+from app.services.alsoasked_sync import check_account as alsoasked_check_account
+from app.services.alsoasked_sync import run_search as alsoasked_run_search
+from app.services.analysis.runner import run_analysis
+from app.services.atp_sync import check_workspace as atp_check_workspace
+from app.services.atp_sync import run_search as atp_run_search
+from app.services.atp_sync import snapshot_report as atp_snapshot_report
 from app.services.auth_service import prune_expired_sessions
+from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.ga4_sync import (
     capture_realtime,
     ensure_connections,
@@ -27,9 +28,10 @@ from app.services.ga4_sync import (
     sync_ga4_day,
 )
 from app.services.gsc_sync import ensure_properties, sync_gsc_day
-from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.orchestrator import advance_job, sweep_stale_tasks
-from app.services.analysis.runner import run_analysis
+from app.services.ubersuggest_sync import sync_mcp_report as ubersuggest_mcp_report
+from app.services.visby_modules import MODULES, import_module_csv
+from app.services.visby_sync import sync_mcp_summary as visby_mcp_summary
 
 logger = logging.getLogger(__name__)
 
@@ -276,6 +278,30 @@ def atp_search(keyword: str, language: str = "en", region: str = "us", provider:
 def atp_report(parent_search_id: str):
     with session_scope() as db:
         return atp_snapshot_report(db, parent_search_id=parent_search_id)
+
+
+@celery_app.task(name="alsoasked.account")
+def alsoasked_account():
+    return alsoasked_check_account()
+
+
+@celery_app.task(name="alsoasked.search")
+def alsoasked_search(
+    terms: list[str],
+    language: str | None = None,
+    region: str | None = None,
+    depth: int | None = None,
+    fresh: bool = False,
+):
+    with session_scope() as db:
+        return alsoasked_run_search(
+            db,
+            terms=terms,
+            language=language,
+            region=region,
+            depth=depth,
+            fresh=fresh,
+        )
 
 
 @celery_app.task(name="ubersuggest.mcp_report")

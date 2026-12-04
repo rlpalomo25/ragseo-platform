@@ -43,7 +43,7 @@ const navGroups: NavDefinition[] = [
       { href: "/reporting/google-analytics", label: "Google Analytics", icon: "learning" },
       { href: "/reporting/ubersuggest", label: "Ubersuggest", icon: "dashboard" },
       { href: "/reporting/ahrefs", label: "Ahrefs", icon: "link" },
-      { href: "/reporting/answer-the-public", label: "Answer the Public", icon: "docs" },
+      { href: "/reporting/also-asked", label: "AlsoAsked", icon: "docs" },
       { href: "/reporting/visby", label: "Visby", icon: "eye" },
     ],
   },
@@ -52,6 +52,10 @@ const navGroups: NavDefinition[] = [
     icon: "learning",
     items: [
       { href: "/analysis", label: "Analysis runs", icon: "dashboard" },
+      { href: "/analysis#intel-pack-section", label: "Intel Pack", icon: "docs" },
+      { href: "/analysis#router-decision-section", label: "Router Decision", icon: "pipeline" },
+      { href: "/analysis#strategic-directives-section", label: "Strategist", icon: "learning" },
+      { href: "/analysis#execution-plan-section", label: "Execution Plan", icon: "pipeline" },
     ],
   },
 ];
@@ -98,6 +102,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }: SidebarProps) {
     }
     if (href === "/calendar") {
       return pathname === "/calendar" && searchParams.get("new") !== "1";
+    }
+    if (href.includes("#")) {
+      return pathname === href.split("#")[0];
     }
     if (href === "/docs") return pathname === "/docs" || pathname.startsWith("/docs/");
     if (href.startsWith("/settings/")) return pathname === href;

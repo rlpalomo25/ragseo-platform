@@ -1,181 +1,150 @@
-"""Rule-based scoring: apply Doc 300 decision trees to keyword signals."""
+"""Rule-based scoring: apply Doc 300 decision trees to keyword signals.
+
+Doc 300's core ordering is respected: real leads/calls outrank search volume,
+conversion data outranks traffic estimates. Where a source does not measure a
+keyword (GA4 and lead summaries are domain-level in this platform), that fact
+lowers confidence instead of being guessed at.
+"""
 
 from typing import Any
 
 from app.services.analysis.fusion import KeywordSignal
 
 
+def _has_conversion_data(signal: KeywordSignal) -> bool:
+    return bool(signal.leads.get("leads") or signal.calls.get("calls"))
+
+
+def _keyword_conversions(signal: KeywordSignal) -> int:
+    return int(signal.calls.get("calls") or 0) + int(signal.leads.get("leads") or 0)
+
+
 def compute_revenue_signal(signal: KeywordSignal) -> tuple[str, str]:
+    """Doc 300 revenue-signal decision tree.
+
+    Returns (signal, reason) where signal is high | medium | low | conflicting.
     """
-    Apply Doc 300's revenue signal decision tree.
+    leads = int(signal.leads.get("leads") or 0)
+    calls = int(signal.calls.get("calls") or 0)
+    impressions = int(signal.gsc.get("impressions") or 0)
+    clicks = int(signal.gsc.get("clicks") or 0)
+    volume = signal.ahrefs.get("volume")
+    if volume is None:
+        volume = signal.ubersuggest.get("volume")
 
-    Returns:
-        (revenue_signal, reason)
-        revenue_signal in ["high", "medium", "low", "conflicting"]
-        reason: human-readable explanation from the decision tree
-    """
-    # Doc 300 decision tree:
-    # 1. Real leads/calls → high
-    # 2. Conversion data but weak correlation → medium
-    # 3. Volume but no conversion → medium
-    # 4. Conflicting signals → low
-    # 5. Else → low
+    # 1. Real leads/calls
+    if leads or calls:
+        parts = []
+        if leads:
+            parts.append(f"{leads} leads")
+        if calls:
+            parts.append(f"{calls} calls")
+        return "high", "Real conversions recorded: " + ", ".join(parts) + "."
 
-    leads = signal.leads.get("leads", 0) or 0
-    calls = signal.calls.get("calls", 0) or 0
-    ga4_conversions = signal.ga4.get("conversions") or 0
-    gsc_impressions = signal.gsc.get("impressions") or 0
-    ahrefs_volume = signal.ahrefs.get("volume")
-    ubersuggest_volume = signal.ubersuggest.get("volume")
+    # 2. Conversion data but weak correlation: measured traffic with no conversion
+    #    evidence yet (GA4 conversions are domain-level, so not claimable here).
+    if impressions or clicks:
+        if volume:
+            return (
+                "medium",
+                f"Measured search traffic ({impressions} impressions, {clicks} clicks) "
+                f"with a {volume} volume estimate, but no keyword-level conversions.",
+            )
+        return (
+            "medium",
+            f"Measured search traffic ({impressions} impressions, {clicks} clicks) "
+            "but no keyword-level conversions.",
+        )
 
-    # Step 1: Real leads/calls
-    if leads > 0 or calls > 0:
-        reason = f"Real conversions: {leads} leads, {calls} calls"
-        return ("high", reason)
+    # 3. Volume but no conversion and no measured traffic
+    if volume:
+        return (
+            "low",
+            f"Estimated volume of {volume} but no measured search traffic or conversions.",
+        )
 
-    # Step 2: GA4 conversions (even if weak correlation)
-    if ga4_conversions > 0:
-        reason = f"Conversion data: {ga4_conversions} conversions in last 7 days"
-        return ("medium", reason)
+    # 4. SERP-only presence: market exists, nothing measured for us
+    if signal.serp:
+        return (
+            "low",
+            "SERP data exists but no measured traffic or conversion signal for this keyword.",
+        )
 
-    # Step 3: Volume but no conversion
-    volume = ahrefs_volume or ubersuggest_volume or 0
-    if volume and volume > 0 and gsc_impressions and gsc_impressions > 0:
-        reason = f"Search volume but no conversions: {gsc_impressions} GSC impressions, estimated {volume} monthly volume"
-        return ("medium", reason)
-
-    # Step 4: Conflicting signals (e.g., high volume but no impressions)
-    if (ahrefs_volume or ubersuggest_volume) and not gsc_impressions:
-        reason = "Conflicting signals: keyword volume estimated but not ranking"
-        return ("low", reason)
-
-    # Step 5: Else (no signals at all, or only position data)
-    if gsc_impressions and gsc_impressions > 0:
-        reason = f"Ranking traffic only: {gsc_impressions} impressions with no conversion data"
-        return ("low", reason)
-
-    reason = "Insufficient data to determine revenue signal"
-    return ("low", reason)
+    # 5. No signal
+    return "low", "Insufficient data to determine a revenue signal."
 
 
 def compute_data_confidence(signal: KeywordSignal) -> str:
-    """
-    Apply Doc 300's data confidence table.
+    """Doc 300 confidence table applied to the sources we actually have."""
+    has_gsc = bool(signal.gsc.get("impressions") or signal.gsc.get("clicks"))
+    has_serp = bool(signal.serp)
+    has_volume = bool(signal.ahrefs.get("volume") or signal.ubersuggest.get("volume"))
+    has_conversions = _has_conversion_data(signal)
 
-    Returns:
-        "high", "medium", or "low"
-    """
-    # Doc 300 confidence:
-    # - HIGH: leads/calls correlate with traffic, or multiple data sources agree
-    # - MEDIUM: volume only, or conversion but weak correlation
-    # - LOW: conflicting signals or missing critical data
-
-    has_leads = (signal.leads.get("leads") or 0) > 0
-    has_calls = (signal.calls.get("calls") or 0) > 0
-    has_ga4_conversions = (signal.ga4.get("conversions") or 0) > 0
-    has_gsc_traffic = (signal.gsc.get("impressions") or 0) > 0
-    has_serp_data = bool(signal.serp)
-    has_volume_estimate = (signal.ahrefs.get("volume") or signal.ubersuggest.get("volume") or 0) > 0
-
-    # HIGH: leads/calls + traffic correlation
-    if (has_leads or has_calls) and has_gsc_traffic:
+    # HIGH: conversions corroborated by measured traffic.
+    if has_conversions and has_gsc:
         return "high"
 
-    # HIGH: multiple data sources (GA4 + GSC + SERP)
-    sources_count = sum([
-        1 for s in [has_gsc_traffic, has_ga4_conversions, has_serp_data, has_volume_estimate]
-        if s
-    ])
-    if sources_count >= 3:
+    # HIGH: three independent measured/estimated sources agree.
+    if sum([has_gsc, has_serp, has_volume, has_conversions]) >= 3:
         return "high"
 
-    # MEDIUM: single source or conversion + traffic
-    if has_ga4_conversions or (has_gsc_traffic and has_volume_estimate):
+    # MEDIUM: measured traffic plus one supporting source.
+    if has_gsc and (has_serp or has_volume):
         return "medium"
 
-    # MEDIUM: traffic from GSC only
-    if has_gsc_traffic:
+    # MEDIUM: measured traffic alone.
+    if has_gsc:
         return "medium"
 
-    # LOW: conflicting or missing
+    # LOW: estimates or market data without any measured traffic.
     return "low"
 
 
 def compute_requires_human_review(signal: KeywordSignal, revenue_signal: str) -> bool:
-    """
-    Apply Doc 300's human-review triggers.
+    """Doc 300 human-review triggers."""
+    has_gsc = bool(signal.gsc.get("impressions") or signal.gsc.get("clicks"))
+    has_conversions = _has_conversion_data(signal)
+    has_volume = bool(signal.ahrefs.get("volume") or signal.ubersuggest.get("volume"))
 
-    Returns:
-        True if this keyword should be flagged for human review
-    """
-    # Doc 300 triggers:
-    # - Revenue signal is LOW and confidence is LOW
-    # - Conflicting signals (volume but no ranking, or ranking but no volume)
-    # - Critical source is missing or blocked
-    # - Leads/calls present but no traffic data to correlate
-
-    has_leads = (signal.leads.get("leads") or 0) > 0
-    has_calls = (signal.calls.get("calls") or 0) > 0
-    has_gsc_traffic = (signal.gsc.get("impressions") or 0) > 0
-    has_ga4_conversions = (signal.ga4.get("conversions") or 0) > 0
-    has_volume_estimate = (signal.ahrefs.get("volume") or signal.ubersuggest.get("volume") or 0) > 0
-
-    # Leads/calls without traffic correlation
-    if (has_leads or has_calls) and not has_gsc_traffic:
+    # Conversions without any measured traffic to correlate against.
+    if has_conversions and not has_gsc:
         return True
 
-    # Very few sources represented
-    sources_count = len(signal.sources_present)
-    if sources_count < 2:
+    # Conflicting: an estimate exists but nothing measured.
+    if has_volume and not has_gsc:
         return True
 
-    # Conflicting signals
-    if has_volume_estimate and not has_gsc_traffic:
-        return True
-
-    # Revenue is low and confidence is low
-    confidence = compute_data_confidence(signal)
-    if revenue_signal == "low" and confidence == "low":
+    # Low revenue on low confidence.
+    if revenue_signal == "low" and compute_data_confidence(signal) == "low":
         return True
 
     return False
 
 
 def compute_opportunity_flags(signal: KeywordSignal) -> list[str]:
-    """
-    Compute opportunity flags for a keyword.
-
-    Returns:
-        List of flag strings: "near_page_1", "high_impressions_low_ctr", etc.
-    """
-    flags = []
+    """Opportunity flags derived only from measured fields."""
+    flags: list[str] = []
 
     position = signal.gsc.get("position")
-    impressions = signal.gsc.get("impressions") or 0
-    ctr = signal.gsc.get("ctr") or 0
-    ai_overview = signal.serp.get("ai_overview", False)
-    serp_gaps = signal.serp.get("content_gaps", [])
+    impressions = int(signal.gsc.get("impressions") or 0)
+    ctr = signal.gsc.get("ctr")
+    serp = signal.serp or {}
 
-    # Near page 1 (position 4–20)
-    if position and 4 <= position <= 20:
+    if position is not None and 4 <= position <= 20:
         flags.append("near_page_1")
 
-    # High impressions but low CTR
-    if impressions > 100 and ctr and ctr < 0.05:
+    if impressions > 100 and ctr is not None and ctr < 0.05:
         flags.append("high_impressions_low_ctr")
 
-    # AI Overview present but we're not cited
-    if ai_overview:
-        # TODO: check if we're cited in the AI Overview
-        # For now, flag all keywords with AI Overview
+    if serp.get("ai_overview") and not serp.get("ai_cited"):
         flags.append("ai_overview_gap")
 
-    # Content gaps in SERP
-    if serp_gaps and len(serp_gaps) > 0:
+    if int(serp.get("gap_count") or 0) > 0:
         flags.append("content_gap")
 
-    # TODO: check priority keywords from context
-    # For now, skip the priority flag
+    if serp.get("our_position") and serp.get("our_position") > 20:
+        flags.append("weak_serp_position")
 
     return flags
 
@@ -186,54 +155,27 @@ def compute_rank_score(
     data_confidence: str,
     flags: list[str],
 ) -> float:
-    """
-    Compute a rank score for sorting keywords by opportunity.
-
-    Returns:
-        0.0–100.0, where higher is more important
-    """
+    """Composite 0-100 rank score: revenue first, then confidence, then flags."""
     score = 0.0
+    score += {"high": 50, "medium": 30, "low": 10, "conflicting": 5}.get(revenue_signal, 0)
+    score += {"high": 30, "medium": 18, "low": 6}.get(data_confidence, 0)
+    score += min(len(flags) * 4, 12)
 
-    # Revenue signal (40 points max)
-    revenue_weights = {"high": 40, "medium": 25, "low": 10, "conflicting": 5}
-    score += revenue_weights.get(revenue_signal, 0)
-
-    # Data confidence (30 points max)
-    confidence_weights = {"high": 30, "medium": 15, "low": 5}
-    score += confidence_weights.get(data_confidence, 0)
-
-    # Flags (20 points max)
-    score += len(flags) * 2
-
-    # Traffic volume (10 points max)
-    impressions = signal.gsc.get("impressions") or 0
-    if impressions > 1000:
-        score += 10
-    elif impressions > 100:
-        score += 5
-
+    impressions = int(signal.gsc.get("impressions") or 0)
+    if impressions >= 1000:
+        score += 8
+    elif impressions >= 100:
+        score += 4
     return min(score, 100.0)
 
 
 def score_signal(signal: KeywordSignal) -> dict[str, Any]:
-    """
-    Apply all scoring rules to a keyword signal.
-
-    Returns:
-        dict with computed fields:
-            - revenue_signal
-            - revenue_signal_reason
-            - data_confidence
-            - requires_human_review
-            - flags
-            - rank_score
-    """
+    """Apply every Doc 300 rule to one keyword signal."""
     revenue_signal, revenue_reason = compute_revenue_signal(signal)
     data_confidence = compute_data_confidence(signal)
     requires_review = compute_requires_human_review(signal, revenue_signal)
     flags = compute_opportunity_flags(signal)
     rank_score = compute_rank_score(signal, revenue_signal, data_confidence, flags)
-
     return {
         "revenue_signal": revenue_signal,
         "revenue_signal_reason": revenue_reason,

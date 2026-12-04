@@ -8,6 +8,7 @@ from app.database import Base, get_db
 from app.main import app
 from app.models.agent_task import AgentTask
 from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
+from app.models.alsoasked import AlsoAskedQuestion, AlsoAskedSearch
 from app.models.atp import (
     AtpParentSearch,
     AtpProviderSearch,
@@ -20,6 +21,20 @@ from app.models.audit import AuditLog
 from app.models.calendar import ContentCalendarEntry
 from app.models.chunk import DocChunk
 from app.models.document import DocReference, Document
+from app.models.analysis import (
+    AnalysisContext,
+    AnalysisKeywordSignal,
+    AnalysisRun,
+    ExecutionPlanBatch,
+    ExecutionPlanItem,
+    IntelPack,
+    IntelPackBatch,
+    PageMapEntry,
+    RouterDecision,
+    RouterDecisionBatch,
+    StrategicDirective,
+    StrategicDirectiveBatch,
+)
 from app.models.external import (
     AIOverviewImpressions,
     ApiSyncRun,
@@ -47,9 +62,19 @@ from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, Uber
 from app.models.user import Session as UserSession
 from app.models.user import User
 from app.models.visby import (
-    VisbyBrandMention, VisbyCitation, VisbyCompetitorBenchmark, VisbyContent,
-    VisbyGapAnalysis, VisbyMetricDictionary, VisbyObservation, VisbyProject,
-    VisbyPrompt, VisbyPromptSetVersion, VisbyReview, VisbyTask, VisbyTrafficDaily,
+    VisbyBrandMention,
+    VisbyCitation,
+    VisbyCompetitorBenchmark,
+    VisbyContent,
+    VisbyGapAnalysis,
+    VisbyMetricDictionary,
+    VisbyObservation,
+    VisbyProject,
+    VisbyPrompt,
+    VisbyPromptSetVersion,
+    VisbyReview,
+    VisbyTask,
+    VisbyTrafficDaily,
 )
 from fastapi.testclient import TestClient
 from pgvector.sqlalchemy import Vector
@@ -76,6 +101,19 @@ ALL_TABLES = [
     DocReference.__table__,
     AgentTask.__table__,
     DocChunk.__table__,
+    # Analysis pipeline: runs/registry precede the rows that reference them.
+    AnalysisContext.__table__,
+    AnalysisRun.__table__,
+    AnalysisKeywordSignal.__table__,
+    IntelPackBatch.__table__,
+    IntelPack.__table__,
+    RouterDecisionBatch.__table__,
+    RouterDecision.__table__,
+    StrategicDirectiveBatch.__table__,
+    StrategicDirective.__table__,
+    ExecutionPlanBatch.__table__,
+    ExecutionPlanItem.__table__,
+    PageMapEntry.__table__,
     AgentJob.__table__,
     JobStage.__table__,
     # Parent tables (runs/registry) must precede the tables that reference them.
@@ -101,6 +139,8 @@ ALL_TABLES = [
     AtpReportSnapshot.__table__,
     KeywordIdea.__table__,
     KeywordIdeaObservation.__table__,
+    AlsoAskedSearch.__table__,
+    AlsoAskedQuestion.__table__,
     UbersuggestKeyword.__table__,
     UbersuggestBacklink.__table__,
     UbersuggestTopPage.__table__,

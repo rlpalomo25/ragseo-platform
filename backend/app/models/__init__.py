@@ -1,5 +1,19 @@
 from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
-from app.models.analysis import AnalysisContext, AnalysisKeywordSignal, AnalysisRun
+from app.models.alsoasked import AlsoAskedQuestion, AlsoAskedSearch
+from app.models.analysis import (
+    AnalysisContext,
+    AnalysisKeywordSignal,
+    AnalysisRun,
+    ExecutionPlanBatch,
+    ExecutionPlanItem,
+    IntelPack,
+    IntelPackBatch,
+    PageMapEntry,
+    RouterDecision,
+    RouterDecisionBatch,
+    StrategicDirective,
+    StrategicDirectiveBatch,
+)
 from app.models.atp import (
     AtpParentSearch,
     AtpProviderSearch,
@@ -11,7 +25,6 @@ from app.models.atp import (
 from app.models.audit import AuditLog
 from app.models.calendar import ContentCalendarEntry
 from app.models.document import DocReference, Document
-from app.models.gsc import GscProperty
 from app.models.external import (
     AIOverviewImpressions,
     ApiSyncRun,
@@ -31,6 +44,7 @@ from app.models.external import (
     TopPage,
 )
 from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
+from app.models.gsc import GscProperty
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
 from app.models.settings import AppSetting
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
@@ -56,9 +70,20 @@ __all__ = [
     "AhrefsRankSnapshot",
     "AhrefsRefDomain",
     "AhrefsUsage",
+    "AlsoAskedQuestion",
+    "AlsoAskedSearch",
     "AnalysisContext",
     "AnalysisKeywordSignal",
     "AnalysisRun",
+    "ExecutionPlanBatch",
+    "ExecutionPlanItem",
+    "IntelPack",
+    "IntelPackBatch",
+    "PageMapEntry",
+    "RouterDecision",
+    "RouterDecisionBatch",
+    "StrategicDirective",
+    "StrategicDirectiveBatch",
     "ApiSyncRun",
     "AppSetting",
     "AtpParentSearch",

@@ -4,7 +4,18 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, func
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, declarative_base, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -59,8 +70,21 @@ class AnalysisRun(Base):
     near_page1_count: Mapped[int] = mapped_column(Integer, default=0)
     requires_review_count: Mapped[int] = mapped_column(Integer, default=0)
 
+    # Analyst LLM output (Phase B — null when deterministic fallback used)
+    analyst_summary: Mapped[str | None] = mapped_column(String, nullable=True)
+    analyst_top_actions: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+
     # Relationship
     signals: Mapped[list["AnalysisKeywordSignal"]] = relationship("AnalysisKeywordSignal", cascade="all, delete-orphan")
+    intel_pack_batches: Mapped[list["IntelPackBatch"]] = relationship(
+        "IntelPackBatch", back_populates="run", cascade="all, delete-orphan"
+    )
+    strategic_directive_batches: Mapped[list["StrategicDirectiveBatch"]] = relationship(
+        "StrategicDirectiveBatch", back_populates="run", cascade="all, delete-orphan"
+    )
+    execution_plan_batches: Mapped[list["ExecutionPlanBatch"]] = relationship(
+        "ExecutionPlanBatch", back_populates="run", cascade="all, delete-orphan"
+    )
 
 
 class AnalysisKeywordSignal(Base):
@@ -136,6 +160,10 @@ class AnalysisKeywordSignal(Base):
     already_on_roster: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    # Analyst LLM output (Phase B — null when deterministic fallback used)
+    analyst_recommendation: Mapped[str | None] = mapped_column(String, nullable=True)
+    analyst_insight: Mapped[str | None] = mapped_column(String, nullable=True)
+
 
 class AnalysisContext(Base):
     """Current and historical doctrine context for analysis runs."""
@@ -157,3 +185,285 @@ class AnalysisContext(Base):
     # Priority snapshot
     priority_keywords: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=[])  # [{keyword, reason, priority}]
     priority_notes: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class IntelPackBatch(Base):
+    """Validated Doc 300 batch generated from one analysis run."""
+
+    __tablename__ = "intel_pack_batches"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    batch_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    batch_priority: Mapped[str] = mapped_column(String(32), nullable=False)
+    schema_version: Mapped[str] = mapped_column(String(16), nullable=False)
+    created_date: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    validation_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    run: Mapped["AnalysisRun"] = relationship("AnalysisRun", back_populates="intel_pack_batches")
+    packs: Mapped[list["IntelPack"]] = relationship(
+        "IntelPack", cascade="all, delete-orphan", order_by="IntelPack.priority_position"
+    )
+
+
+class IntelPack(Base):
+    """One validated Intel Pack object from Doc 300."""
+
+    __tablename__ = "intel_packs"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("intel_pack_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    priority_position: Mapped[int] = mapped_column(Integer, nullable=False)
+    intel_pack_id: Mapped[str] = mapped_column(String(96), unique=True, nullable=False)
+    keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
+    keyword_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    win_vector: Mapped[str] = mapped_column(String, nullable=False)
+    pillar_alignment: Mapped[str] = mapped_column(String, nullable=False)
+    cluster_role: Mapped[str] = mapped_column(String(32), nullable=False)
+    revenue_signal: Mapped[str] = mapped_column(String(16), nullable=False)
+    revenue_justification: Mapped[str] = mapped_column(String, nullable=False)
+    search_volume: Mapped[str] = mapped_column(String(64), nullable=False)
+    volume_trend: Mapped[str] = mapped_column(String(16), nullable=False)
+    competitive_gap: Mapped[str] = mapped_column(String, nullable=False)
+    top_competitor: Mapped[str] = mapped_column(String(255), nullable=False)
+    data_confidence: Mapped[str] = mapped_column(String(16), nullable=False)
+    brand_deployment_recommendation: Mapped[dict[str, str]] = mapped_column(JSON, nullable=False)
+    requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    evidence_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    created_date: Mapped[str] = mapped_column(String(10), nullable=False)
+
+
+class RouterDecisionBatch(Base):
+    """Validated Doc 306 routing decisions for an Intel Pack batch."""
+
+    __tablename__ = "router_decision_batches"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    intel_pack_batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("intel_pack_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    validation_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    decisions: Mapped[list["RouterDecision"]] = relationship(
+        "RouterDecision", cascade="all, delete-orphan", order_by="RouterDecision.priority_position"
+    )
+    strategic_directive_batches: Mapped[list["StrategicDirectiveBatch"]] = relationship(
+        "StrategicDirectiveBatch", back_populates="router_batch", cascade="all, delete-orphan"
+    )
+
+
+class RouterDecision(Base):
+    """One Doc 306 decision for one Intel Pack."""
+
+    __tablename__ = "router_decisions"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("router_decision_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    intel_pack_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("intel_packs.id", ondelete="CASCADE"), nullable=False
+    )
+    priority_position: Mapped[int] = mapped_column(Integer, nullable=False)
+    keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
+    intent: Mapped[str] = mapped_column(String(64), nullable=False)
+    buyer_state: Mapped[str] = mapped_column(String(64), nullable=False)
+    evaluation_state: Mapped[str] = mapped_column(String(64), nullable=False)
+    brand: Mapped[str] = mapped_column(String(64), nullable=False)
+    page_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    deployment_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    deployment_reason: Mapped[str] = mapped_column(String, nullable=False)
+    routing_signal_group: Mapped[str] = mapped_column(String(64), nullable=False)
+    canonical_url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    cannibalization_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    next_agent: Mapped[str] = mapped_column(String(64), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    reasoning: Mapped[str] = mapped_column(String, nullable=False)
+    requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class StrategicDirectiveBatch(Base):
+    """Validated Doc 304 directives generated from one Router Decision batch."""
+
+    __tablename__ = "strategic_directive_batches"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    router_decision_batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("router_decision_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    validation_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    run: Mapped["AnalysisRun"] = relationship("AnalysisRun", back_populates="strategic_directive_batches")
+    router_batch: Mapped["RouterDecisionBatch"] = relationship(
+        "RouterDecisionBatch", back_populates="strategic_directive_batches"
+    )
+    directives: Mapped[list["StrategicDirective"]] = relationship(
+        "StrategicDirective", cascade="all, delete-orphan", order_by="StrategicDirective.priority"
+    )
+    execution_plan_batches: Mapped[list["ExecutionPlanBatch"]] = relationship(
+        "ExecutionPlanBatch", back_populates="directive_batch", cascade="all, delete-orphan"
+    )
+
+
+class StrategicDirective(Base):
+    """One Doc 304 directive linked to one Router Decision."""
+
+    __tablename__ = "strategic_directives"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("strategic_directive_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    router_decision_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("router_decisions.id", ondelete="CASCADE"), nullable=False
+    )
+    strategic_directive_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
+    directive_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False)
+    business_objective: Mapped[str] = mapped_column(String, nullable=False)
+    content_angle: Mapped[str] = mapped_column(String, nullable=False)
+    target_audience: Mapped[str] = mapped_column(String, nullable=False)
+    recommended_asset: Mapped[str] = mapped_column(String, nullable=False)
+    evidence_requirements: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    prohibited_claims: Mapped[list[str]] = mapped_column(JSON, nullable=False)
+    handoff_agent: Mapped[str] = mapped_column(String(32), nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ExecutionPlanBatch(Base):
+    """Validated Doc 153 execution plans generated from one Strategic Directive batch."""
+
+    __tablename__ = "execution_plan_batches"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    run_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("analysis_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    strategic_directive_batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("strategic_directive_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    validation_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    source_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    run: Mapped["AnalysisRun"] = relationship("AnalysisRun", back_populates="execution_plan_batches")
+    directive_batch: Mapped["StrategicDirectiveBatch"] = relationship(
+        "StrategicDirectiveBatch", back_populates="execution_plan_batches"
+    )
+    plans: Mapped[list["ExecutionPlanItem"]] = relationship(
+        "ExecutionPlanItem", cascade="all, delete-orphan", order_by="ExecutionPlanItem.priority"
+    )
+
+
+class ExecutionPlanItem(Base):
+    """One Doc 153 execution plan linked to one Strategic Directive."""
+
+    __tablename__ = "execution_plans"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("execution_plan_batches.id", ondelete="CASCADE"), nullable=False
+    )
+    strategic_directive_id: Mapped[str] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("strategic_directives.id", ondelete="CASCADE"), nullable=False
+    )
+    execution_plan_id: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
+    plan_status: Mapped[str] = mapped_column(String(32), nullable=False)
+    page_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    page_subtype: Mapped[str] = mapped_column(String(64), nullable=False)
+    brand: Mapped[str] = mapped_column(String(64), nullable=False)
+    brand_deployment_mode: Mapped[str] = mapped_column(String(32), nullable=False)
+    skeleton: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    full_plan_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    human_approval_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
+    confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False)
+    rejection_reasons: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=[])
+    # Page Map resolution (Doc 153 Step 0 / Step 0B). ``page_map_status`` is
+    # one of matched / new_page / cannibalization_risk / review_required.
+    canonical_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    page_map_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    page_map_match: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    page_map_confirmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PageMapEntry(Base):
+    """One canonical page in a client's Page Map (Doc 153 Step 0).
+
+    Rows come from the real GSC page dimension (``SearchConsoleDim`` with
+    ``dim_type='page'``) via :func:`app.services.analysis.page_map.sync_page_map`,
+    or are curated manually through the API. The row records the build-queue
+    status (live / next / queued / refresh / archived), the anchor keyword, the
+    page type, its parent pillar, and what folds into it. Matching a directive
+    keyword against this table is what resolves Doc 153 Step 0 (page selection)
+    and Step 0B (existing content check).
+    """
+
+    __tablename__ = "page_map_entries"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    domain: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    brand: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    url: Mapped[str] = mapped_column(String(1024), nullable=False)
+    normalized_url: Mapped[str] = mapped_column(String(1024), nullable=False, index=True)
+    url_path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    title: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    anchor_keyword: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    normalized_keyword: Mapped[str | None] = mapped_column(String(1024), nullable=True, index=True)
+    page_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    parent_pillar: Mapped[str | None] = mapped_column(String(1024), nullable=True)
+    # live / next / queued / refresh / archived
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="live")
+    folds_in: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=[])
+    source: Mapped[str] = mapped_column(String(64), nullable=False, default="manual")
+    provenance: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    evidence: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    clicks: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    impressions: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    position: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("domain", "normalized_url", name="uq_page_map_domain_url"),
+        Index("ix_page_map_domain_status", "domain", "status"),
+    )

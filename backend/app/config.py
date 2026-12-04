@@ -78,6 +78,16 @@ class Settings(BaseSettings):
     atp_workspace_id: str = ""
     atp_rate_limit_per_minute: int = 50
     atp_storage_approved: bool = False
+    # AlsoAsked API v1.1: live PAA questions and answers. A live key starts
+    # with ``aa-live-``; a sandbox key starts with ``aa-sandbox-`` and is sent
+    # to the sandbox host instead. No volume/CPC values are returned.
+    alsoasked_enabled: bool = False
+    alsoasked_api_key: str = ""
+    alsoasked_storage_approved: bool = False
+    alsoasked_language: str = "en"
+    alsoasked_region: str = "us"
+    alsoasked_depth: int = 2
+    alsoasked_rate_limit_per_minute: int = 30
     ubersuggest_enabled: bool = False
     ubersuggest_mcp_url: str = ""
     ubersuggest_daily_searches: int = 150  # Individual plan
@@ -199,6 +209,7 @@ class Settings(BaseSettings):
         flag = {
             "ahrefs": "ahrefs_mirror_approved",
             "atp": "atp_storage_approved",
+            "alsoasked": "alsoasked_storage_approved",
             "ubersuggest": "ubersuggest_terms_approved",
             "visby": "visby_storage_approved",
         }.get(source)

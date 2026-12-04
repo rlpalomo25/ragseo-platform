@@ -1,531 +1,505 @@
-"""Source adapters: collect normalized data from each reporting source."""
+"""Source adapters: collect normalized data from each reporting source.
 
-from dataclasses import dataclass
-from datetime import datetime, timedelta, UTC
+Keyword-level rows are returned for sources that carry a keyword (GSC queries,
+SERP runs, Ahrefs/Ubersuggest keywords, call search queries). Sources that only
+measure at domain level (GA4, lead summaries) return their totals separately so
+nothing is ever attributed to a keyword by guesswork.
+"""
+
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, UTC
 from typing import Any
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session as DBSession
 
 from app.config import get_settings
 from app.models import (
     CallTracking,
-    KeywordEstimate,
+    ExternalExport,
+    Ga4DailyMetric,
     LeadSummary,
     SearchConsoleDim,
-    Ga4DailyMetric,
     UbersuggestKeyword,
 )
 from app.services import ahrefs_report
-from app.services.ga4_report import get_ga4_report
-from app.services.gsc_report import get_gsc_report, GscReportUnavailable
 from app.services.serp_report import build_report as build_serp_report
-from app.services.visby_modules import module_rows
+from app.services.visby_modules import MODULES, module_rows
+
+
+MASTERSHIELD = "mastershield.com"
+KLEANGUTTER = "kleangutter.com"
+
+# All domains an analysis run covers. Micro-mesh belongs to the MMGG group and
+# is reported under the mastershield brand family for the trade audience.
+ANALYSIS_DOMAINS = (MASTERSHIELD, KLEANGUTTER, "micromeshgutterguards.com")
+
+
+def normalize_keyword(value: str | None) -> str:
+    """Doc 300 normalization: lowercase and trim. Nothing else is altered.
+
+    Values longer than 200 characters are rejected as malformed: one SERP
+    export folder contains a paragraph where a keyword should be, and Doc 300
+    forbids inventing a shorter substitute.
+    """
+    if not value:
+        return ""
+    text = str(value).strip().lower()
+    if len(text) > 200:
+        return ""
+    return text
 
 
 @dataclass
 class SourceRow:
-    """One row of data from a source: a keyword with metrics from that source."""
+    """One keyword row from a source."""
 
     keyword: str
     domain: str
-    metrics: dict[str, Any]  # source-specific metrics
-    provenance: str  # human-readable source identifier
+    metrics: dict[str, Any]
+    provenance: str
 
 
 @dataclass
 class SourceResult:
     """Result from one source adapter."""
 
-    source_name: str  # "gsc", "ga4", "serp", "ahrefs", "ubersuggest", "visby", "leads", "calls"
-    status: str  # "ok", "empty", "disabled", "blocked", "error"
-    period: str | None  # e.g., "28 days", "7 days", "Drive exports"
-    rows: list[SourceRow]  # all keywords and their metrics
-    provenance: str  # source identifier
-    note: str  # human-readable explanation
-    error: str | None = None  # if status == "error"
+    source_name: str
+    status: str  # ok | empty | disabled | blocked | error
+    period: str | None
+    rows: list[SourceRow]
+    provenance: str
+    note: str
+    error: str | None = None
+    totals: dict[str, Any] = field(default_factory=dict)
+
+    def coverage(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "period": self.period,
+            "count": len(self.rows),
+            "note": self.note,
+            "error": self.error,
+            "totals": self.totals or None,
+        }
+
+
+def _latest_export_id(db: DBSession, domain: str, dim_type: str) -> str | None:
+    row = (
+        db.query(SearchConsoleDim.export_id)
+        .join(ExternalExport, ExternalExport.id == SearchConsoleDim.export_id)
+        .filter(SearchConsoleDim.domain == domain, SearchConsoleDim.dim_type == dim_type)
+        .order_by(ExternalExport.exported_at.desc().nullslast())
+        .first()
+    )
+    return row[0] if row else None
 
 
 def _gsc_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect GSC data: 28-day window, query × page dimensions."""
+    """GSC query rows (28-day window, latest measured export)."""
     try:
-        # get_gsc_report handles caching and 28-day default window
-        gsc_data = get_gsc_report(db, domain=domain, range_key="28d")
-        if not gsc_data or not gsc_data.get("queries"):
+        export_id = _latest_export_id(db, domain, "query")
+        if export_id is None:
             return SourceResult(
-                source_name="gsc",
-                status="empty",
-                period="28 days",
-                rows=[],
+                source_name="gsc", status="empty", period="28 days", rows=[],
                 provenance="Google Search Console",
-                note="No data for this domain in the last 28 days.",
+                note="No GSC query rows stored for this domain.",
             )
 
-        rows = []
-        for query in gsc_data.get("queries", []):
-            keyword = query.get("query", "").strip().lower()
+        dims = (
+            db.query(SearchConsoleDim)
+            .filter(
+                SearchConsoleDim.domain == domain,
+                SearchConsoleDim.dim_type == "query",
+                SearchConsoleDim.export_id == export_id,
+            )
+            .all()
+        )
+        export = db.query(ExternalExport).filter(ExternalExport.id == export_id).first()
+        period = "28 days"
+        if export and export.period_from and export.period_to:
+            period = (
+                f"{export.period_from.date().isoformat()} to "
+                f"{export.period_to.date().isoformat()}"
+            )
+
+        rows: list[SourceRow] = []
+        for dim in dims:
+            keyword = normalize_keyword(dim.key)
             if not keyword:
                 continue
-
-            # GSC query object has clicks, impressions, ctr, position, pages
-            pages = query.get("pages", [])
-            page_list = [p.get("page", "") for p in pages if p.get("page")]
-
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={
-                    "clicks": query.get("clicks"),
-                    "impressions": query.get("impressions"),
-                    "ctr": query.get("ctr"),
-                    "position": query.get("position"),
-                    "pages": page_list,
-                },
-                provenance="SearchConsoleDim (28 days)",
+            rows.append(
+                SourceRow(
+                    keyword=keyword,
+                    domain=domain,
+                    metrics={
+                        "clicks": dim.clicks,
+                        "impressions": dim.impressions,
+                        "ctr": dim.ctr,
+                        "position": dim.position,
+                    },
+                    provenance=f"SearchConsoleDim export {str(export_id)[:8]}",
+                )
             )
-            rows.append(row)
 
+        if not rows:
+            return SourceResult(
+                source_name="gsc", status="empty", period=period, rows=[],
+                provenance="Google Search Console",
+                note="The latest GSC export has no query rows.",
+            )
         return SourceResult(
-            source_name="gsc",
-            status="ok",
-            period="28 days",
-            rows=rows,
+            source_name="gsc", status="ok", period=period, rows=rows,
             provenance="Google Search Console",
-            note=f"{len(rows)} unique queries",
+            note=f"{len(rows)} measured queries (searched pages are not split per query).",
         )
-    except GscReportUnavailable as e:
+    except Exception as exc:  # noqa: BLE001 - one source must never fail the run
         return SourceResult(
-            source_name="gsc",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Google Search Console",
-            note="Failed to retrieve GSC data.",
-            error=str(e),
-        )
-    except Exception as e:
-        return SourceResult(
-            source_name="gsc",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Google Search Console",
-            note="Unexpected error retrieving GSC data.",
-            error=str(e),
+            source_name="gsc", status="error", period=None, rows=[],
+            provenance="Google Search Console", note="GSC read failed.", error=str(exc),
         )
 
 
 def _ga4_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect GA4 data: 7-day window, landing page + conversions."""
+    """GA4 domain totals (7 days). GA4 has no keyword dimension here."""
     try:
-        ga4_data = get_ga4_report(db, domain=domain, range_key="7d")
-        if not ga4_data or not ga4_data.get("landing_pages"):
-            return SourceResult(
-                source_name="ga4",
-                status="empty",
-                period="7 days",
-                rows=[],
-                provenance="Google Analytics 4",
-                note="No landing page data in the last 7 days.",
+        since = date.today() - timedelta(days=7)
+        sessions, key_events, days = (
+            db.query(
+                func.coalesce(func.sum(Ga4DailyMetric.sessions), 0),
+                func.coalesce(func.sum(Ga4DailyMetric.key_events), 0),
+                func.count(Ga4DailyMetric.id),
             )
-
-        rows = []
-        for landing_page_obj in ga4_data.get("landing_pages", []):
-            page = landing_page_obj.get("page", "").strip()
-            if not page:
-                continue
-
-            # Extract keywords from the landing page or use the page itself as a keyword proxy
-            # For now, we'll use the page URL as a keyword for grouping with GSC
-            keyword = page.lower()
-
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={
-                    "sessions": landing_page_obj.get("sessions"),
-                    "conversions": landing_page_obj.get("conversions"),
-                    "conversion_rate": landing_page_obj.get("conversion_rate"),
-                    "landing_page": page,
-                },
-                provenance="GA4 (7 days)",
-            )
-            rows.append(row)
-
-        return SourceResult(
-            source_name="ga4",
-            status="ok",
-            period="7 days",
-            rows=rows,
-            provenance="Google Analytics 4",
-            note=f"{len(rows)} landing pages with traffic",
+            .filter(Ga4DailyMetric.domain == domain, Ga4DailyMetric.day >= since)
+            .one()
         )
-    except Exception as e:
+        if not days:
+            return SourceResult(
+                source_name="ga4", status="empty", period="7 days", rows=[],
+                provenance="Google Analytics 4",
+                note="No GA4 daily rows in the last 7 days.",
+            )
         return SourceResult(
-            source_name="ga4",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Google Analytics 4",
-            note="Failed to retrieve GA4 data.",
-            error=str(e),
+            source_name="ga4", status="ok", period=f"last 7 days (from {since.isoformat()})",
+            rows=[], provenance="Google Analytics 4",
+            note=(
+                f"{days} daily rows; {sessions} sessions, {key_events} key events. "
+                "GA4 is domain-level here, so it is never attributed to a keyword."
+            ),
+            totals={"sessions": int(sessions), "key_events": int(key_events), "days": int(days)},
+        )
+    except Exception as exc:  # noqa: BLE001
+        return SourceResult(
+            source_name="ga4", status="error", period=None, rows=[], provenance="Google Analytics 4",
+            note="GA4 read failed.", error=str(exc),
         )
 
 
 def _serp_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect SERP data: Drive-backed keyword SERP exports."""
+    """SERP market runs from the Drive export (keyword-level)."""
     try:
-        serp_data = build_serp_report()
-        if not serp_data or not serp_data.get("keywords"):
+        report = build_serp_report()
+        runs = (report or {}).get("runs") or []
+        if not runs:
             return SourceResult(
-                source_name="serp",
-                status="empty",
-                period="Drive exports",
-                rows=[],
-                provenance="SERP Drive Reports",
-                note="No SERP data found in the Drive folder.",
+                source_name="serp", status="empty", period="Drive exports", rows=[],
+                provenance="SERP Drive Reports", note="No SERP runs found in the Drive folder.",
             )
 
-        rows = []
-        for keyword_obj in serp_data.get("keywords", []):
-            keyword = keyword_obj.get("keyword", "").strip().lower()
-            # Filter by domain if present in the keyword data
-            if keyword_obj.get("domain") and keyword_obj.get("domain") != domain:
-                continue
+        rows: list[SourceRow] = []
+        for run in runs:
+            keyword = normalize_keyword(run.get("keyword"))
             if not keyword:
                 continue
+            page_type = (run.get("page_type") or {}).get("primary_type")
+            ai = run.get("ai_overview") or {}
+            gaps = run.get("content_gaps") or []
+            questions = run.get("related_questions") or []
 
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={
-                    "page_type": keyword_obj.get("page_type"),
-                    "ai_overview": keyword_obj.get("ai_overview", False),
-                    "our_position": keyword_obj.get("our_position"),
-                    "top_competitor": keyword_obj.get("top_competitor"),
-                    "content_gaps": keyword_obj.get("content_gaps", []),
-                    "question_count": keyword_obj.get("question_count"),
-                },
-                provenance="SERP Drive Export",
+            our_position = None
+            for tracked in run.get("tracked_positions") or []:
+                if tracked.get("domain") == domain and tracked.get("found"):
+                    our_position = tracked.get("position")
+                    break
+
+            top_urls = run.get("top_urls") or []
+            top_domain = None
+            for entry in top_urls:
+                entry_domain = entry.get("domain")
+                if entry_domain and entry_domain != domain:
+                    top_domain = entry_domain
+                    break
+
+            rows.append(
+                SourceRow(
+                    keyword=keyword,
+                    domain=domain,
+                    metrics={
+                        "page_type": page_type,
+                        "ai_overview": bool(ai.get("present")),
+                        "ai_cited": any(
+                            c.get("domain") == domain
+                            for c in (ai.get("citations") or [])
+                        ),
+                        "our_position": our_position,
+                        "top_competitor": top_domain,
+                        "content_gaps": [str(g)[:300] for g in gaps[:5]],
+                        "gap_count": len(gaps),
+                        "question_count": len(questions),
+                        "analysis_date": run.get("analysis_date"),
+                    },
+                    provenance=f"SERP run {run.get('run_id')}",
+                )
             )
-            rows.append(row)
 
         return SourceResult(
-            source_name="serp",
-            status="ok",
-            period="Drive exports",
-            rows=rows,
+            source_name="serp", status="ok", period="Drive exports", rows=rows,
             provenance="SERP Drive Reports",
-            note=f"{len(rows)} keywords from SERP exports",
+            note=(
+                f"{len(rows)} analysed SERP runs. Market data, not tied to one domain. "
+                "Malformed runs whose keyword is actually a paragraph are skipped."
+            ),
         )
-    except Exception as e:
+    except Exception as exc:  # noqa: BLE001
         return SourceResult(
-            source_name="serp",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="SERP Drive Reports",
-            note="Failed to retrieve SERP data.",
-            error=str(e),
+            source_name="serp", status="error", period=None, rows=[],
+            provenance="SERP Drive Reports", note="SERP read failed.", error=str(exc),
         )
 
 
 def _ahrefs_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect Ahrefs data: live API report (blocked on paid key)."""
+    """Ahrefs keyword metrics via the live report (paid key required)."""
     settings = get_settings()
     if not settings.source_enabled("ahrefs"):
         return SourceResult(
-            source_name="ahrefs",
-            status="disabled",
-            period=None,
-            rows=[],
-            provenance="Ahrefs",
-            note="Ahrefs reporting is disabled in settings.",
+            source_name="ahrefs", status="disabled", period=None, rows=[],
+            provenance="Ahrefs", note="Ahrefs is disabled by the kill switch.",
         )
-
-    if not settings.ahrefs_api_key or settings.ahrefs_api_key.startswith("free-"):
+    if not settings.ahrefs_api_key:
         return SourceResult(
-            source_name="ahrefs",
-            status="blocked",
-            period=None,
-            rows=[],
-            provenance="Ahrefs",
-            note="Ahrefs API requires a paid account. Free-tier keys are not supported.",
+            source_name="ahrefs", status="disabled", period=None, rows=[],
+            provenance="Ahrefs", note="No Ahrefs API key configured.",
         )
 
     try:
-        ahrefs_data = ahrefs_report.build_report()
-        if not ahrefs_data or not ahrefs_data.get("keywords"):
-            return SourceResult(
-                source_name="ahrefs",
-                status="empty",
-                period="Real-time",
-                rows=[],
-                provenance="Ahrefs",
-                note="No keyword data found from Ahrefs.",
-            )
+        report = ahrefs_report.build_report()
+    except ahrefs_report.AhrefsAuthError as exc:
+        return SourceResult(
+            source_name="ahrefs", status="blocked", period=None, rows=[],
+            provenance="Ahrefs",
+            note="Ahrefs rejected the API key (paid plan required).",
+            error=str(exc),
+        )
+    except Exception as exc:  # noqa: BLE001
+        return SourceResult(
+            source_name="ahrefs", status="error", period=None, rows=[],
+            provenance="Ahrefs", note="Ahrefs read failed.", error=str(exc),
+        )
 
-        rows = []
-        for keyword_obj in ahrefs_data.get("keywords", []):
-            keyword = keyword_obj.get("keyword", "").strip().lower()
-            if not keyword:
+    runs = (report or {}).get("runs") or []
+    if not runs:
+        return SourceResult(
+            source_name="ahrefs", status="empty", period="Live API", rows=[],
+            provenance="Ahrefs", note="Ahrefs returned no keyword rows.",
+        )
+
+    target_domains = {domain, "micromeshgutterguards.com"} if domain == MASTERSHIELD else {domain}
+    rows: list[SourceRow] = []
+    for run in runs:
+        keyword = normalize_keyword(run.get("keyword"))
+        if not keyword:
+            continue
+        sources = run.get("sources") or []
+        if sources and not any(
+            target_domains & {s.split(":", 1)[1]} for s in sources if s.startswith("domain:")
+        ):
+            # Keep market keywords too, but only when they explicitly target us.
+            if not any(s in {"drive", "serp"} for s in sources):
                 continue
-
-            row = SourceRow(
+        metrics = run.get("metrics") or {}
+        if metrics.get("volume") is None and metrics.get("difficulty") is None:
+            continue
+        rows.append(
+            SourceRow(
                 keyword=keyword,
                 domain=domain,
                 metrics={
-                    "volume": keyword_obj.get("volume"),
-                    "difficulty": keyword_obj.get("difficulty"),
-                    "traffic_potential": keyword_obj.get("traffic_potential"),
-                    "trend": keyword_obj.get("trend"),
+                    "volume": metrics.get("volume"),
+                    "difficulty": metrics.get("difficulty"),
+                    "traffic_potential": metrics.get("traffic"),
+                    "best_position": metrics.get("best_position"),
                 },
                 provenance="Ahrefs API",
             )
-            rows.append(row)
+        )
 
+    if not rows:
         return SourceResult(
-            source_name="ahrefs",
-            status="ok",
-            period="Real-time",
-            rows=rows,
-            provenance="Ahrefs",
-            note=f"{len(rows)} keywords from Ahrefs",
+            source_name="ahrefs", status="empty", period="Live API", rows=[],
+            provenance="Ahrefs", note="No keyword estimates target this domain.",
         )
-    except Exception as e:
-        return SourceResult(
-            source_name="ahrefs",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Ahrefs",
-            note="Failed to retrieve Ahrefs data.",
-            error=str(e),
-        )
+    return SourceResult(
+        source_name="ahrefs", status="ok", period="Live API", rows=rows,
+        provenance="Ahrefs", note=f"{len(rows)} keyword estimates from Ahrefs.",
+    )
 
 
 def _ubersuggest_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect Ubersuggest data: keyword estimates from the KBT table."""
+    """Ubersuggest keyword estimates stored in the KBT table."""
     try:
-        rows_found = db.query(UbersuggestKeyword).filter_by(domain=domain).all()
-        if not rows_found:
+        latest = (
+            db.query(func.max(UbersuggestKeyword.observed_at))
+            .filter(UbersuggestKeyword.domain == domain)
+            .scalar()
+        )
+        if latest is None:
             return SourceResult(
-                source_name="ubersuggest",
-                status="empty",
-                period="KBT snapshots",
-                rows=[],
-                provenance="Ubersuggest",
-                note="No keyword data in the Ubersuggest table for this domain.",
+                source_name="ubersuggest", status="empty", period="KBT snapshots", rows=[],
+                provenance="Ubersuggest", note="No Ubersuggest keyword rows for this domain.",
             )
-
-        rows = []
-        for kw_obj in rows_found:
-            keyword = (kw_obj.keyword or "").strip().lower()
+        items = (
+            db.query(UbersuggestKeyword)
+            .filter(
+                UbersuggestKeyword.domain == domain,
+                UbersuggestKeyword.observed_at >= latest - timedelta(days=30),
+            )
+            .all()
+        )
+        rows: list[SourceRow] = []
+        for item in items:
+            keyword = normalize_keyword(item.keyword)
             if not keyword:
                 continue
-
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={
-                    "volume": kw_obj.search_volume,
-                    "difficulty": kw_obj.seo_difficulty,
-                    "trend": kw_obj.trend,
-                },
-                provenance="Ubersuggest KBT",
+            rows.append(
+                SourceRow(
+                    keyword=keyword, domain=domain,
+                    metrics={"volume": item.volume, "difficulty": item.difficulty},
+                    provenance="Ubersuggest KBT",
+                )
             )
-            rows.append(row)
-
         return SourceResult(
-            source_name="ubersuggest",
-            status="ok",
-            period="KBT snapshots",
-            rows=rows,
-            provenance="Ubersuggest",
-            note=f"{len(rows)} keywords from Ubersuggest",
+            source_name="ubersuggest", status="ok", period="Latest KBT snapshot", rows=rows,
+            provenance="Ubersuggest", note=f"{len(rows)} estimated keywords.",
         )
-    except Exception as e:
+    except Exception as exc:  # noqa: BLE001
         return SourceResult(
-            source_name="ubersuggest",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Ubersuggest",
-            note="Failed to retrieve Ubersuggest data.",
-            error=str(e),
+            source_name="ubersuggest", status="error", period=None, rows=[],
+            provenance="Ubersuggest", note="Ubersuggest read failed.", error=str(exc),
         )
 
 
 def _visby_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect Visby data: AI visibility and citations from module tables."""
+    """Visby AI-visibility module rows (keyed by topic/insight)."""
     try:
-        # Get all modules for this domain
-        rows = []
-        from app.services.visby_modules import MODULES
-
-        for module_name in MODULES:
-            try:
-                module_rows_data = module_rows(db, module=module_name, domain=domain, limit=100)
-                for row_obj in module_rows_data:
-                    # Visby modules have insight/topic/keyword fields
-                    keyword = (row_obj.get("insight") or row_obj.get("topic") or row_obj.get("keyword", "")).strip().lower()
-                    if not keyword:
-                        continue
-
-                    row = SourceRow(
-                        keyword=keyword,
-                        domain=domain,
-                        metrics={
-                            "module": module_name,
-                            "ai_visibility": row_obj.get("ai_visibility"),
-                            "citation_count": row_obj.get("citation_count"),
-                        },
-                        provenance="Visby Module",
+        rows: list[SourceRow] = []
+        for module in MODULES:
+            for item in module_rows(db, module=module, domain=domain, limit=100):
+                keyword = normalize_keyword(
+                    item.get("keyword") or item.get("topic") or item.get("insight")
+                )
+                if not keyword:
+                    continue
+                rows.append(
+                    SourceRow(
+                        keyword=keyword, domain=domain,
+                        metrics={"module": module},
+                        provenance=f"Visby {module}",
                     )
-                    rows.append(row)
-            except Exception:
-                # Skip individual modules that fail
-                pass
-
+                )
         if not rows:
             return SourceResult(
-                source_name="visby",
-                status="empty",
-                period="Visby snapshots",
-                rows=[],
-                provenance="Visby",
-                note="No Visby module data for this domain.",
+                source_name="visby", status="empty", period="Visby snapshots", rows=[],
+                provenance="Visby", note="No Visby module rows for this domain.",
             )
-
         return SourceResult(
-            source_name="visby",
-            status="ok",
-            period="Visby snapshots",
-            rows=rows,
-            provenance="Visby",
-            note=f"{len(rows)} topics from Visby",
+            source_name="visby", status="ok", period="Visby snapshots", rows=rows,
+            provenance="Visby", note=f"{len(rows)} AI-visibility rows.",
         )
-    except Exception as e:
+    except Exception as exc:  # noqa: BLE001
         return SourceResult(
-            source_name="visby",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Visby",
-            note="Failed to retrieve Visby data.",
-            error=str(e),
+            source_name="visby", status="error", period=None, rows=[],
+            provenance="Visby", note="Visby read failed.", error=str(exc),
         )
 
 
 def _leads_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect lead data: last 7 days."""
+    """Lead summaries (domain-level weekly totals; no keyword column exists)."""
     try:
-        cutoff = datetime.now(UTC) - timedelta(days=7)
-        leads = db.query(LeadSummary).filter(
-            LeadSummary.domain == domain,
-            LeadSummary.observed_at >= cutoff,
-        ).all()
-
-        if not leads:
-            return SourceResult(
-                source_name="leads",
-                status="empty",
-                period="7 days",
-                rows=[],
-                provenance="Lead Summaries",
-                note="No leads in the last 7 days.",
+        since = date.today() - timedelta(days=7)
+        forms, calls, weeks = (
+            db.query(
+                func.coalesce(func.sum(LeadSummary.form_fills), 0),
+                func.coalesce(func.sum(LeadSummary.vapi_calls), 0),
+                func.count(LeadSummary.id),
             )
-
-        # Group leads by keyword if available
-        rows = []
-        for lead in leads:
-            keyword = (lead.keyword or "").strip().lower()
-            if not keyword:
-                continue
-
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={"leads": 1},  # one lead per row
-                provenance="LeadSummary (7 days)",
-            )
-            rows.append(row)
-
-        return SourceResult(
-            source_name="leads",
-            status="ok",
-            period="7 days",
-            rows=rows,
-            provenance="Lead Summaries",
-            note=f"{len(leads)} leads from the last 7 days",
+            .filter(LeadSummary.domain == domain)
+            .filter((LeadSummary.week_end.is_(None)) | (LeadSummary.week_end >= since))
+            .one()
         )
-    except Exception as e:
+        if not weeks:
+            return SourceResult(
+                source_name="leads", status="empty", period="7 days", rows=[],
+                provenance="Lead Summaries", note="No lead summary rows in the last 7 days.",
+            )
         return SourceResult(
-            source_name="leads",
-            status="error",
-            period=None,
-            rows=[],
+            source_name="leads", status="ok", period="7 days", rows=[],
             provenance="Lead Summaries",
-            note="Failed to retrieve lead data.",
-            error=str(e),
+            note=(
+                f"{weeks} weekly summaries; {forms} form fills, {calls} calls. "
+                "Domain-level only, so leads are not attributed to keywords."
+            ),
+            totals={"form_fills": int(forms), "vapi_calls": int(calls), "weeks": int(weeks)},
+        )
+    except Exception as exc:  # noqa: BLE001
+        return SourceResult(
+            source_name="leads", status="error", period=None, rows=[],
+            provenance="Lead Summaries", note="Lead read failed.", error=str(exc),
         )
 
 
 def _calls_adapter(db: DBSession, domain: str) -> SourceResult:
-    """Collect call data: last 7 days."""
+    """Call tracking rows, attributed only when a search query is recorded."""
     try:
-        cutoff = datetime.now(UTC) - timedelta(days=7)
-        calls = db.query(CallTracking).filter(
-            CallTracking.domain == domain,
-            CallTracking.call_date >= cutoff,
-        ).all()
-
+        since = date.today() - timedelta(days=7)
+        calls = (
+            db.query(CallTracking)
+            .filter(CallTracking.domain == domain)
+            .filter((CallTracking.call_date.is_(None)) | (CallTracking.call_date >= since))
+            .all()
+        )
         if not calls:
             return SourceResult(
-                source_name="calls",
-                status="empty",
-                period="7 days",
-                rows=[],
-                provenance="Call Tracking",
-                note="No calls in the last 7 days.",
+                source_name="calls", status="empty", period="7 days", rows=[],
+                provenance="Call Tracking", note="No tracked calls in the last 7 days.",
             )
-
-        # Group calls by keyword if available
-        rows = []
+        by_keyword: dict[str, int] = {}
+        unattributed = 0
         for call in calls:
-            keyword = (call.keyword or "").strip().lower()
+            keyword = normalize_keyword(call.search_query)
             if not keyword:
+                unattributed += 1
                 continue
-
-            row = SourceRow(
-                keyword=keyword,
-                domain=domain,
-                metrics={"calls": 1},
-                provenance="CallTracking (7 days)",
-            )
-            rows.append(row)
-
+            by_keyword[keyword] = by_keyword.get(keyword, 0) + 1
+        rows = [
+            SourceRow(keyword=kw, domain=domain, metrics={"calls": n}, provenance="CallTracking (7 days)")
+            for kw, n in by_keyword.items()
+        ]
+        note = f"{len(calls)} calls; {len(rows)} attributed to a search query"
+        if unattributed:
+            note += f", {unattributed} without one"
         return SourceResult(
-            source_name="calls",
-            status="ok",
-            period="7 days",
-            rows=rows,
-            provenance="Call Tracking",
-            note=f"{len(calls)} calls from the last 7 days",
+            source_name="calls", status="ok", period="7 days", rows=rows,
+            provenance="Call Tracking", note=note,
         )
-    except Exception as e:
+    except Exception as exc:  # noqa: BLE001
         return SourceResult(
-            source_name="calls",
-            status="error",
-            period=None,
-            rows=[],
-            provenance="Call Tracking",
-            note="Failed to retrieve call data.",
-            error=str(e),
+            source_name="calls", status="error", period=None, rows=[],
+            provenance="Call Tracking", note="Call read failed.", error=str(exc),
         )
 
 
 def collect_all_sources(db: DBSession, domain: str) -> dict[str, SourceResult]:
-    """Collect data from all seven sources for a given domain."""
+    """Collect data from every reporting source for one domain."""
     return {
         "gsc": _gsc_adapter(db, domain),
         "ga4": _ga4_adapter(db, domain),

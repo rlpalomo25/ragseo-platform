@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from app.services.analysis.sources import SourceResult, SourceRow
+from app.services.analysis.sources import SourceResult, SourceRow, normalize_keyword
 
 
 @dataclass
@@ -53,13 +53,6 @@ class KeywordSignal:
         elif source_name == "calls":
             self.calls = row.metrics
             self.sources_present.add("calls")
-
-
-def normalize_keyword(keyword: str) -> str:
-    """Normalize keyword exactly as Doc 300 specifies: lowercase, trim whitespace."""
-    if not keyword:
-        return ""
-    return keyword.strip().lower()
 
 
 def fuse_sources(

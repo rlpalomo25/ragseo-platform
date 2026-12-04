@@ -5,6 +5,7 @@ from app.models.external import SourceConnection
 from app.models.ga4 import Ga4Connection
 from app.models.gsc import GscProperty
 from app.models.settings import AppSetting
+
 from tests.conftest import login
 
 
@@ -121,7 +122,7 @@ def test_sources_are_read_only_and_never_return_credentials(
     _admin(client)
     payload = client.get("/api/settings/sources").json()
     assert {row["key"] for row in payload["sources"]} == {
-        "gsc", "ga4", "serp", "visby", "ahrefs", "atp", "ubersuggest"
+        "gsc", "ga4", "serp", "visby", "ahrefs", "atp", "alsoasked", "ubersuggest"
     }
     ahrefs = next(row for row in payload["sources"] if row["key"] == "ahrefs")
     assert ahrefs["approval_flag"] == "ahrefs_mirror_approved"

@@ -28,6 +28,13 @@ x-source-env: &source-env
   ATP_WORKSPACE_ID: ${ATP_WORKSPACE_ID:-}
   ATP_RATE_LIMIT_PER_MINUTE: ${ATP_RATE_LIMIT_PER_MINUTE:-50}
   ATP_STORAGE_APPROVED: ${ATP_STORAGE_APPROVED:-false}
+  ALSOASKED_ENABLED: ${ALSOASKED_ENABLED:-false}
+  ALSOASKED_API_KEY: ${ALSOASKED_API_KEY:-}
+  ALSOASKED_STORAGE_APPROVED: ${ALSOASKED_STORAGE_APPROVED:-false}
+  ALSOASKED_LANGUAGE: ${ALSOASKED_LANGUAGE:-en}
+  ALSOASKED_REGION: ${ALSOASKED_REGION:-us}
+  ALSOASKED_DEPTH: ${ALSOASKED_DEPTH:-2}
+  ALSOASKED_RATE_LIMIT_PER_MINUTE: ${ALSOASKED_RATE_LIMIT_PER_MINUTE:-30}
   UBERSUGGEST_ENABLED: ${UBERSUGGEST_ENABLED:-false}
   UBERSUGGEST_MCP_URL: ${UBERSUGGEST_MCP_URL:-}
   UBERSUGGEST_DAILY_SEARCHES: ${UBERSUGGEST_DAILY_SEARCHES:-150}
@@ -137,7 +144,7 @@ services:
       DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
     volumes:
-      # Vendor credentials (GSC/GA4 service accounts, Ahrefs/ATP/MCP tokens).
+      # Vendor credentials (GSC/GA4 service accounts, Ahrefs/AlsoAsked/MCP tokens).
       # The folder is empty on a fresh clone and is never baked into an image.
       - ./secrets:/app/secrets:ro
       # Writable folder for website uploads (POST /api/ingest/external/upload).

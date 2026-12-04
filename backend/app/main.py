@@ -4,8 +4,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import get_settings
 from app.middleware import RequestBodyLimitMiddleware
 from app.routers import (
-    agents, ahrefs, atp, audit, auth, calendar, documents, ga4, gsc, ingest, jobs,
-    learning, serp, stats, ubersuggest, users, visby, analysis,
+    agents,
+    ahrefs,
+    alsoasked,
+    analysis,
+    atp,
+    audit,
+    auth,
+    calendar,
+    documents,
+    ga4,
+    gsc,
+    ingest,
+    jobs,
+    learning,
+    serp,
+    stats,
+    ubersuggest,
+    users,
+    visby,
 )
 from app.routers import settings as settings_router
 
@@ -53,6 +70,7 @@ app.include_router(gsc.router, prefix="/api", tags=["gsc"])
 app.include_router(ga4.router, prefix="/api", tags=["ga4"])
 app.include_router(ahrefs.router, prefix="/api", tags=["ahrefs"])
 app.include_router(atp.router, prefix="/api", tags=["atp"])
+app.include_router(alsoasked.router, prefix="/api", tags=["alsoasked"])
 app.include_router(ubersuggest.router, prefix="/api", tags=["ubersuggest"])
 app.include_router(visby.router, prefix="/api", tags=["visby"])
 app.include_router(serp.router, prefix="/api", tags=["serp"])

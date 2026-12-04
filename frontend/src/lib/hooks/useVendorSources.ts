@@ -4,6 +4,10 @@ import useSWR from "swr";
 import { apiFetch, apiUpload } from "@/lib/api";
 import type {
   AhrefsStatus,
+  AlsoAskedAccount,
+  AlsoAskedSearchDetail,
+  AlsoAskedSearchList,
+  AlsoAskedStatus,
   AtpStatus,
   UbersuggestStatus,
   VendorTaskQueued,
@@ -38,6 +42,45 @@ export function queueAtpSearch(keyword: string): Promise<VendorTaskQueued> {
     method: "POST",
     body: JSON.stringify({ keyword }),
   });
+}
+
+export function useAlsoAskedStatus() {
+  return useSWR<AlsoAskedStatus>("/api/alsoasked/status", fetcher, {
+    refreshInterval: 120000,
+    revalidateOnFocus: false,
+  });
+}
+
+export function queueAlsoAskedSearch(body: {
+  terms: string[];
+  language?: string;
+  region?: string;
+  depth?: number;
+  fresh?: boolean;
+}): Promise<VendorTaskQueued> {
+  return apiFetch<VendorTaskQueued>("/api/alsoasked/search", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function checkAlsoAskedAccount(): Promise<AlsoAskedAccount> {
+  return apiFetch<AlsoAskedAccount>("/api/alsoasked/account");
+}
+
+export function useAlsoAskedSearches() {
+  return useSWR<AlsoAskedSearchList>("/api/alsoasked/searches?limit=50", fetcher, {
+    refreshInterval: 30000,
+    revalidateOnFocus: false,
+  });
+}
+
+export function useAlsoAskedSearch(searchId: string | null) {
+  return useSWR<AlsoAskedSearchDetail>(
+    searchId ? `/api/alsoasked/searches/${encodeURIComponent(searchId)}` : null,
+    fetcher,
+    { revalidateOnFocus: false },
+  );
 }
 
 export function queueVendorTask(url: string, body: Record<string, unknown>): Promise<VendorTaskQueued> {

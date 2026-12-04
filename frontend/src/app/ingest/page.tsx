@@ -10,7 +10,7 @@ import { ExternalDataCard } from "@/components/ingest/ExternalDataCard";
 import { SourceGscCard } from "@/components/ingest/SourceGscCard";
 import { SourceGa4Card } from "@/components/ingest/SourceGa4Card";
 import { SourceAhrefsCard } from "@/components/ingest/SourceAhrefsCard";
-import { SourceAtpCard } from "@/components/ingest/SourceAtpCard";
+import { SourceAlsoAskedCard } from "@/components/ingest/SourceAlsoAskedCard";
 import { SourceUbersuggestCard } from "@/components/ingest/SourceUbersuggestCard";
 import { SourceVisbyCard } from "@/components/ingest/SourceVisbyCard";
 import {
@@ -105,7 +105,7 @@ function IngestContent() {
           <SourceGscCard />
           <SourceGa4Card />
           <SourceAhrefsCard />
-          <SourceAtpCard />
+          <SourceAlsoAskedCard />
           <SourceUbersuggestCard />
           <SourceVisbyCard />
         </>

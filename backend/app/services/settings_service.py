@@ -76,7 +76,8 @@ SOURCE_LABELS = {
     "serp": "SERP (Google Drive)",
     "visby": "Visby",
     "ahrefs": "Ahrefs",
-    "atp": "Answer the Public",
+    "atp": "Answer the Public (legacy)",
+    "alsoasked": "AlsoAsked",
     "ubersuggest": "Ubersuggest",
 }
 
@@ -87,6 +88,7 @@ APPROVAL_FLAGS = {
     "visby": "visby_storage_approved",
     "ahrefs": "ahrefs_mirror_approved",
     "atp": "atp_storage_approved",
+    "alsoasked": "alsoasked_storage_approved",
     "ubersuggest": "ubersuggest_terms_approved",
 }
 

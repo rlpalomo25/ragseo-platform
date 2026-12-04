@@ -133,10 +133,10 @@ def test_all_sources_are_off_by_default(monkeypatch):
     monkeypatch.setattr(settings, "seo_sources_enabled", False)
     for flag in (
         "gsc_enabled", "ga4_enabled", "ahrefs_enabled",
-        "atp_enabled", "ubersuggest_enabled", "visby_enabled",
+        "atp_enabled", "alsoasked_enabled", "ubersuggest_enabled", "visby_enabled",
     ):
         monkeypatch.setattr(settings, flag, False)
-    for source in ("gsc", "ga4", "ahrefs", "atp", "ubersuggest", "visby"):
+    for source in ("gsc", "ga4", "ahrefs", "atp", "alsoasked", "ubersuggest", "visby"):
         assert settings.source_enabled(source) is False
     monkeypatch.setattr(settings, "seo_sources_enabled", True)
     monkeypatch.setattr(settings, "gsc_enabled", True)

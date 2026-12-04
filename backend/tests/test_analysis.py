@@ -42,17 +42,6 @@ class TestRevenueSignal:
         assert revenue == "high"
         assert "calls" in reason.lower()
 
-    def test_medium_ga4(self):
-        signal = KeywordSignal(
-            keyword="test",
-            domain="example.com",
-            brand="test",
-            ga4={"conversions": 2}
-        )
-        revenue, reason = compute_revenue_signal(signal)
-        assert revenue == "medium"
-        assert "conversion" in reason.lower()
-
     def test_low_no_data(self):
         signal = KeywordSignal(
             keyword="test",
@@ -61,6 +50,18 @@ class TestRevenueSignal:
         )
         revenue, reason = compute_revenue_signal(signal)
         assert revenue == "low"
+
+    def test_medium_measured_traffic(self):
+        signal = KeywordSignal(
+            keyword="test",
+            domain="example.com",
+            brand="test",
+            gsc={"impressions": 120, "clicks": 4},
+        )
+        signal.gsc = {"impressions": 120, "clicks": 4}
+        revenue, reason = compute_revenue_signal(signal)
+        assert revenue == "medium"
+        assert "traffic" in reason.lower()
 
 
 class TestDataConfidence:

@@ -138,6 +138,105 @@ working tree was not modified.
 - Embedding provider stays `ollama` by explicit decision (2026-11-26): semantic doctrine
   search is retained. Keyword search also verified through `/api/docs/search`.
 
+## Intel Pack pipeline (2026-12-02)
+
+- A completed analysis run now generates a Doc 300 Intel Pack batch after keyword signals and the executive summary are stored.
+- The batch is required to contain exactly two validated Intel Pack objects, ordered by `rank_score`; invalid LLM output falls back to explicit review-required packs rather than inventing evidence.
+- `intel_pack_batches` stores the wrapper, validation state, source snapshot, and doctrine provenance. `intel_packs` stores the normalized fields used by future Router handoff.
+- Domain-level GA4 totals remain outside keyword evidence and are never copied into an Intel Pack as keyword conversions.
+- The API surface is `GET /api/analysis/runs/{run_id}/intel-pack` and `/intel-pack/validation`; the Overview renders the section below the Analyst report.
+- Intel Pack and Router Decision are views inside the selected Analysis Run on `/analysis`; there are no standalone Intel Pack or Router Decision pages. The Intel Pack view renders the Router Decision beneath the Intel Pack.
+- `router_decision_batches` and `router_decisions` persist routing output, validation state, provenance, and the future Strategist handoff. Missing Page Map evidence remains `review_required`.
+- Router fallback is explicit and never assigns a competitor as a brand; unresolved brand assignment is marked `assigned-brand-review`.
+
+## Strategist pipeline (2026-12-03)
+
+- After the latest validated Router Decision batch, Doc 304 Strategist produces one
+  `StrategicDirective` per routed keyword. `strategic_directive_batches` stores status,
+  validated payload, source snapshot, validation errors, and doctrine provenance;
+  `strategic_directives` stores the normalized handoff fields and links back to the
+  Router Decision.
+- The Strategist is a strategy handoff, not a writer: it does not create finished copy,
+  invent metrics, attribute GA4 totals to keywords, claim Page Map matches, or approve
+  production. Missing Page Map/cannibalization evidence routes to `human-review`.
+- Missing/unavailable Anthropic output produces deterministic directives with `partial`
+  status, low confidence, and explicit evidence/prohibited-claim requirements. The UI
+  renders this state inside the selected Analysis Run at
+  `#strategic-directives-section`.
+
+## Execution Plan pipeline (2026-12-03)
+
+- After the latest validated Strategic Directive batch, Doc 153 Execution Plan Generator
+  produces one `ExecutionPlanItem` per directive. `execution_plan_batches` stores status,
+  validated payload, source snapshot, validation errors, and doctrine provenance;
+  `execution_plans` stores the normalized plan fields and links back to the Strategic
+  Directive.
+- The Execution Plan follows a two-phase process: Phase 1 generates a skeleton
+  (intent_verdict, H1, key takeaways, H2 structure, open questions) that must receive
+  human approval via `POST /runs/{run_id}/execution-plans/{plan_id}/approve-skeleton`
+  before Phase 2 (full structured plan) is generated. The skeleton checkpoint is
+  Doc 153 Step 0C.
+- Skeleton plans track `human_approval_status` (pending/approved/rejected) and
+  `plan_status` (skeleton → skeleton_approved → generated → approved). No plan
+  advances to writer handoff without explicit human approval.
+- Missing/unavailable Anthropic output produces deterministic fallback skeletons with
+  `partial` status, low confidence, `brand: "assigned-brand-review"`, and explicit
+  `[BLOCKS HANDOFF]` open questions. The UI renders this state inside the selected
+  Analysis Run at `#execution-plan-section`.
+- The Execution Planner does not invent SERP data, PAA questions, keyword volumes,
+  Page Map matches, or brand assignments. All unresolved inputs route to open questions.
+- SERP intelligence is wired from two sources: (1) `AnalysisKeywordSignal` persisted
+  during the analysis run (page type, position, top competitor, content gaps, question
+  count), and (2) the full SERP report from Google Drive via `serp_report.build_report()`
+  (content gaps, related questions, competitor coverage, AI overview detail, dominant
+  formats, top URLs). Both are optional — the planner degrades gracefully when SERP data
+  is unavailable. When present, SERP data informs Doc 153 Steps 0A (Intent Gate),
+  0D (Competitor Coverage Map), and Step 1 (Structure Generation). The fallback skeleton
+  uses real related questions as `above_fold_faqs` and reports content gaps in open
+  questions. The source snapshot records which keywords had SERP coverage.
+
+### Page Map and canonical URL resolution (Doc 153 Step 0 / Step 0B)
+
+- `page_map_entries` is the persisted, per-domain build queue. Rows are synced from the
+  real GSC page dimension (`search_console_dims` where `dim_type='page'`) or curated via
+  the API. Each row stores the canonical URL/path, anchor keyword, page type, parent
+  pillar, build status (`live`, `next`, `queued`, `refresh`, `archived`), what folds in,
+  provenance, and aggregated GSC clicks/impressions/position.
+- URL normalisation collapses scheme, host, query, fragment, casing, duplicate slashes,
+  and trailing slashes. GSC exports that contain the same page under several raw URLs are
+  merged into one Page Map row before insert, so a sync is idempotent.
+- `services/analysis/page_map.py` matches each directive keyword against the Page Map and
+  returns one of four statuses: `matched` (one live page owns the topic), `new_page`
+  (stated net-new with a proposed URL), `cannibalization_risk` (multiple live pages
+  compete), or `review_required` (missing domain/evidence). Parent hub segments do not
+  absorb specific long-tail topics; broader pages surface as candidates instead.
+- `folds_in` is an explicit ownership decision, not just metadata: when a keyword matches
+  a curated `folds_in` topic, that page is treated as the owner (`matched`) and the plan
+  refreshes/extends it instead of creating a duplicate.
+- The same keyword can appear under several domains because the analysis measures it
+  against every brand. When exactly one of those domains has a Page Map page that owns
+  the keyword, the run-level matcher resolves the keyword to that domain using real page
+  evidence. If several domains own it, or none does, the result stays `review_required`
+  so a human makes the brand decision. No domain is ever guessed. Planning callers
+  disable this tie-break, so an execution plan never adopts a canonical URL from another
+  brand's domain; those keywords stay `review_required` until routing picks the brand.
+- Where a GSC property has no API access (as with `micromeshgutterguards.com`), a real
+  GSC export file can be imported (`dim_type='page'` rows) and synced into the Page Map.
+  File-based and API-based GSC evidence aggregate identically; provenance records the
+  source, so a missing property never becomes an invented page.
+- Canonical URLs must be internal lower-case paths with no host, query string, fragment,
+  whitespace, or bare site root. Every canonical URL is validated; invalid proposals set
+  `requires_human_review`.
+- Matches are resolved deterministically after generation and override any URL the LLM
+  paraphrased. They populate `existing_content_check`, `canonical_url`,
+  `page_map_status`, and `page_map_match` on the skeleton and item, and
+  `[BLOCKS HANDOFF]` open questions for unresolved cases. Router decisions validate their
+  canonical URL the same way and mark `cannibalization_status`.
+- Skeleton approval is gated: when `page_map_status` is `review_required` or
+  `cannibalization_risk`, the admin must send `page_map_confirmed: true` or the API
+  returns `409`. The GET response overlays live item approval/Page Map state over the
+  frozen validated payload so the UI never shows a stale approval.
+
 ## Branding
 
 - User-facing product name is **Hephaestus: SEO Engine** (renamed from Odin on
@@ -165,13 +264,13 @@ written approval are supplied. The authoritative plan is in
 - Credentials and API keys live only in the backend (env + read-only `./secrets` mounts);
   the browser bundle never sees them.
 - Every adapter has a kill switch (default off). Paid sources also require a separate
-  written-approval flag: `AHREFS_MIRROR_APPROVED`, `ATP_STORAGE_APPROVED`,
-  `UBERSUGGEST_TERMS_APPROVED`, `VISBY_STORAGE_APPROVED` — enforced by
-  `Settings.source_approved()`.
+  written-approval flag: `AHREFS_MIRROR_APPROVED`, `ALSOASKED_STORAGE_APPROVED`,
+  `ATP_STORAGE_APPROVED`, `UBERSUGGEST_TERMS_APPROVED`, `VISBY_STORAGE_APPROVED` — enforced
+  by `Settings.source_approved()`.
 - All observations are append-only and carry provenance (`provenance_source`,
   `import_method`, `capture_method`, `request_fingerprint`, `data_as_of`). A rerun of the
   same request is deduped via `source_runs`; a CSV re-import is deduped by file hash.
-- Measured (GSC/GA4) and estimated (Ahrefs/ATP/Ubersuggest/Visby) numbers never mix:
+- Measured (GSC/GA4/AlsoAsked) and estimated (Ahrefs/ATP/Ubersuggest/Visby) numbers never mix:
   `v_measured_metrics` and `v_estimated_metrics` are the only curated read surfaces, and
   `metric_observations.signal_family` / `is_estimate` are immutable per source family.
 - A missing vendor value stays `NULL`; it is never coerced to `0`. Provisional / sampled /
@@ -188,7 +287,7 @@ written approval are supplied. The authoritative plan is in
   switch and approval flag are both on. **When changing migrations, rebuild worker and beat
   with `--build`** — they bake the Alembic script directory and do not mount `backend/alembic`,
   so a plain `up -d` can leave them on a stale image that cannot locate the new head.
-- Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,Atp,Ubersuggest,Visby}Card.tsx`
+- Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,AlsoAsked,Ubersuggest,Visby}Card.tsx`
   and is mounted on `/ingest`. Every card shows enabled/approval state and the exact env
   flag needed to activate it; none can bypass the backend gate.
 - Reporting (reader-facing) lives at `/reporting/<source>` with a placeholder per source;
@@ -223,8 +322,11 @@ written approval are supplied. The authoritative plan is in
 - **Ahrefs** — v3 endpoints only, keyset pagination, `max(50, row_cost × rows)` unit accounting
   with cache HIT = 0, monthly cap fail-closed with PAYG off; "Data by Ahrefs" attribution;
   no numeric spam score.
-- **ATP** — scoped `atp_pk_live_` PAT and `/api/public/v1` only; raw beta fields preserved;
-  completion requires `status=completed` plus a `snapshot`; 24h dedupe.
+- **AlsoAsked** — `X-Api-Key` against `/v1.1` (live) or the sandbox host; async search with
+  bounded polling; flat PAA questions/answers/AI Overview citations; no volume/CPC invented;
+  24h dedupe. Plan and credit errors are surfaced verbatim.
+- **ATP (legacy)** — scoped `atp_pk_live_` PAT and `/api/public/v1` only; raw beta fields
+  preserved; completion requires `status=completed` plus a `snapshot`; no new UI surface.
 - **Ubersuggest** — 12 allowlisted MCP tools, no REST/internal endpoints; 401 triggers one
   token refresh + retry, 429/quota errors are not blindly retried, tool `isError` is recorded.
   150 daily searches / 250 monthly credits; hash-idempotent CSV with explicit header specs.
@@ -336,15 +438,21 @@ docker compose -f docker-compose.yml up -d --build frontend
   ledger. It never calls MCP. Auth error codes (`auth_required`, `oauth_required`,
   `oauth_refresh_failed`) newer than the last successful run become `reauth_required`; only the
   state string is returned, never the error body or token material.
-- Four modules also read the append-only `external_exports.raw_payload` from the five sanctioned
-  MCP tools: Tasks from `insights[].tasks`, Content from `CONTENT_BRIEF_GENERATION.brief`, Gap
-  Analysis from `CITATION_CONTENT_GAP.gaps` and Reviews from `REVIEW_ANALYSIS.reviews`. Derived
-  rows carry `source_kind=mcp_summary_insights` plus the export's fingerprint, methodology and
-  estimate flags. `URGENT` tasks are displayed verbatim but keep `priority_rank=NULL` because it is
-  not in the approved High/Medium/Low scale; no rank is inferred. Review bodies and brief bodies
-  are never copied out of the raw payload.
+- All seven modules also read the append-only `external_exports.raw_payload` from the sanctioned
+  MCP tools, accepting both the current top-level `insights` and the legacy `data.insights` shape:
+  Tasks from `insights[].tasks`, Content from `CONTENT_BRIEF_GENERATION.brief`, Gap Analysis from
+  `CITATION_CONTENT_GAP.gaps`, Reviews from `REVIEW_ANALYSIS.reviews`, Competitors from the unique
+  cited domains in `CITATION_CONTENT_GAP.gaps`, Citations from those cited URLs plus
+  `UNLIST_REASONS_ANALYSIS.citations`, and Prompt Visibility from
+  `CITATION_CONTENT_GAP.gaps[].affectedPrompts` (`yourBrandMentioned` only). Derived rows carry
+  `source_kind=mcp_summary_insights` plus the export's fingerprint, methodology and estimate flags.
+  Snapshot-derived visibility rows are explicitly partial: prompt scores, engines, positions,
+  share-of-voice and similar CSV-only metrics stay `NULL`, never zero. `URGENT` tasks are displayed
+  verbatim but keep `priority_rank=NULL` because it is not in the approved High/Medium/Low scale; no
+  rank is inferred. Review bodies and brief bodies are never copied out of the raw payload.
 - `/reporting/visby` replaces the placeholder with seven tabs. Empty states say that no sanctioned
-  data has been imported; blocked modules display the backend note verbatim.
+  data has been imported; blocked modules display the backend note verbatim. Modules with only
+  snapshot evidence show that source kind in provenance instead of implying a full CSV read.
 - Current live blocker: the stored Visby OAuth token returns `401 invalid_token` and refresh
   returned HTTP `400`. A sanctioned validation run logged `oauth_refresh_failed`, so status shows
   `reauth_required`. A human must re-approve the official MCP connection before live pulls.
@@ -353,5 +461,5 @@ docker compose -f docker-compose.yml up -d --build frontend
   `npm run lint` clean, Intopia contrast 44/44, one Alembic head `0021_visby_modules` applied live,
   compose backend + frontend rebuilt, admin module/status endpoints `200`, temporary writer `403`,
   `/reporting/visby` `200`, no token or credential reference in responses. Live snapshot reads
-  expose 50 tasks (of 70), 21 content briefs, 50 gaps (of 365) and 22 reviews without review/brief
-  bodies; prompt visibility, competitors and citations remain empty pending sanctioned exports.
+  expose 50 tasks (of 70), 21 content briefs, 50 gaps (of 365), 22 reviews, and partial prompt /
+  competitor / citation rows derived from the same snapshot insights (CSV-only metrics stay null).
