@@ -266,6 +266,8 @@ def _seed_plan(
     human_approval_status: str = "pending",
     page_map_confirmed: bool = False,
     page_map_match: dict | None = None,
+    brand: str = "MasterShield",
+    skeleton: dict | None = None,
 ):
     run = AnalysisRun(id=uuid4(), status="completed", started_by="admin", keyword_count=1)
     db.add(run)
@@ -305,9 +307,9 @@ def _seed_plan(
         plan_status="skeleton",
         page_type="cluster",
         page_subtype="pricing",
-        brand="assigned-brand-review",
+        brand=brand,
         brand_deployment_mode="multi-brand",
-        skeleton=None,
+        skeleton=skeleton,
         full_plan_payload=None,
         requires_human_review=True,
         human_approval_status=human_approval_status,

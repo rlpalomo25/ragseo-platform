@@ -23,13 +23,58 @@
 
 - [ ] Curate the 35 remaining Page Map `review_required` cases for run `4f6eb194-e70f-4698-be4f-e7a241b60719`
 - [ ] Grant MMGG live GSC property/credential access and re-run Page Map sync
-- [ ] Implement Doc 153 Phase 2 full-plan generation from `skeleton_approved`
-- [ ] Implement Writer/Auditor orchestration from approved full plans
+- [x] Implement Writer/Auditor orchestration from approved full plans
+- [x] Add the conversational agent chat (router/writer/auditor profiles)
+- [x] Verify chat live against Anthropic
+- [ ] Verify the writer action live once an approved plan exists, then add per-user rate limiting
 - [ ] Restore Anthropic reliability and rerun partial/fallback stages
 - [ ] Fill unavailable Ubersuggest, keyword CTM/leads, Ahrefs, and AI-visibility evidence
 - [ ] Review and commit all accumulated uncommitted changes
 
 See `HANDOFF_NEXT_WINDOW.md` for the complete continuation context.
+
+## Writer/Auditor orchestration from approved full plans
+
+- [x] Add `agent_jobs.source_plan_id` and migration `0031_job_source_plan`
+- [x] Add `services/analysis/handoff.py` as the single approval gate and plan→agent translator
+- [x] Add `POST …/execution-plans/{plan_id}/create-job` (writer role)
+- [x] Skip the router for plan-origin jobs; write directly from the approved plan
+- [x] Pass the approved plan to the writer and auditor on creation, revision, and retry
+- [x] Enforce locked H1/meta title from the approved skeleton after writer generation
+- [x] Re-check approval + payload equality at the writer boundary (direct agent runs too)
+- [x] Refuse a second job while one is running or awaiting approval
+- [x] Add "Start writer draft" UI on approved plans with a link to the job
+- [x] Add backend tests for the gate, orchestration, revision/retry, and API
+- [x] Update architecture notes and run backend/frontend verification
+
+## Agent chat from the agents page
+
+- [x] Add `chat_threads` / `chat_messages` and migration `0032_chat`
+- [x] Add one chat service with router/writer/auditor profiles
+- [x] Pass real conversation history and scope retrieval by brand
+- [x] Enforce evidence-only answers with deterministic abstention and `[Doc N]` citations
+- [x] Expose `context_status` so missing market/plan data is visible
+- [x] Stream answers over SSE with a dedicated request session and Caddy flush
+- [x] Let the writer propose a job from an approved plan, never execute it
+- [x] Confirm actions through the existing `create_job_from_plan` gate and audit the result
+- [x] Add backend tests for history, abstention, scoping, streaming, and actions
+- [x] Add the accessible chat UI to `/agents`
+- [x] Run backend and frontend verification
+
+## Doc 153 Phase 2 — Full Execution Plan
+
+- [x] Add Phase 2 full-plan schemas and openapi validation
+- [x] Add `full_plan_validation_errors`, `full_plan_doctrine_provenance`, and `full_plan_generated_at`
+- [x] Add migration `0030_full_execution_plan`
+- [x] Add full-plan generator gated on `skeleton_approved` with no templated fallback
+- [x] Verify locked skeleton fields, Payoff Law, FAQ sourcing, and consecutive narrative roles in Python
+- [x] Strip unverifiable Docs 430-434 / Doc 113 references and record `doctrine_gaps`
+- [x] Recompute the image budget deterministically and land successful plans in `pending_sot`
+- [x] Add generate-full-plan and approve-full APIs
+- [x] Add full-plan frontend types, hooks, detail rendering, and approve/reject actions
+- [x] Add backend tests for validation, gate, generation, and approval
+- [x] Update architecture notes
+- [x] Run backend and frontend verification
 
 ## Router Decision follow-up
 

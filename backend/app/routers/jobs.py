@@ -33,6 +33,7 @@ class JobSummary(BaseModel):
     status: str
     brand: str | None
     content_type: str | None
+    source_plan_id: str | None = None
     revision_count: int
     max_revisions: int
     created_at: str
@@ -64,6 +65,7 @@ def _summary(job: AgentJob) -> JobSummary:
         status=job.status,
         brand=job.brand,
         content_type=job.content_type,
+        source_plan_id=str(job.source_plan_id) if job.source_plan_id else None,
         revision_count=job.revision_count,
         max_revisions=job.max_revisions,
         created_at=job.created_at.isoformat() if job.created_at else "",

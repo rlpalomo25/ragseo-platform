@@ -25,7 +25,10 @@
     }
 
     handle /api/* {
-        reverse_proxy backend:8000
+        reverse_proxy backend:8000 {
+            # Chat answers stream token-by-token; never buffer SSE.
+            flush_interval -1
+        }
     }
 
     # NOTE: /docs and /docs/* are deliberately NOT proxied here. The frontend

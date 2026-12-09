@@ -278,6 +278,269 @@ export interface PageMapMatchResponse {
   status_counts: Record<string, number>;
 }
 
+export interface FullPlanBrand {
+  name: string;
+  role: "authority" | "premium" | "conversion";
+}
+
+export interface FullPlanMediaRequirement {
+  type: string;
+  count: number;
+  purpose: string;
+  alt_text_direction: string;
+}
+
+export interface FullPlanSection {
+  h2: string;
+  h3_subsections: string[];
+  purpose: string;
+  word_count_range: string;
+  content_direction: string;
+  narrative_role: string;
+  structural_layer: string;
+  emotional_stage: string;
+  strategic_why: string;
+  voice_direction: string;
+  section_priority: string;
+  pays_off: string;
+  opens: string;
+  required_media: FullPlanMediaRequirement[];
+  competitor_handling: {
+    address_competitors: boolean;
+    approach: string | null;
+    note: string | null;
+  } | null;
+  schema_applicable: string[];
+  field_story_required: {
+    homeowner_observation: string;
+    field_reality: string;
+    mechanism_translation: string;
+  } | null;
+}
+
+export interface FullExecutionPlan {
+  plan_id: string;
+  directive_id: string;
+  keyword: string;
+  brand_deployment: {
+    mode: "multi-brand" | "single-brand";
+    brands: FullPlanBrand[];
+  };
+  page_type: "pillar" | "cluster" | "local";
+  page_subtype: string;
+  page_classification: string;
+  win_vector: string;
+  content_angle: string;
+  intent_verdict: string;
+  archetype_primary: string;
+  archetype_secondary: string | null;
+  decision_axis: string;
+  intake_override_used: boolean;
+  buyer_state: {
+    primary: string;
+    secondary: string | null;
+    bias_guardrail: string;
+  };
+  language_translation: {
+    internal_terms_to_avoid: string[];
+    preferred_homeowner_translations: Record<string, string>;
+  };
+  narrative_attack: {
+    reader_starting_belief: string;
+    reader_hidden_fear: string;
+    category_misunderstanding: string;
+    standard_to_install: string;
+    what_not_to_overemphasize: string;
+    final_belief: string;
+  };
+  structure: {
+    h1: string;
+    tldr: {
+      purpose: string;
+      voice_direction: string;
+      bullets: string[];
+      above_fold_faqs: Array<{ question: string; answer_direction: string }>;
+      required_elements: string[];
+      writing_direction: string;
+    };
+    h2_sections: FullPlanSection[];
+  };
+  narrative_rationale: {
+    core_argument: string;
+    section_progression: Array<{
+      section_h2: string;
+      role: string;
+      what_it_must_establish: string;
+    }>;
+  };
+  novelty_lead: { insight: string; placement_h2: string } | null;
+  sequence_deviation: string | null;
+  keyword_bundle_mapping: Array<{
+    theme: string;
+    disposition: "covered_on_this_page" | "routed_elsewhere" | "flagged_gap";
+    note: string;
+    strategist_added: boolean;
+  }>;
+  competitor_coverage_map: Array<{
+    point: string;
+    disposition: "cover_better" | "refute" | "omit";
+    owning_section: string | null;
+    signal: string | null;
+    point_type: string | null;
+  }>;
+  existing_content_check: {
+    already_owned: string[];
+    must_not_contradict: string[];
+    link_instead_of_explain: string[];
+    summary: string;
+  };
+  canonical_url: string | null;
+  media_plan: {
+    image_budget: {
+      value: number;
+      target_body_words: number;
+      competitor_avg_images: number;
+      page_type_floor: number;
+    };
+    image_style_note: string;
+    images_required: Array<{
+      id: string;
+      placement_section: string;
+      type: string;
+      count: number;
+      purpose: string;
+      alt_text_direction: string;
+    }>;
+  };
+  citation_intent_map: {
+    blocks: Array<{
+      id: string;
+      type: string;
+      location: string;
+      plain_language_statement: string;
+      extractable: boolean;
+    }>;
+    minimum_required: number;
+  };
+  citation_resource_assignments: Array<{
+    assignment_id: string;
+    section: string;
+    citation_block_id: string;
+    doc_113_ref: string | null;
+    usage_note: string;
+  }>;
+  prebuilt_citation_blocks: Array<{
+    id: string;
+    type: string;
+    placement_section: string;
+    canon_truth_ref: string | null;
+    answer_format_pattern: string;
+    exact_statement: string;
+    doc_113_refs: string[];
+    brand_applies_to: string;
+  }>;
+  schema_plan: {
+    required_schemas: Array<{
+      type: string;
+      placement: string;
+      key_properties: string[];
+      purpose: string;
+    }>;
+    notes: string | null;
+  };
+  trust_callout_plan: {
+    points: Array<{
+      id: string;
+      placement: string;
+      purpose: string;
+      type: string;
+      content_direction: string;
+    }>;
+    minimum_required: number;
+  };
+  cta_plan: {
+    primary_cta: {
+      placement: string;
+      type: string;
+      intent: string;
+      language_direction: string;
+    };
+    secondary_ctas: Array<{
+      placement: string;
+      type: string;
+      intent: string;
+    }>;
+  };
+  aegis_guardians: Array<{
+    name: string;
+    problem: string;
+    mechanism: string;
+    outcome: string;
+  }>;
+  zero_click_element: {
+    type: string;
+    description: string;
+    placement: string;
+  } | null;
+  multi_version_plan: {
+    required: boolean;
+    versions: Array<{
+      brand: string;
+      role: string;
+      tone_adjustment: string;
+      emphasis_shift: string;
+    }>;
+  } | null;
+  execution_targets: {
+    min_citation_blocks: number;
+    min_trust_points: number;
+    min_ctas: number;
+    trust_level: string;
+    word_count_min: number;
+    word_count_max: number;
+    page_type_compliance: string;
+  };
+  internal_linking_plan: {
+    links: Array<{
+      placement: string;
+      target_url: string;
+      anchor_text: string;
+      purpose: string;
+    }>;
+    minimum_required: number;
+  };
+  entity_enforcement: {
+    required_entities: Array<{
+      name: string;
+      type: string;
+      placement: string;
+      reason: string;
+    }>;
+  };
+  citation_priority: {
+    primary: string | null;
+    secondary: string[];
+  };
+  prohibited_moves: string[];
+  honesty_constraints: Array<{
+    topic: string;
+    internal_truth: string;
+    public_handling: string;
+  }>;
+  proof_entity_ownership: {
+    target_entity: string;
+    preferred_stat_block: string;
+  } | null;
+  faq_section: Array<{
+    question: string;
+    source: string;
+    answer_direction: string;
+    strategist_added: boolean;
+  }>;
+  doctrine_gaps: string[];
+  created_date: string;
+}
+
 export interface ExecutionPlanItem {
   strategic_directive_id: string;
   execution_plan_id: string;
@@ -288,7 +551,19 @@ export interface ExecutionPlanItem {
   brand: string;
   brand_deployment_mode: "multi-brand" | "single-brand";
   skeleton: ExecutionPlanSkeleton | null;
-  full_plan_payload: Record<string, unknown> | null;
+  full_plan_payload: FullExecutionPlan | null;
+  full_plan_validation_errors: Array<{
+    type?: string;
+    loc?: Array<string | number>;
+    msg?: string;
+    message?: string;
+  }> | null;
+  full_plan_doctrine_provenance: Array<{
+    doc_number?: string;
+    title?: string;
+    version?: string;
+  }> | null;
+  full_plan_generated_at: string | null;
   canonical_url?: string | null;
   page_map_status?: PageMapMatchStatus | null;
   page_map_match?: PageMapMatch | null;

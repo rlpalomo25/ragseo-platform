@@ -13,7 +13,7 @@ from sqlalchemy import desc
 from sqlalchemy.orm import Session as DBSession
 
 from app.database import get_db
-from app.dependencies import get_current_user, require_admin
+from app.dependencies import get_current_user, require_admin, require_writer
 from app.models import (
     AnalysisContext,
     AnalysisKeywordSignal,
@@ -34,13 +34,18 @@ from app.schemas.page_map import (
     PageMapMatchResponse,
     PageMapSyncResult,
 )
+from app.services.analysis.full_plan import FullPlanGateError, generate_full_execution_plan
+from app.services.analysis.handoff import PlanHandoffError
 from app.services.analysis.page_map import (
     match_keywords,
-    normalise_keyword as normalise_page_map_keyword,
     sync_page_map,
     update_entry,
     upsert_entry,
 )
+from app.services.analysis.page_map import (
+    normalise_keyword as normalise_page_map_keyword,
+)
+from app.services.orchestrator import create_job_from_plan
 from app.tasks import analysis_build
 
 logger = logging.getLogger(__name__)
@@ -525,6 +530,13 @@ def get_execution_plans(
                     "page_map_status": item.page_map_status,
                     "page_map_match": item.page_map_match,
                     "page_map_confirmed": item.page_map_confirmed,
+                    # Doc 153 Phase 2 (full plan) lives only on the item row —
+                    # the frozen batch.payload was written at the skeleton
+                    # stage and never carries it.
+                    "full_plan_payload": item.full_plan_payload,
+                    "full_plan_validation_errors": item.full_plan_validation_errors,
+                    "full_plan_doctrine_provenance": item.full_plan_doctrine_provenance,
+                    "full_plan_generated_at": item.full_plan_generated_at,
                 }
             )
         payload["plans"] = overlay
@@ -602,6 +614,152 @@ def approve_execution_plan_skeleton(
         "page_map_status": plan.page_map_status,
         "canonical_url": plan.canonical_url,
         "page_map_confirmed": plan.page_map_confirmed,
+    }
+
+
+@router.post("/runs/{run_id}/execution-plans/{plan_id}/generate-full-plan")
+def generate_execution_plan_full(
+    run_id: UUID,
+    plan_id: str,
+    db: DBSession = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> dict:
+    """Doc 153 Phase 2: generate the full structured plan for an approved skeleton (admin only).
+
+    Only runs for a plan whose ``plan_status == "skeleton_approved"`` — see
+    ``app.services.analysis.full_plan`` for the full gate and why a rejected
+    or unavailable attempt never writes a templated fallback.
+    """
+    plan = (
+        db.query(ExecutionPlanItem)
+        .join(ExecutionPlanBatch, ExecutionPlanItem.batch_id == ExecutionPlanBatch.id)
+        .filter(ExecutionPlanItem.execution_plan_id == plan_id, ExecutionPlanBatch.run_id == run_id)
+        .first()
+    )
+    if not plan:
+        raise HTTPException(status_code=404, detail="Execution plan not found")
+
+    try:
+        result = generate_full_execution_plan(db, plan)
+    except FullPlanGateError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    db.commit()
+    logger.info(
+        "Execution plan %s full-plan generation: %s (by %s)",
+        plan_id,
+        result["outcome"],
+        admin.username,
+    )
+    return {
+        "plan_id": plan_id,
+        "outcome": result["outcome"],
+        "plan_status": plan.plan_status,
+        "human_approval_status": plan.human_approval_status,
+        "errors": result["errors"],
+        "full_plan_generated_at": plan.full_plan_generated_at,
+    }
+
+
+@router.post("/runs/{run_id}/execution-plans/{plan_id}/approve-full")
+def approve_execution_plan_full(
+    run_id: UUID,
+    plan_id: str,
+    body: dict,
+    db: DBSession = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> dict:
+    """Approve or reject a Doc 153 Phase 2 full plan (admin only).
+
+    Approval is the writer-handoff gate: ``plan_status`` only ever reaches
+    ``"approved"`` through this endpoint. Rejecting sends the plan back to
+    ``skeleton_approved`` so Phase 2 can be regenerated.
+    """
+    plan = (
+        db.query(ExecutionPlanItem)
+        .join(ExecutionPlanBatch, ExecutionPlanItem.batch_id == ExecutionPlanBatch.id)
+        .filter(ExecutionPlanItem.execution_plan_id == plan_id, ExecutionPlanBatch.run_id == run_id)
+        .first()
+    )
+    if not plan:
+        raise HTTPException(status_code=404, detail="Execution plan not found")
+
+    if plan.plan_status != "pending_sot":
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                f"Execution plan is '{plan.plan_status}', not 'pending_sot'. "
+                "Generate the full plan (Phase 2) before approving it."
+            ),
+        )
+
+    action = body.get("action", "").lower()
+    if action not in ("approve", "reject"):
+        raise HTTPException(status_code=400, detail="Action must be 'approve' or 'reject'")
+
+    if action == "approve":
+        plan.human_approval_status = "approved"
+        plan.plan_status = "approved"
+        logger.info("Execution plan %s full plan approved by %s", plan_id, admin.username)
+    else:
+        plan.human_approval_status = "rejected"
+        plan.plan_status = "skeleton_approved"
+        reasons = body.get("reasons", [])
+        if reasons:
+            plan.rejection_reasons = list(set(plan.rejection_reasons + reasons))
+        logger.info("Execution plan %s full plan rejected by %s", plan_id, admin.username)
+
+    db.commit()
+    return {
+        "plan_id": plan_id,
+        "action": action,
+        "plan_status": plan.plan_status,
+        "human_approval_status": plan.human_approval_status,
+    }
+
+
+@router.post(
+    "/runs/{run_id}/execution-plans/{plan_id}/create-job",
+    status_code=201,
+)
+def create_execution_plan_job(
+    run_id: UUID,
+    plan_id: str,
+    db: DBSession = Depends(get_db),
+    user: User = Depends(require_writer),
+) -> dict:
+    """Start the writer/auditor pipeline from an approved full plan.
+
+    Only ``plan_status == "approved"`` with human approval is eligible. The
+    router stage is skipped because the approved plan already fixes the brand,
+    page type, keyword, and structure.
+    """
+    plan = (
+        db.query(ExecutionPlanItem)
+        .join(ExecutionPlanBatch, ExecutionPlanItem.batch_id == ExecutionPlanBatch.id)
+        .filter(ExecutionPlanItem.execution_plan_id == plan_id, ExecutionPlanBatch.run_id == run_id)
+        .first()
+    )
+    if not plan:
+        raise HTTPException(status_code=404, detail="Execution plan not found")
+
+    try:
+        job = create_job_from_plan(db, created_by=user.id, plan=plan)
+    except PlanHandoffError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+    logger.info(
+        "Execution plan %s created writer job %s (by %s)",
+        plan_id,
+        job.id,
+        user.username,
+    )
+    return {
+        "job_id": str(job.id),
+        "title": job.title,
+        "status": job.status,
+        "source_plan_id": str(job.source_plan_id) if job.source_plan_id else None,
+        "plan_status": plan.plan_status,
     }
 
 

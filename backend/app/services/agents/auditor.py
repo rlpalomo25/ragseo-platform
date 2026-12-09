@@ -8,6 +8,7 @@ A critical-severity failure always forces an overall FAIL, mirroring Doc 328's
 critical-fail rule.
 """
 
+import json
 from typing import Literal
 from uuid import UUID
 
@@ -147,6 +148,22 @@ def run_auditor(db: DBSession, input_data: dict) -> dict:
     loaded_numbers = {p["doc_number"] for p in provenance}
     extra_sources = [s for s in sources if s["doc_number"] not in loaded_numbers]
 
+    plan_context = ""
+    execution_plan = input_data.get("execution_plan")
+    if execution_plan:
+        plan_context = f"""
+## Approved Execution Plan (Doc 153 Phase 2 — audit against this, not an assumption)
+The plan below was human-approved. Treat its locked fields as required checks:
+H1, H2 headings and their order, meta title, canonical URL, CTA plan, narrative
+roles, prohibited moves, honesty constraints, execution targets, required
+entities, internal links, and FAQ questions. Flag any drift as an audit finding;
+do not invent plan requirements the plan does not contain.
+
+```json
+{json.dumps(execution_plan, indent=2, sort_keys=True)}
+```
+"""
+
     user_message = f"""## Audit Rubric (Doc 328, live version)
 {governing_context}
 
@@ -158,6 +175,7 @@ def run_auditor(db: DBSession, input_data: dict) -> dict:
 
 ## Draft Metadata (provided by the writer — audit against this, not an assumed YAML block)
 {draft_meta if draft_meta else "(no metadata provided)"}
+{plan_context}
 
 ## Content Draft Under Audit
 {content}
@@ -220,10 +238,13 @@ Run the audit and return your JSON verdict."""
             "checks demoted (Phase 4); no content-critical fails remain."
         ).strip()
 
-    return {
+    result_payload = {
         "agent": "auditor",
         "brand": brand,
         "provenance": provenance,
         "supplementary_sources": extra_sources,
         "output": output,
     }
+    if execution_plan:
+        result_payload["execution_plan_id"] = input_data.get("execution_plan_id")
+    return result_payload

@@ -12,6 +12,7 @@ from app.routers import (
     audit,
     auth,
     calendar,
+    chat,
     documents,
     ga4,
     gsc,
@@ -60,6 +61,7 @@ app.include_router(users.router, prefix="/api/users", tags=["users"])
 app.include_router(audit.router, prefix="/api", tags=["audit"])
 app.include_router(documents.router, prefix="/api/docs", tags=["documents"])
 app.include_router(agents.router, prefix="/api", tags=["agents"])
+app.include_router(chat.router, prefix="/api", tags=["chat"])
 app.include_router(jobs.router, prefix="/api/jobs", tags=["jobs"])
 app.include_router(stats.router, prefix="/api", tags=["stats"])
 app.include_router(ingest.router, prefix="/api", tags=["ingest"])

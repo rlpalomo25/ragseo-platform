@@ -9,18 +9,6 @@ from app.main import app
 from app.models.agent_task import AgentTask
 from app.models.ahrefs import AhrefsRankSnapshot, AhrefsRefDomain, AhrefsUsage
 from app.models.alsoasked import AlsoAskedQuestion, AlsoAskedSearch
-from app.models.atp import (
-    AtpParentSearch,
-    AtpProviderSearch,
-    AtpReportSnapshot,
-    AtpWorkspace,
-    KeywordIdea,
-    KeywordIdeaObservation,
-)
-from app.models.audit import AuditLog
-from app.models.calendar import ContentCalendarEntry
-from app.models.chunk import DocChunk
-from app.models.document import DocReference, Document
 from app.models.analysis import (
     AnalysisContext,
     AnalysisKeywordSignal,
@@ -35,6 +23,19 @@ from app.models.analysis import (
     StrategicDirective,
     StrategicDirectiveBatch,
 )
+from app.models.atp import (
+    AtpParentSearch,
+    AtpProviderSearch,
+    AtpReportSnapshot,
+    AtpWorkspace,
+    KeywordIdea,
+    KeywordIdeaObservation,
+)
+from app.models.audit import AuditLog
+from app.models.calendar import ContentCalendarEntry
+from app.models.chat import ChatMessage, ChatThread
+from app.models.chunk import DocChunk
+from app.models.document import DocReference, Document
 from app.models.external import (
     AIOverviewImpressions,
     ApiSyncRun,
@@ -116,6 +117,8 @@ ALL_TABLES = [
     PageMapEntry.__table__,
     AgentJob.__table__,
     JobStage.__table__,
+    ChatThread.__table__,
+    ChatMessage.__table__,
     # Parent tables (runs/registry) must precede the tables that reference them.
     ApiSyncRun.__table__,
     GscProperty.__table__,
@@ -181,6 +184,21 @@ def disable_embeddings(monkeypatch):
     from app.config import get_settings
 
     get_settings().embedding_provider = "none"
+
+
+@pytest.fixture(autouse=True)
+def disable_chat_limits():
+    """Keep the suite hermetic: no Redis counters, no token budget."""
+    from app.config import get_settings
+    from app.services import rate_limit
+
+    settings = get_settings()
+    previous = settings.chat_rate_limit_enabled
+    settings.chat_rate_limit_enabled = False
+    rate_limit.set_redis(None)
+    yield
+    rate_limit.set_redis(None)
+    settings.chat_rate_limit_enabled = previous
 
 
 @pytest.fixture(autouse=True)

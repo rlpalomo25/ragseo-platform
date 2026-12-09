@@ -16,13 +16,20 @@ def build_retrieval_context(
     query: str,
     top_k: int | None = None,
     doc_numbers: list[str] | None = None,
+    exclude_prefixes: list[str] | None = None,
 ) -> tuple[str, list[dict]]:
     """Build a token-budgeted doctrine context from hybrid retrieval.
 
     Returns (context_text, sources) where sources carries per-chunk provenance
     so agents can stamp which doctrine material they used.
     """
-    chunks = retrieve(db, query, top_k=top_k, doc_numbers=doc_numbers)
+    chunks = retrieve(
+        db,
+        query,
+        top_k=top_k,
+        doc_numbers=doc_numbers,
+        exclude_prefixes=exclude_prefixes,
+    )
 
     parts = []
     sources = []

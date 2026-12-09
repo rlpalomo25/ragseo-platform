@@ -4,6 +4,7 @@ export interface JobSummary {
   status: string;
   brand: string | null;
   content_type: string | null;
+  source_plan_id?: string | null;
   revision_count: number;
   max_revisions: number;
   created_at: string;

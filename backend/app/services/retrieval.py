@@ -114,16 +114,24 @@ class RetrievedChunk:
 
 
 def _vector_search(
-    db: DBSession, query_embedding: list[float], top_k: int, doc_numbers: list[str] | None
+    db: DBSession,
+    query_embedding: list[float],
+    top_k: int,
+    doc_numbers: list[str] | None,
+    exclude_prefixes: list[str] | None = None,
 ) -> list[RetrievedChunk]:
-    filter_clause = ""
     # pgvector requires the bound parameter to be typed `vector`; raw text()
     # SQL gets no type info from SQLAlchemy, so pass the literal string + cast.
     vector_literal = "[" + ",".join(repr(float(x)) for x in query_embedding) + "]"
     params: dict = {"embedding": vector_literal, "top_k": top_k}
+    clauses: list[str] = []
     if doc_numbers:
-        filter_clause = "AND d.doc_number IN :doc_numbers"
+        clauses.append("AND d.doc_number IN :doc_numbers")
         params["doc_numbers"] = list(doc_numbers)
+    for i, prefix in enumerate(exclude_prefixes or []):
+        clauses.append(f"AND d.doc_number NOT LIKE :exclude_prefix{i}")
+        params[f"exclude_prefix{i}"] = f"{prefix}%"
+    filter_clause = "\n        ".join(clauses)
 
     sql = sql_text(f"""
         SELECT d.doc_number, d.title, d.series, d.version,
@@ -154,7 +162,11 @@ def _vector_search(
 
 
 def _keyword_search(
-    db: DBSession, query: str, top_k: int, doc_numbers: list[str] | None
+    db: DBSession,
+    query: str,
+    top_k: int,
+    doc_numbers: list[str] | None,
+    exclude_prefixes: list[str] | None = None,
 ) -> list[RetrievedChunk]:
     terms = _extract_terms(query)
     if not terms:
@@ -173,12 +185,16 @@ def _keyword_search(
         f" OR lower(d.doc_number) LIKE lower(:term{i}) ESCAPE '\\')"
         for i in range(len(terms))
     )
-    filter_clause = ""
     params: dict = {f"term{i}": f"%{_escape_like(t)}%" for i, t in enumerate(terms)}
     params["top_k"] = top_k * 2
+    clauses: list[str] = []
     if doc_numbers:
-        filter_clause = "AND d.doc_number IN :doc_numbers"
+        clauses.append("AND d.doc_number IN :doc_numbers")
         params["doc_numbers"] = list(doc_numbers)
+    for i, prefix in enumerate(exclude_prefixes or []):
+        clauses.append(f"AND d.doc_number NOT LIKE :exclude_prefix{i}")
+        params[f"exclude_prefix{i}"] = f"{prefix}%"
+    filter_clause = "\n        ".join(clauses)
 
     sql = sql_text(f"""
         SELECT d.doc_number, d.title, d.series, d.version,
@@ -230,23 +246,31 @@ def _reciprocal_rank_fusion(result_sets: list[list[RetrievedChunk]], top_k: int)
 
 
 def retrieve(
-    db: DBSession, query: str, top_k: int | None = None, doc_numbers: list[str] | None = None
+    db: DBSession,
+    query: str,
+    top_k: int | None = None,
+    doc_numbers: list[str] | None = None,
+    exclude_prefixes: list[str] | None = None,
 ) -> list[RetrievedChunk]:
-    """Retrieve the most relevant doctrine chunks for a query."""
+    """Retrieve the most relevant doctrine chunks for a query.
+
+    ``exclude_prefixes`` keeps a brand-scoped chat turn from pulling another
+    brand's writer playbook or structure docs (e.g. ``316`` for MasterShield).
+    """
     top_k = top_k or settings.retrieval_top_k
 
     result_sets: list[list[RetrievedChunk]] = []
     query_embedding = embed_query(query)
     if query_embedding is not None:
         try:
-            vector_results = _vector_search(db, query_embedding, top_k, doc_numbers)
+            vector_results = _vector_search(db, query_embedding, top_k, doc_numbers, exclude_prefixes)
             result_sets.append(vector_results)
         except Exception as e:
             # Table/column may not exist yet (pre-migration DB); fall back.
             logger.warning("Vector search unavailable, falling back to keyword: %s", e)
 
     try:
-        result_sets.append(_keyword_search(db, query, top_k, doc_numbers))
+        result_sets.append(_keyword_search(db, query, top_k, doc_numbers, exclude_prefixes))
     except Exception as e:
         # e.g. non-Postgres dialect in tests; document-level keyword match still works.
         logger.warning("Chunk keyword search unavailable: %s", e)

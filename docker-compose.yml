@@ -235,6 +235,9 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/app:/app/app:ro
+      # Beat's entrypoint runs `alembic upgrade head`; without the migrations
+      # mount it crash-loops whenever `app` is ahead of the baked image.
+      - ./backend/alembic:/app/alembic:ro
       - ./secrets:/app/secrets:ro
     restart: unless-stopped
 

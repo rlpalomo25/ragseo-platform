@@ -173,12 +173,24 @@ working tree was not modified.
   Directive.
 - The Execution Plan follows a two-phase process: Phase 1 generates a skeleton
   (intent_verdict, H1, key takeaways, H2 structure, open questions) that must receive
-  human approval via `POST /runs/{run_id}/execution-plans/{plan_id}/approve-skeleton`
-  before Phase 2 (full structured plan) is generated. The skeleton checkpoint is
-  Doc 153 Step 0C.
+  human approval via `POST /runs/{run_id}/execution-plans/{plan_id}/approve-skeleton`.
+  Phase 2 is per-plan and only runs from `skeleton_approved`:
+  `POST /runs/{run_id}/execution-plans/{plan_id}/generate-full-plan` expands the locked
+  skeleton into the Doc 153 full structured plan, and
+  `POST /runs/{run_id}/execution-plans/{plan_id}/approve-full` approves or rejects it.
+  The skeleton checkpoint is Doc 153 Step 0C.
+- Phase 2 verifies every locked field (H1, win vector, content angle, intent verdict,
+  archetype, page type/subtype, canonical URL, H2 headings and order, TL;DR bullets)
+  against the approved skeleton in Python. Drift, schema failures, or an unavailable LLM
+  leave `full_plan_payload` untouched and the plan at `skeleton_approved` so the attempt
+  can be retried; there is no templated full-plan fallback. Docs 430-434 (Knowledge Graph)
+  and Doc 113 (Citation Resource Bank) are not structured data here, so their references
+  are stripped server-side and recorded in `doctrine_gaps`.
 - Skeleton plans track `human_approval_status` (pending/approved/rejected) and
-  `plan_status` (skeleton → skeleton_approved → generated → approved). No plan
-  advances to writer handoff without explicit human approval.
+  `plan_status` (skeleton → skeleton_approved → pending_sot → approved). A successfully
+  generated full plan lands in `pending_sot`, because Doc 354 (SOT) is not implemented and
+  `faq_section` carries sourced questions only. No plan advances to writer handoff without
+  both explicit human approvals.
 - Missing/unavailable Anthropic output produces deterministic fallback skeletons with
   `partial` status, low confidence, `brand: "assigned-brand-review"`, and explicit
   `[BLOCKS HANDOFF]` open questions. The UI renders this state inside the selected
@@ -194,6 +206,78 @@ working tree was not modified.
   0D (Competitor Coverage Map), and Step 1 (Structure Generation). The fallback skeleton
   uses real related questions as `above_fold_faqs` and reports content gaps in open
   questions. The source snapshot records which keywords had SERP coverage.
+
+### Writer/Auditor handoff from an approved full plan
+
+- `POST /runs/{run_id}/execution-plans/{plan_id}/create-job` starts the writer/auditor
+  pipeline from a Doc 153 full plan. Only a plan with `plan_status == "approved"` and
+  `human_approval_status == "approved"` is eligible; every other state returns `409`.
+- The handoff gate and input translation live in `services/analysis/handoff.py`. The
+  stored `full_plan_payload` is re-validated against `FullExecutionPlan` on every
+  creation, revision, and retry, so a payload edited after approval cannot reach an agent.
+- Plan-origin jobs skip the router on purpose: the approved plan already fixes the brand,
+  page type, keyword, structure, and evidence decisions. Re-routing could silently
+  override a human-approved direction.
+- `agent_jobs.source_plan_id` links a job to its plan (database FK; no ORM FK because the
+  analysis models use a separate declarative Base). Only one job per plan may be
+  `running` or `awaiting_approval`; a new job may start once the previous one is approved,
+  failed, or cancelled.
+- The writer receives the full approved plan JSON plus the skeleton's locked H1 and meta
+  title. The plan is the brief and is marked binding in the prompt. After generation the
+  writer overwrites `title`/`meta_title` from the locked plan fields (Doc 153 JSON Drift
+  Prevention Rule) and records `execution_plan_id` in its output.
+- The writer re-checks the plan at the agent boundary: `execution_plan_id` must resolve to
+  a stored plan with both approvals and the submitted payload must equal the stored
+  payload. This closes the direct `POST /api/agents/run` route as a bypass.
+- The auditor receives the same approved plan and must audit H1/H2 order, meta title,
+  canonical URL, CTAs, narrative roles, prohibited moves, honesty constraints, execution
+  targets, required entities, internal links, and FAQ questions against it.
+- Audit-failure revisions and `retry_job` keep the plan: both dispatch a fresh writer
+  stage with the approved plan context instead of falling back to the router brief. If the
+  plan is no longer eligible, retry refuses before changing job state.
+- `faq_section` still carries sourced questions only (Doc 354/SOT is unimplemented). The
+  writer answers from the approved `answer_direction`; no SOT answers are invented or
+  attributed to Doc 354.
+
+### Conversational agents (chat)
+
+- `chat_threads` / `chat_messages` (migration `0032_chat`) persist one user's conversation
+  with one agent profile. A thread is owned by its creator; every route filters by
+  `user_id`, so another user's thread id returns `404`.
+- `services/agents/chat.py` is one shared service with three profiles: `router`, `writer`,
+  and `auditor`. The profiles differ in system prompt, governing-doc selection, and which
+  context blocks they receive; retrieval, history, citations, and streaming are shared.
+- Chat is read-only advisory. It never approves plans or mutates jobs. The only write it
+  can prepare is the writer's `create_writer_job` proposal.
+- Each turn retrieves doctrine fresh. The retrieval query is the last three user turns
+  concatenated, so follow-ups like "and for Klean Gutter?" keep their subject without an
+  extra condensation LLM call. The full (capped) history is passed to the model.
+- Brand-scoped threads exclude the other brands' writer playbooks and structure docs via
+  `exclude_prefixes` in `retrieve()` (e.g. Klean Gutter excludes `316*` and `130`). This
+  prevents cross-brand doctrine leakage.
+- Evidence rules are enforced in code, not only in the prompt: if no governing doc and no
+  retrieved chunk exists, the service returns a deterministic "I couldn't find doctrine"
+  answer without calling the LLM. Otherwise the prompt requires `[Doc N]` citations and
+  forbids outside knowledge, invented metrics, plans, and job ids.
+- `context_status` on every assistant message reports the brand, cited docs, whether market
+  data and performance memory were available, how many approved plans were visible, and
+  whether evidence was insufficient. The UI renders this so missing data is explicit.
+- The writer may propose a job from an approved plan. It appends a
+  `===RAGSEO_ACTION===` JSON block; the service strips it from the displayed answer,
+  re-validates the plan with `validate_plan_for_handoff`, rejects active jobs, and stores
+  the proposal on the message (`action_status = proposed`). Nothing is dispatched yet.
+- `POST /chat/threads/{id}/messages/{message_id}/confirm-action` executes the proposal by
+  calling the existing `create_job_from_plan`. The plan id comes from the stored message,
+  never the request body, so a tampered client cannot redirect the action. The route
+  re-validates eligibility, links the created job, and writes an `AuditLog` entry
+  (`chat.create_writer_job`) in the same commit.
+- `POST /chat/threads/{id}/messages/stream` returns SSE (`token`, `done`, `error`). The
+  generator uses its own session because FastAPI closes yield-dependencies before a
+  `StreamingResponse` body is consumed. `Caddyfile` sets `flush_interval -1` on `/api/*`
+  so the proxy does not buffer the stream.
+- Chat settings: `chat_timeout_seconds` (90), `chat_max_tokens` (2048),
+  `chat_retrieval_top_k` (10), `chat_history_messages` (20), `chat_history_chars` (8000).
+  `stream_llm()` retries only before the first token so a retry cannot duplicate text.
 
 ### Page Map and canonical URL resolution (Doc 153 Step 0 / Step 0B)
 

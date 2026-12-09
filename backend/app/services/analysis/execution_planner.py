@@ -480,6 +480,27 @@ Strategic Directives:
 """
 
 
+def is_fallback_skeleton(skeleton: dict[str, Any] | None) -> bool:
+    """True only if ``skeleton`` matches the known deterministic-fallback fingerprint
+    produced by :func:`_fallback_skeleton` (single "Overview" section, the fixed
+    "pending human review" win vector).
+
+    Used to stop a placeholder skeleton (produced when the LLM was unavailable
+    or its output was invalid) from being approved or sent into Doc 153 Phase 2
+    full-plan generation as if it were a real direction checkpoint. A missing
+    skeleton (``None``) is a *different* condition — callers that care about
+    that check it themselves; this helper only matches the specific fingerprint.
+    """
+    if not skeleton:
+        return False
+    h2_sections = skeleton.get("h2_sections") or []
+    return (
+        len(h2_sections) == 1
+        and h2_sections[0].get("h2") == "Overview"
+        and skeleton.get("win_vector") == "Win vector pending human review and evidence validation."
+    )
+
+
 def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch | None:
     directive_batch = (
         db.query(StrategicDirectiveBatch)

@@ -140,6 +140,48 @@ export async function approveExecutionPlanSkeleton(
   });
 }
 
+export async function generateExecutionPlanFull(runId: string, planId: string) {
+  return apiFetch<{
+    plan_id: string;
+    outcome: "generated" | "rejected" | "unavailable";
+    plan_status: string;
+    human_approval_status: string;
+    errors: Array<{ type?: string; loc?: Array<string | number>; msg?: string; message?: string }>;
+    full_plan_generated_at: string | null;
+  }>(`/api/analysis/runs/${runId}/execution-plans/${planId}/generate-full-plan`, {
+    method: "POST",
+  });
+}
+
+export async function approveExecutionPlanFull(
+  runId: string,
+  planId: string,
+  action: "approve" | "reject",
+  options: { reasons?: string[] } = {},
+) {
+  return apiFetch<{
+    plan_id: string;
+    action: string;
+    plan_status: string;
+    human_approval_status: string;
+  }>(`/api/analysis/runs/${runId}/execution-plans/${planId}/approve-full`, {
+    method: "POST",
+    body: JSON.stringify({ action, ...options }),
+  });
+}
+
+export async function createJobFromExecutionPlan(runId: string, planId: string) {
+  return apiFetch<{
+    job_id: string;
+    title: string;
+    status: string;
+    source_plan_id: string | null;
+    plan_status: string;
+  }>(`/api/analysis/runs/${runId}/execution-plans/${planId}/create-job`, {
+    method: "POST",
+  });
+}
+
 export function useAnalysisKeywords(runId: string | null, filters: KeywordFilters) {
   const query = keywordQuery(filters);
   return useSWR<KeywordList>(

@@ -21,6 +21,30 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = 540
     llm_max_retries: int = 2
     llm_retry_backoff_base: float = 2.0  # backoff = base * 2**attempt
+    # Conversational agents run inside one HTTP request, not a 600s Celery
+    # slot, so they get their own shorter budget and token cap. The deadline is
+    # the wall-clock cap for a whole answer (including one retry); the per-call
+    # timeout stays below it.
+    chat_timeout_seconds: int = 60
+    chat_deadline_seconds: int = 100
+    chat_max_retries: int = 1
+    chat_heartbeat_seconds: float = 15.0
+    chat_max_tokens: int = 2048
+    chat_model: str = ""  # empty -> llm_model
+    chat_retrieval_top_k: int = 10
+    chat_history_messages: int = 20
+    chat_history_chars: int = 8000
+    # Interactive abuse/cost guards. Limits are per user; Redis is the counter
+    # store. ``chat_rate_limit_enabled=False`` disables both the throttles and
+    # the daily token budget (tests set this).
+    chat_rate_limit_enabled: bool = True
+    chat_rate_limit_per_minute: int = 6
+    chat_rate_limit_per_hour: int = 60
+    chat_daily_token_budget: int = 200_000
+    # Optional per-million-token prices. Leave at 0 to show usage without
+    # inventing a dollar estimate.
+    chat_input_price_per_mtok: float = 0.0
+    chat_output_price_per_mtok: float = 0.0
     secret_key: str = "change-this-to-a-random-string"
     session_expiry_hours: int = 24
     default_admin_username: str = "admin"
@@ -107,9 +131,7 @@ class Settings(BaseSettings):
     serp_enabled: bool = False
     serp_credentials_file: str = ""
     serp_drive_folder_id: str = "1oYJz6wdZTbSiFthEo2-XmOFjG58yxYxE"
-    serp_drive_folder_url: str = (
-        "https://drive.google.com/drive/folders/1oYJz6wdZTbSiFthEo2-XmOFjG58yxYxE"
-    )
+    serp_drive_folder_url: str = "https://drive.google.com/drive/folders/1oYJz6wdZTbSiFthEo2-XmOFjG58yxYxE"
     # Outbound SERP data-collection dispatch: keywords submitted from the
     # SERP reporting surface are POSTed here (n8n) so collection can be kicked
     # off externally. Server-side only; never exposed to the browser.

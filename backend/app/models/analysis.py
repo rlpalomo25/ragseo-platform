@@ -409,6 +409,13 @@ class ExecutionPlanItem(Base):
     brand_deployment_mode: Mapped[str] = mapped_column(String(32), nullable=False)
     skeleton: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     full_plan_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # Doc 153 Phase 2 (full plan, generated only from a skeleton_approved item).
+    # Kept separate from the Phase 1 batch's validation_errors/doctrine_provenance
+    # (source_snapshot/doctrine_provenance on ExecutionPlanBatch describe the
+    # skeleton stage only) so a Phase 2 retry never overwrites Phase 1 history.
+    full_plan_validation_errors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    full_plan_doctrine_provenance: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    full_plan_generated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     requires_human_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     human_approval_status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending")
     confidence: Mapped[float] = mapped_column(Float, nullable=False)

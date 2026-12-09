@@ -12,9 +12,11 @@ Flow: router -> writer -> auditor -> human gate.
 import logging
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DBSession
 
 from app.models.agent_task import AgentTask
+from app.models.analysis import ExecutionPlanItem
 from app.models.job import AgentJob, JobStage
 
 logger = logging.getLogger(__name__)
@@ -55,6 +57,76 @@ def create_job(
             "request": request,
         },
     )
+    return job
+
+
+# Statuses that mean a plan already has a job in flight. A new job may start
+# once the previous one is approved, failed, or cancelled — an approved draft
+# is a completed deliverable, not an active lock on the plan.
+ACTIVE_PLAN_JOB_STATUSES = ("running", "awaiting_approval")
+
+
+def create_job_from_plan(
+    db: DBSession,
+    created_by,
+    plan: ExecutionPlanItem,
+    max_revisions: int = 2,
+) -> AgentJob:
+    """Start a writer job anchored to an approved Doc 153 full plan.
+
+    This is the *only* entry point into the writer from a plan. The router is
+    skipped on purpose: the approved plan already carries the brand, page type,
+    keyword, structure, and evidence decisions, so re-routing would let a
+    second classification override the human-approved direction.
+    """
+    # Deferred import: handoff imports models/schemas only, but keeping the
+    # analysis-specific gate out of the module import cycle is still safer.
+    from app.services.analysis.handoff import (
+        PlanHandoffError,
+        build_writer_input,
+        validate_plan_for_handoff,
+    )
+
+    full_plan = validate_plan_for_handoff(plan)
+
+    active = (
+        db.query(AgentJob)
+        .filter(
+            AgentJob.source_plan_id == plan.id,
+            AgentJob.status.in_(ACTIVE_PLAN_JOB_STATUSES),
+        )
+        .first()
+    )
+    if active is not None:
+        raise PlanHandoffError(
+            f"Execution plan already has a job in status '{active.status}' ({active.id}). "
+            "Wait for it to finish, or cancel it, before starting another."
+        )
+
+    input_data = build_writer_input(plan, full_plan)
+    job = AgentJob(
+        title=full_plan.structure.h1[:500],
+        request=input_data["request"],
+        brand=plan.brand,
+        content_type=input_data["content_type"],
+        status="running",
+        max_revisions=max_revisions,
+        created_by=created_by,
+        source_plan_id=plan.id,
+    )
+    db.add(job)
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        # The partial unique index uq_agent_jobs_active_plan fired: another
+        # request started a job for this plan between our check and insert.
+        db.rollback()
+        raise PlanHandoffError(
+            "Another job for this plan started concurrently. Refresh the pipeline before retrying."
+        ) from exc
+    db.refresh(job)
+
+    _dispatch_stage(db, job, "writer", input_data)
     return job
 
 
@@ -210,16 +282,20 @@ def advance_job(db: DBSession, task: AgentTask) -> AgentJob | None:
         )
 
     elif stage.agent_type == "writer":
-        _dispatch_stage(
-            db,
-            job,
-            "auditor",
-            {
-                "source_task_id": str(task.id),
-                "brand": job.brand,
-                "content_type": job.content_type,
-            },
-        )
+        auditor_input: dict = {
+            "source_task_id": str(task.id),
+            "brand": job.brand,
+            "content_type": job.content_type,
+        }
+        if job.source_plan_id:
+            plan = db.query(ExecutionPlanItem).filter(ExecutionPlanItem.id == job.source_plan_id).first()
+            if plan and plan.full_plan_payload:
+                # The auditor must see the same approved plan the writer did,
+                # so plan drift is audited rather than guessed at.
+                from app.services.analysis.handoff import plan_context_for_auditor
+
+                auditor_input.update(plan_context_for_auditor(plan))
+        _dispatch_stage(db, job, "auditor", auditor_input)
 
     elif stage.agent_type == "auditor":
         _handle_audit_result(db, job, task)
@@ -227,6 +303,32 @@ def advance_job(db: DBSession, task: AgentTask) -> AgentJob | None:
     db.commit()
     db.refresh(job)
     return job
+
+
+def _writer_input_for_job(db: DBSession, job: AgentJob, feedback: str | None = None) -> dict:
+    """Writer input for a revision/retry, preserving plan-origin context."""
+    if job.source_plan_id:
+        from app.services.analysis.handoff import build_writer_input, validate_plan_for_handoff
+
+        plan = db.query(ExecutionPlanItem).filter(ExecutionPlanItem.id == job.source_plan_id).first()
+        if plan is None:
+            raise ValueError(
+                f"Job {job.id} is linked to execution plan {job.source_plan_id}, "
+                "but that plan no longer exists."
+            )
+        full_plan = validate_plan_for_handoff(plan)
+        return build_writer_input(plan, full_plan, revision_feedback=feedback)
+
+    router_output = _router_output(db, job) or {}
+    input_data = {
+        "request": job.request,
+        "brand": job.brand,
+        "content_type": job.content_type,
+        "applicable_docs": router_output.get("applicable_docs") or [],
+    }
+    if feedback:
+        input_data["revision_feedback"] = feedback
+    return input_data
 
 
 def _handle_audit_result(db: DBSession, job: AgentJob, task: AgentTask) -> None:
@@ -241,18 +343,11 @@ def _handle_audit_result(db: DBSession, job: AgentJob, task: AgentTask) -> None:
     if job.revision_count < job.max_revisions:
         job.revision_count += 1
         feedback = _format_findings(output.get("findings") or [])
-        router_output = _router_output(db, job) or {}
         _dispatch_stage(
             db,
             job,
             "writer",
-            {
-                "request": job.request,
-                "brand": job.brand,
-                "content_type": job.content_type,
-                "applicable_docs": router_output.get("applicable_docs") or [],
-                "revision_feedback": feedback,
-            },
+            _writer_input_for_job(db, job, feedback=feedback),
             feedback=feedback,
         )
     else:
@@ -331,6 +426,11 @@ def retry_job(db: DBSession, job: AgentJob) -> AgentJob:
     if running is not None:
         raise ValueError(f"Job has a task still in flight (task {running.id}); refusing to double-dispatch")
 
+    # Build the first input before mutating job state: if the linked plan is
+    # no longer eligible, the job must stay failed/cancelled, not left
+    # "running" with nothing dispatched.
+    plan_input = _writer_input_for_job(db, job) if job.source_plan_id else None
+
     # Preserve history: prior failed stages stay as rows but read as skipped in
     # the timeline, so the fresh run reads cleanly.
     db.query(JobStage).filter(JobStage.job_id == job.id, JobStage.status == "failed").update(
@@ -341,14 +441,20 @@ def retry_job(db: DBSession, job: AgentJob) -> AgentJob:
     job.notes = None
     db.commit()
 
-    _dispatch_stage(
-        db,
-        job,
-        "router",
-        {
-            "request": job.request,
-        },
-    )
+    if plan_input is not None:
+        # Plan-origin jobs restart at the writer with the same approved plan;
+        # never re-run the router, whose classification could drift from the
+        # plan a human already approved.
+        _dispatch_stage(db, job, "writer", plan_input)
+    else:
+        _dispatch_stage(
+            db,
+            job,
+            "router",
+            {
+                "request": job.request,
+            },
+        )
     return job
 
 

@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { useState, useCallback, useId } from "react";
 import { apiFetch } from "@/lib/api";
 import { AppShell } from "@/components/layout/AppShell";
+import { ChatPanel } from "@/components/chat/ChatPanel";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -36,7 +37,7 @@ export default function AgentsPage() {
     <AppShell
       eyebrow="Automation"
       title="Agents"
-      description="Run AI agents against your doctrine library."
+      description="Ask an agent about doctrine, or run an agent against your doctrine library."
     >
       <AgentsContent />
     </AppShell>
@@ -50,6 +51,13 @@ function AgentsContent() {
 
   return (
     <div>
+      <section aria-labelledby="chat-heading" className="mb-10">
+        <h2 id="chat-heading" className="mb-3 text-lg font-semibold text-ink">
+          Chat with an agent
+        </h2>
+        <ChatPanel />
+      </section>
+
       <section aria-labelledby="available-agents-heading">
         <h2 id="available-agents-heading" className="eyebrow mb-3">Available Agents</h2>
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

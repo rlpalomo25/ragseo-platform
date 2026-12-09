@@ -5,11 +5,13 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
 
 from app.database import Base
@@ -25,6 +27,21 @@ class AgentJob(Base):
 
     __tablename__ = "agent_jobs"
 
+    __table_args__ = (
+        # One active job per plan, enforced by the database. The application
+        # check in create_job_from_plan is a fast path; this index closes the
+        # check-then-insert race between two concurrent confirms.
+        Index(
+            "uq_agent_jobs_active_plan",
+            "source_plan_id",
+            unique=True,
+            postgresql_where=text(
+                "source_plan_id IS NOT NULL AND status IN ('running', 'awaiting_approval')"
+            ),
+            sqlite_where=text("source_plan_id IS NOT NULL AND status IN ('running', 'awaiting_approval')"),
+        ),
+    )
+
     id = Column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     title = Column(String(500), nullable=False)
     request = Column(Text, nullable=False)
@@ -34,6 +51,15 @@ class AgentJob(Base):
     revision_count = Column(Integer, nullable=False, default=0)
     max_revisions = Column(Integer, nullable=False, default=2)
     notes = Column(Text)
+    # Set when this job was started from an approved Doc 153 full plan. The
+    # writer and auditor read that plan directly instead of the router brief,
+    # and the handoff gate refuses any plan that is not ``approved``.
+    #
+    # No ORM ForeignKey here: analysis models use their own declarative Base
+    # (``app.models.analysis``), so a cross-Base ForeignKey cannot be resolved
+    # in tests that create each Base's tables separately. The database-level
+    # constraint is added by migration ``0031_job_source_plan``.
+    source_plan_id = Column(Uuid(as_uuid=True), nullable=True, index=True)
     created_by = Column(Uuid(as_uuid=True), ForeignKey("users.id"), nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = Column(

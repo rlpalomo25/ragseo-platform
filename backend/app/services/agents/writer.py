@@ -81,10 +81,38 @@ class WriterMeta(BaseModel):
         return json.dumps(v)
 
 
+def _assert_approved_plan(db: DBSession, input_data: dict) -> None:
+    """Refuse a plan-origin writer run unless the stored plan is approved.
+
+    The orchestration path already gates this, but the writer is also reachable
+    through the direct agent-run API. Re-checking here is what makes "only
+    approved full plans reach the writer" true at the agent boundary too.
+    """
+    from app.models.analysis import ExecutionPlanItem
+
+    plan_id = input_data.get("execution_plan_id")
+    if not plan_id:
+        raise ValueError("A plan-origin writer run requires 'execution_plan_id'")
+
+    plan = db.query(ExecutionPlanItem).filter(ExecutionPlanItem.execution_plan_id == plan_id).first()
+    if plan is None:
+        raise ValueError(f"Execution plan {plan_id} not found")
+    if plan.plan_status != "approved" or plan.human_approval_status != "approved":
+        raise ValueError(
+            f"Execution plan {plan_id} is not approved "
+            f"(status '{plan.plan_status}', approval '{plan.human_approval_status}')"
+        )
+    if plan.full_plan_payload != input_data.get("execution_plan"):
+        raise ValueError(f"Input plan for {plan_id} does not match the approved stored plan")
+
+
 def run_writer(db: DBSession, input_data: dict) -> dict:
     request_text = input_data.get("request", "")
     if not request_text:
         raise ValueError("Missing 'request' field in input_data")
+
+    if input_data.get("execution_plan"):
+        _assert_approved_plan(db, input_data)
 
     brand_input = input_data.get("brand") or ""
     brand = detect_brand(brand_input) if brand_input else detect_brand(request_text)
@@ -133,6 +161,30 @@ Brand: {brand}
 Content type: {content_type or "determine from request"}
 """
 
+    execution_plan = input_data.get("execution_plan")
+    if execution_plan:
+        locked = input_data.get("execution_plan_locked") or {}
+        user_message += f"""
+## Approved Execution Plan (Doc 153 Phase 2 — BINDING)
+This is the human-approved plan. It is the brief, not a suggestion. Use its
+structure, TL;DR, narrative roles, Payoff Law (pays_off/opens), keyword
+bundle, competitor coverage, existing-content check, media plan, citation
+blocks, schema plan, trust points, CTA plan, AEGIS guardians, zero-click
+element, entity enforcement, internal links, prohibited moves, honesty
+constraints, execution targets, and FAQ questions exactly as written. Do not
+invent anything it does not contain.
+
+```json
+{json.dumps(execution_plan, indent=2, sort_keys=True)}
+```
+
+### Locked fields (must match exactly)
+- H1: {locked.get("h1") or execution_plan.get("structure", {}).get("h1") or "(use plan H1)"}
+- Meta title: {locked.get("meta_title") or "(derive from plan)"}
+- Canonical URL: {input_data.get("canonical_url") or "(none)"}
+- H2 order: keep the plan's order; never add, remove, or rename an H2.
+"""
+
     revision_feedback = input_data.get("revision_feedback")
     if revision_feedback:
         user_message += f"""
@@ -154,6 +206,21 @@ Content type: {content_type or "determine from request"}
     except ValidationError as e:
         raise ValueError(f"Writer meta block failed validation: {e}") from e
 
+    execution_plan = input_data.get("execution_plan")
+    if execution_plan:
+        # Doc 153's JSON Drift Prevention Rule: the approved plan owns these
+        # fields, so the plan wins over the model's meta block.
+        structure = execution_plan.get("structure") or {}
+        locked = input_data.get("execution_plan_locked") or {}
+        if structure.get("h1"):
+            meta["title"] = structure["h1"]
+        if locked.get("meta_title"):
+            meta["meta_title"] = locked["meta_title"]
+
+    output = {**meta, "content_markdown": content_markdown}
+    if execution_plan:
+        output["execution_plan_id"] = input_data.get("execution_plan_id")
+
     return {
         "agent": "writer",
         "brand": brand,
@@ -161,5 +228,5 @@ Content type: {content_type or "determine from request"}
         "supplementary_sources": extra_sources,
         "market_sources": market_sources,
         "learning_sources": learning_sources,
-        "output": {**meta, "content_markdown": content_markdown},
+        "output": output,
     }

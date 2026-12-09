@@ -58,6 +58,11 @@ const navGroups: NavDefinition[] = [
       { href: "/analysis#execution-plan-section", label: "Execution Plan", icon: "pipeline" },
     ],
   },
+  {
+    label: "Agents",
+    icon: "agents",
+    items: [{ href: "/agents", label: "Agents & chat", icon: "agents" }],
+  },
 ];
 
 const settingsGroups: NavDefinition[] = [
