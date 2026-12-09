@@ -25,6 +25,12 @@ from tests.conftest import login, seed_doc
 from tests.test_plan_handoff import _approved_plan
 
 
+@pytest.fixture(autouse=True)
+def _fake_anthropic_key(monkeypatch):
+    """The LLM is always faked here; never depend on a real key in .env."""
+    monkeypatch.setattr(chat_module.settings, "anthropic_api_key", "test-key")
+
+
 def _thread(db, user, agent_type="writer", brand=None):
     thread = ChatThread(
         user_id=user.id,
