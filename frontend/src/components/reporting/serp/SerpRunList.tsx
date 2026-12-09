@@ -173,7 +173,7 @@ export function SerpRunList({
                           {run.question_count === 1 ? "question" : "questions"}
                         </span>
                       )}
-                      {run.ai_overview_present && <span>AI Overview</span>}
+                      {run.ai_overview_present && <span>AI Overview (sampled)</span>}
                     </span>
                   </button>
                 </li>

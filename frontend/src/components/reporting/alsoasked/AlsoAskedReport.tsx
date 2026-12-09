@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { AiOverviewSampleNote } from "@/components/reporting/AiOverviewSample";
 import {
   useAlsoAskedSearch,
   useAlsoAskedSearches,
@@ -43,7 +44,8 @@ function SearchRow({ search, active }: { search: AlsoAskedSearchSummary; active:
           <Badge variant={STATUS_VARIANT[search.status] ?? "default"}>{search.status}</Badge>
         </span>
         <span className="mt-1 block text-xs text-muted">
-          {search.question_count} questions · {search.ai_overview_count} AI Overview ·{" "}
+          {search.question_count} questions · {search.ai_overview_count} AI Overview (sampled,{" "}
+          {search.region.toUpperCase()}) ·{" "}
           {formatDate(search.requested_at)}
         </span>
       </a>
@@ -85,7 +87,7 @@ function QuestionTable({ questions }: { questions: AlsoAskedQuestion[] }) {
                   <p className="min-w-0 text-sm font-medium text-ink">{question.question}</p>
                   <div className="flex flex-wrap gap-2">
                     <Badge variant="info">Level {question.level}</Badge>
-                    {question.ai_overview && <Badge variant="success">AI Overview</Badge>}
+                    {question.ai_overview && <Badge variant="success">AI Overview (sampled)</Badge>}
                   </div>
                 </div>
                 {question.answer_excerpt && (
@@ -208,9 +210,19 @@ export function AlsoAskedReport() {
                 <div className="flex flex-wrap gap-2">
                   <Badge variant={STATUS_VARIANT[detail.status] ?? "default"}>{detail.status}</Badge>
                   <Badge variant="info">{detail.question_count} questions</Badge>
-                  <Badge variant="success">{detail.ai_overview_count} AI Overview</Badge>
+                  <Badge variant="success">{detail.ai_overview_count} AI Overview (sampled)</Badge>
                 </div>
               </div>
+              <AiOverviewSampleNote
+                className="mt-2"
+                context={{
+                  provider: "AlsoAsked (Google People Also Ask)",
+                  location: detail.region,
+                  language: detail.language,
+                  device: null,
+                  observed_at: detail.completed_at ?? detail.requested_at,
+                }}
+              />
               <p className="mt-3 text-xs text-muted">
                 Vendor search id <code className="kbd">{detail.search_id}</code>
                 {detail.credits_remaining !== null && (

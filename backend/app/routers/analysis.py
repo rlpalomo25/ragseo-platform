@@ -36,7 +36,7 @@ from app.schemas.page_map import (
 )
 from app.services.analysis.full_plan import FullPlanGateError, generate_full_execution_plan
 from app.services.analysis.handoff import PlanHandoffError
-from app.services.analysis.metrics import weighted_avg_position
+from app.services.analysis.metrics import coverage_period, source_periods, weighted_avg_position
 from app.services.analysis.page_map import (
     match_keywords,
     sync_page_map,
@@ -285,6 +285,8 @@ def get_run_stats(
         ],
         "source_statuses": source_statuses,
         "domain_measurements": domain_measurements,
+        # Each source keeps its own collection window; never assume they match.
+        "source_periods": source_periods(run.source_coverage),
     }
 
 
@@ -1060,6 +1062,12 @@ def get_keyword_detail(
     if not kw:
         raise HTTPException(status_code=404, detail="Keyword not found in this run")
 
+    run = db.query(AnalysisRun).filter_by(id=run_id).first()
+    coverage = (run.source_coverage if run else None) or {}
+
+    def period(source: str) -> dict | None:
+        return coverage_period(coverage.get(f"{source}:{kw.domain}"))
+
     return {
         "id": str(kw.id),
         "keyword": kw.keyword,
@@ -1072,6 +1080,7 @@ def get_keyword_detail(
             "position": kw.gsc_position,
             "pages": kw.gsc_pages,
             "provenance": kw.gsc_provenance,
+            "period": period("gsc"),
         } if kw.gsc_impressions is not None or kw.gsc_clicks is not None else None,
         "ga4": {
             "sessions": kw.ga4_sessions,
@@ -1079,6 +1088,7 @@ def get_keyword_detail(
             "conversion_rate": kw.ga4_conversion_rate,
             "landing_pages": kw.ga4_landing_pages,
             "provenance": kw.ga4_provenance,
+            "period": period("ga4"),
         } if kw.ga4_sessions is not None or kw.ga4_conversions is not None else None,
         "serp": {
             "page_type": kw.serp_page_type,
@@ -1088,6 +1098,7 @@ def get_keyword_detail(
             "content_gaps": kw.serp_content_gaps,
             "question_count": kw.serp_question_count,
             "provenance": kw.serp_provenance,
+            "period": period("serp"),
         } if kw.serp_page_type is not None or kw.serp_our_position is not None else None,
         "ahrefs": {
             "volume": kw.ahrefs_volume,
@@ -1095,25 +1106,30 @@ def get_keyword_detail(
             "traffic_potential": kw.ahrefs_traffic_potential,
             "trend": kw.ahrefs_trend,
             "provenance": kw.ahrefs_provenance,
+            "period": period("ahrefs"),
         } if kw.ahrefs_volume is not None or kw.ahrefs_difficulty is not None else None,
         "ubersuggest": {
             "volume": kw.ubersuggest_volume,
             "difficulty": kw.ubersuggest_difficulty,
             "trend": kw.ubersuggest_trend,
             "provenance": kw.ubersuggest_provenance,
+            "period": period("ubersuggest"),
         } if kw.ubersuggest_volume is not None or kw.ubersuggest_difficulty is not None else None,
         "visby": {
             "ai_visibility": kw.visby_ai_visibility,
             "citation_count": kw.visby_citation_count,
             "provenance": kw.visby_provenance,
+            "period": period("visby"),
         } if kw.visby_ai_visibility is not None or kw.visby_citation_count is not None else None,
         "leads": {
             "count": kw.leads_count,
             "provenance": kw.leads_provenance,
+            "period": period("leads"),
         } if kw.leads_count is not None else None,
         "calls": {
             "count": kw.calls_count,
             "provenance": kw.calls_provenance,
+            "period": period("calls"),
         } if kw.calls_count is not None else None,
         "revenue_signal": kw.revenue_signal,
         "revenue_signal_reason": kw.revenue_signal_reason,

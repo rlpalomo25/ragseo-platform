@@ -1,4 +1,9 @@
 import { Badge } from "@/components/ui/Badge";
+import {
+  AiOverviewSampleNote,
+  aiOverviewChipLabel,
+  type AiOverviewSampleContext,
+} from "@/components/reporting/AiOverviewSample";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { StatusChip } from "@/components/ui/StatusChip";
@@ -89,6 +94,13 @@ export function SerpRunDetailPanel({
 
   const run = detail ?? summary;
   const note = statusNote(summary);
+  const sample: AiOverviewSampleContext = {
+    provider: run.sample?.provider ?? "SERP Drive analysis",
+    location: run.sample?.location,
+    language: run.sample?.language,
+    device: run.sample?.device,
+    observed_at: run.sample?.observed_at ?? run.analysis_date,
+  };
 
   return (
     <section className="panel min-w-0" aria-labelledby="serp-detail-heading">
@@ -120,13 +132,14 @@ export function SerpRunDetailPanel({
             </StatusChip>
           )}
           <StatusChip variant={run.ai_overview_present ? "info" : "neutral"} icon="learning">
-            {run.ai_overview_present ? "AI Overview present" : "No AI Overview"}
+            {aiOverviewChipLabel(run.ai_overview_present)}
           </StatusChip>
           {run.requires_human_review && (
             <StatusChip variant="warning">Needs human review</StatusChip>
           )}
           <StatusChip variant="neutral">{dataSourceLabel(run.data_source)}</StatusChip>
         </div>
+        <AiOverviewSampleNote context={sample} className="mt-2" />
       </div>
 
       {note && (
@@ -323,6 +336,7 @@ export function SerpRunDetailPanel({
             <h3 id="serp-ai-heading" className="text-sm font-semibold text-ink">
               AI Overview
             </h3>
+            <AiOverviewSampleNote context={sample} className="mt-1" />
             {detail.ai_overview.present ? (
               <>
                 {detail.ai_overview.summary && (
@@ -366,7 +380,7 @@ export function SerpRunDetailPanel({
               </>
             ) : (
               <p className="mt-2 text-sm text-muted">
-                No AI Overview was recorded for this run.
+                No AI Overview was seen in this sample.
               </p>
             )}
           </section>

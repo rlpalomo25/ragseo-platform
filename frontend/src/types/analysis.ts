@@ -1,3 +1,5 @@
+import type { ReportingPeriod } from "@/lib/reportingPeriod";
+
 export interface AnalysisRun {
   id: string;
   status: "queued" | "running" | "completed" | "failed";
@@ -19,7 +21,7 @@ export interface AnalysisRunDetail extends AnalysisRun {
   analyst_top_actions: string[] | null;
 }
 
-export interface SourceCoverage {
+export interface SourceCoverage extends ReportingPeriod {
   status: "ok" | "empty" | "disabled" | "blocked" | "error";
   period: string | null;
   count: number;
@@ -84,6 +86,12 @@ export interface AnalysisStats {
     key_events: number;
     days: number;
   }>;
+  source_periods?: {
+    sources: Record<string, Array<ReportingPeriod & { domain: string; status: string }>>;
+    /** true = all dated sources share one window; false = they differ; null = too few dated. */
+    aligned: boolean | null;
+    undated: string[];
+  };
 }
 
 export interface RunComparisonData {
@@ -619,6 +627,7 @@ export interface KeywordDetail {
     position: number | null;
     pages: string[] | null;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
   ga4: {
     sessions: number | null;
@@ -626,6 +635,7 @@ export interface KeywordDetail {
     conversion_rate: number | null;
     landing_pages: unknown;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
   serp: {
     page_type: string | null;
@@ -635,6 +645,7 @@ export interface KeywordDetail {
     content_gaps: string[] | null;
     question_count: number | null;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
   ahrefs: {
     volume: number | null;
@@ -642,20 +653,23 @@ export interface KeywordDetail {
     traffic_potential: number | null;
     trend: string | null;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
   ubersuggest: {
     volume: number | null;
     difficulty: number | null;
     trend: string | null;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
   visby: {
     ai_visibility: number | null;
     citation_count: number | null;
     provenance: string | null;
+    period?: ReportingPeriod | null;
   } | null;
-  leads: { count: number | null; provenance: string | null } | null;
-  calls: { count: number | null; provenance: string | null } | null;
+  leads: { count: number | null; provenance: string | null; period?: ReportingPeriod | null } | null;
+  calls: { count: number | null; provenance: string | null; period?: ReportingPeriod | null } | null;
   revenue_signal: string;
   revenue_signal_reason: string;
   data_confidence: string;

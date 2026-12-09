@@ -2,6 +2,8 @@
 
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { AiOverviewSampleNote } from "@/components/reporting/AiOverviewSample";
+import { distinctWindows, formatPeriod, type ReportingPeriod } from "@/lib/reportingPeriod";
 import { useKeywordDetail } from "@/lib/hooks/useAnalysis";
 
 const REVENUE_VARIANT: Record<string, "success" | "info" | "warning" | "default"> = {
@@ -30,10 +32,19 @@ function pct(value: number | null | undefined): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-function SourceBlock({ name, rows }: { name: string; rows: Array<[string, string]> }) {
+function SourceBlock({
+  name,
+  rows,
+  period,
+}: {
+  name: string;
+  rows: Array<[string, string]>;
+  period?: ReportingPeriod | null;
+}) {
   return (
     <div className="px-5 py-4">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{name}</h3>
+      <p className="mt-0.5 text-[11px] text-muted">Data window: {formatPeriod(period)}</p>
       <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-3">
@@ -145,6 +156,20 @@ export function AnalysisKeywordDetail({
 
       {/* Source blocks */}
       <div className="divide-y divide-line-soft">
+        {(() => {
+          const windows = distinctWindows(
+            [data.gsc, data.ga4, data.serp, data.ahrefs, data.ubersuggest, data.visby, data.leads, data.calls]
+              .map((section) => section?.period)
+          );
+          if (windows.length < 2) return null;
+          return (
+            <p className="px-5 py-3 text-xs leading-5 text-warning" role="note">
+              These sources were collected over different date windows ({windows.join("; ")}).
+              Compare them with care; they are not synchronised.
+            </p>
+          );
+        })()}
+
         {!data.gsc && !data.serp && !data.ahrefs && !data.ga4 && !data.ubersuggest && !data.visby && !data.leads && !data.calls && (
           <p className="px-5 py-4 text-sm text-muted">No source returned evidence for this keyword.</p>
         )}
@@ -153,6 +178,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Google Search Console"
+              period={data.gsc.period}
               rows={[
                 ["Clicks", fmt(data.gsc.clicks)],
                 ["Impressions", fmt(data.gsc.impressions)],
@@ -180,6 +206,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Google Analytics 4"
+              period={data.ga4.period}
               rows={[
                 ["Sessions", fmt(data.ga4.sessions)],
                 ["Conversions", fmt(data.ga4.conversions)],
@@ -196,11 +223,19 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="SERP Analysis"
+              period={data.serp.period}
               rows={[
                 ["Page type", data.serp.page_type ?? "—"],
                 ["Our position", fmt(data.serp.our_position)],
                 ["Top competitor", data.serp.top_competitor ?? "—"],
-                ["AI Overview", data.serp.ai_overview ? "Present" : "Not recorded"],
+                [
+                  "AI Overview",
+                  data.serp.ai_overview === null || data.serp.ai_overview === undefined
+                    ? "Not recorded"
+                    : data.serp.ai_overview
+                      ? "In this sample"
+                      : "Not in this sample",
+                ],
                 ["Questions", fmt(data.serp.question_count)],
               ]}
             />
@@ -214,6 +249,13 @@ export function AnalysisKeywordDetail({
                 </ul>
               </div>
             )}
+            <AiOverviewSampleNote
+              className="px-5 pb-2"
+              context={{
+                provider: "SERP Drive analysis",
+                observed_at: data.serp.period?.period_end ?? null,
+              }}
+            />
             <div className="px-5 pb-2">
               <ProvenanceTag value={data.serp.provenance} />
             </div>
@@ -223,12 +265,13 @@ export function AnalysisKeywordDetail({
         {data.ahrefs && (
           <div>
             <SourceBlock
-              name="Ahrefs"
+              name="Ahrefs (estimates)"
+              period={data.ahrefs.period}
               rows={[
-                ["Volume", fmt(data.ahrefs.volume)],
-                ["Difficulty", fmt(data.ahrefs.difficulty, 1)],
-                ["Traffic potential", fmt(data.ahrefs.traffic_potential)],
-                ["Trend", data.ahrefs.trend ?? "—"],
+                ["Volume (est.)", fmt(data.ahrefs.volume)],
+                ["Difficulty (est.)", fmt(data.ahrefs.difficulty, 1)],
+                ["Traffic potential (est.)", fmt(data.ahrefs.traffic_potential)],
+                ["Trend (est.)", data.ahrefs.trend ?? "—"],
               ]}
             />
             <div className="px-5 pb-2">
@@ -241,6 +284,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Ubersuggest"
+              period={data.ubersuggest.period}
               rows={[
                 ["Volume", fmt(data.ubersuggest.volume)],
                 ["Difficulty", fmt(data.ubersuggest.difficulty, 1)],
@@ -257,6 +301,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Visby AI"
+              period={data.visby.period}
               rows={[
                 ["AI visibility", fmt(data.visby.ai_visibility, 1)],
                 ["Citation count", fmt(data.visby.citation_count)],
@@ -272,6 +317,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Leads"
+              period={data.leads.period}
               rows={[["Lead count", fmt(data.leads.count)]]}
             />
             <div className="px-5 pb-2">
@@ -284,6 +330,7 @@ export function AnalysisKeywordDetail({
           <div>
             <SourceBlock
               name="Call Tracking"
+              period={data.calls.period}
               rows={[["Call count", fmt(data.calls.count)]]}
             />
             <div className="px-5 pb-2">

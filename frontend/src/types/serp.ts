@@ -80,6 +80,14 @@ export interface SerpRunSummary {
   parse_error: string | null;
   page_type: SerpPageType;
   ai_overview_present: boolean;
+  /** Where/when this SERP was sampled; unknown fields are null. */
+  sample?: {
+    provider: string;
+    location: string | null;
+    language: string | null;
+    device: string | null;
+    observed_at: string | null;
+  } | null;
   top_url_count: number;
   content_gap_count: number;
   question_count: number;

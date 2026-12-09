@@ -268,15 +268,17 @@ export function AhrefsReport() {
               </p>
             </div>
             <div className="metric-tile">
-              <p className="metric-label">AI Overviews</p>
+              <p className="metric-label">AI Overviews (sampled)</p>
               <p className="metric-value">{formatNumber(summary.ai_overviews)}</p>
-              <p className="mt-1 text-xs text-muted">{overviewShare}</p>
+              <p className="mt-1 text-xs text-muted">
+                {overviewShare} · Ahrefs SERP samples, {(reportData.country ?? "").toUpperCase() || "location not recorded"}, device not recorded
+              </p>
             </div>
             <div className="metric-tile">
-              <p className="metric-label">Avg difficulty</p>
+              <p className="metric-label">Avg difficulty (est.)</p>
               <p className="metric-value">{formatDecimal(summary.avg_difficulty)}</p>
               <p className="mt-1 text-xs text-muted">
-                Total volume {formatNumber(summary.total_volume)}
+                Total volume {formatNumber(summary.total_volume)} (est.)
               </p>
             </div>
           </div>
@@ -403,19 +405,19 @@ export function AhrefsReport() {
                                   {run.keyword}
                                 </span>
                                 <span className="shrink-0 text-xs tabular-nums text-muted">
-                                  {formatNumber(run.metrics.volume)} vol
+                                  {formatNumber(run.metrics.volume)} vol (est.)
                                 </span>
                               </span>
                               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                 <Badge variant={difficultyVariant(run.metrics.difficulty)}>
-                                  KD {formatNumber(run.metrics.difficulty)}
+                                  KD {formatNumber(run.metrics.difficulty)} (est.)
                                 </Badge>
                                 <StatusChip variant={run.serp.ai_overview.present ? "info" : "neutral"}>
-                                  {run.serp.ai_overview.present ? "AI Overview" : "No AI Overview"}
+                                  {run.serp.ai_overview.present ? "AI Overview (sampled)" : "No AI Overview (sampled)"}
                                 </StatusChip>
                                 {run.metrics.best_position !== null && (
                                   <StatusChip variant="neutral">
-                                    Best #{formatNumber(run.metrics.best_position)}
+                                    Best #{formatNumber(run.metrics.best_position)} (est.)
                                   </StatusChip>
                                 )}
                                 {run.error && <StatusChip variant="warning">No SERP rows</StatusChip>}
@@ -432,7 +434,7 @@ export function AhrefsReport() {
                 </div>
               </section>
 
-              <AhrefsRunDetail run={selected} />
+              <AhrefsRunDetail run={selected} country={reportData.country} />
             </div>
           )}
 

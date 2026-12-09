@@ -535,6 +535,29 @@ def _normalise_formats(value: Any) -> list[dict[str, Any]]:
     return rows
 
 
+def _sample_context(payload: dict[str, Any]) -> dict[str, str | None]:
+    """Pull search location/language/device from an analysis payload if recorded."""
+    sources: list[dict[str, Any]] = [payload]
+    for key in ("search_parameters", "searchParameters", "sample", "serp_sample"):
+        nested = payload.get(key)
+        if isinstance(nested, dict):
+            sources.append(nested)
+
+    def first(*keys: str) -> str | None:
+        for source in sources:
+            for key in keys:
+                value = _as_text(source.get(key))
+                if value:
+                    return value
+        return None
+
+    return {
+        "location": first("location", "gl", "country", "region"),
+        "language": first("language", "hl", "locale"),
+        "device": first("device", "device_type"),
+    }
+
+
 def _normalise_analysis(payload: dict[str, Any]) -> dict[str, Any]:
     page = payload.get("page_type_dominance")
     page = page if isinstance(page, dict) else {}
@@ -571,6 +594,7 @@ def _normalise_analysis(payload: dict[str, Any]) -> dict[str, Any]:
         "serp_features_targeted": _text_list(payload.get("serp_features_targeted")),
         "requires_human_review": review,
         "notes": _as_text(notes),
+        "sample_context": _sample_context(payload),
     }
 
 
@@ -650,6 +674,16 @@ def _empty_run(folder: str, files: list[DriveFile]) -> dict[str, Any]:
         "notes": "",
         "related_questions": [],
         "tracked_positions": [],
+        # Where/when the SERP was sampled. An AI Overview seen here is one
+        # observation for this query, place, device and time, not a fact
+        # about Google everywhere. Unknown fields stay None.
+        "sample": {
+            "provider": "SERP Drive analysis",
+            "location": None,
+            "language": None,
+            "device": None,
+            "observed_at": date,
+        },
     }
 
 
@@ -689,9 +723,11 @@ def _build_run(
 
     if analysis_payload:
         normalised = _normalise_analysis(analysis_payload)
+        sample_context = normalised.pop("sample_context")
         run.update(normalised)
         if not run["analysis_date"]:
             run["analysis_date"] = _folder_meta(folder)[0]
+        run["sample"] = {**run["sample"], **sample_context, "observed_at": run["analysis_date"]}
         if not run["keyword"]:
             run["keyword"] = _folder_meta(folder)[1]
         run["data_source"] = "analysis"
@@ -845,6 +881,7 @@ def _summary_run(run: dict[str, Any]) -> dict[str, Any]:
         "parse_error": run["parse_error"],
         "page_type": run["page_type"],
         "ai_overview_present": run["ai_overview"]["present"],
+        "sample": run.get("sample"),
         "top_url_count": len(run["top_urls"]),
         "content_gap_count": len(run["content_gaps"]),
         "question_count": len(run["related_questions"]),

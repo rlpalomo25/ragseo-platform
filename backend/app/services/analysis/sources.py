@@ -72,16 +72,50 @@ class SourceResult:
     note: str
     error: str | None = None
     totals: dict[str, Any] = field(default_factory=dict)
+    # Machine-readable reporting window, so sources collected on different
+    # dates are never presented as if they were synchronised.
+    # window_type: "range" (metrics summed/averaged over start..end) or
+    # "snapshot" (point-in-time observations dated start..end).
+    period_start: str | None = None
+    period_end: str | None = None
+    window_type: str | None = None
+    collected_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
     def coverage(self) -> dict[str, Any]:
         return {
             "status": self.status,
             "period": self.period,
+            "period_start": self.period_start,
+            "period_end": self.period_end,
+            "window_type": self.window_type,
+            "collected_at": self.collected_at,
             "count": len(self.rows),
             "note": self.note,
             "error": self.error,
             "totals": self.totals or None,
         }
+
+
+def _iso_day(value: Any) -> str | None:
+    """Return YYYY-MM-DD for a date, datetime or ISO string; None if unknown."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    text = str(value).strip()
+    if len(text) >= 10:
+        try:
+            return date.fromisoformat(text[:10]).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
+def _day_bounds(values: list[Any]) -> tuple[str | None, str | None]:
+    days = sorted(d for d in (_iso_day(v) for v in values) if d)
+    return (days[0], days[-1]) if days else (None, None)
 
 
 def _latest_export_id(db: DBSession, domain: str, dim_type: str) -> str | None:
@@ -117,6 +151,8 @@ def _gsc_adapter(db: DBSession, domain: str) -> SourceResult:
         )
         export = db.query(ExternalExport).filter(ExternalExport.id == export_id).first()
         period = "28 days"
+        period_start = _iso_day(export.period_from) if export else None
+        period_end = _iso_day(export.period_to) if export else None
         if export and export.period_from and export.period_to:
             period = (
                 f"{export.period_from.date().isoformat()} to "
@@ -151,6 +187,7 @@ def _gsc_adapter(db: DBSession, domain: str) -> SourceResult:
         return SourceResult(
             source_name="gsc", status="ok", period=period, rows=rows,
             provenance="Google Search Console",
+            period_start=period_start, period_end=period_end, window_type="range",
             note=f"{len(rows)} measured queries (searched pages are not split per query).",
         )
     except Exception as exc:  # noqa: BLE001 - one source must never fail the run
@@ -164,11 +201,13 @@ def _ga4_adapter(db: DBSession, domain: str) -> SourceResult:
     """GA4 domain totals (7 days). GA4 has no keyword dimension here."""
     try:
         since = date.today() - timedelta(days=7)
-        sessions, key_events, days = (
+        sessions, key_events, days, first_day, last_day = (
             db.query(
                 func.coalesce(func.sum(Ga4DailyMetric.sessions), 0),
                 func.coalesce(func.sum(Ga4DailyMetric.key_events), 0),
                 func.count(Ga4DailyMetric.id),
+                func.min(Ga4DailyMetric.day),
+                func.max(Ga4DailyMetric.day),
             )
             .filter(Ga4DailyMetric.domain == domain, Ga4DailyMetric.day >= since)
             .one()
@@ -182,6 +221,7 @@ def _ga4_adapter(db: DBSession, domain: str) -> SourceResult:
         return SourceResult(
             source_name="ga4", status="ok", period=f"last 7 days (from {since.isoformat()})",
             rows=[], provenance="Google Analytics 4",
+            period_start=_iso_day(first_day), period_end=_iso_day(last_day), window_type="range",
             note=(
                 f"{days} daily rows; {sessions} sessions, {key_events} key events. "
                 "GA4 is domain-level here, so it is never attributed to a keyword."
@@ -252,9 +292,11 @@ def _serp_adapter(db: DBSession, domain: str) -> SourceResult:
                 )
             )
 
+        serp_start, serp_end = _day_bounds([r.metrics.get("analysis_date") for r in rows])
         return SourceResult(
             source_name="serp", status="ok", period="Drive exports", rows=rows,
             provenance="SERP Drive Reports",
+            period_start=serp_start, period_end=serp_end, window_type="snapshot",
             note=(
                 f"{len(rows)} analysed SERP runs. Market data, not tied to one domain. "
                 "Malformed runs whose keyword is actually a paragraph are skipped."
@@ -340,7 +382,9 @@ def _ahrefs_adapter(db: DBSession, domain: str) -> SourceResult:
         )
     return SourceResult(
         source_name="ahrefs", status="ok", period="Live API", rows=rows,
-        provenance="Ahrefs", note=f"{len(rows)} keyword estimates from Ahrefs.",
+        provenance="Ahrefs",
+        period_start=date.today().isoformat(), period_end=date.today().isoformat(),
+        window_type="snapshot", note=f"{len(rows)} keyword estimates from Ahrefs.",
     )
 
 
@@ -379,7 +423,9 @@ def _ubersuggest_adapter(db: DBSession, domain: str) -> SourceResult:
             )
         return SourceResult(
             source_name="ubersuggest", status="ok", period="Latest KBT snapshot", rows=rows,
-            provenance="Ubersuggest", note=f"{len(rows)} estimated keywords.",
+            provenance="Ubersuggest",
+            period_start=_iso_day(latest - timedelta(days=30)), period_end=_iso_day(latest),
+            window_type="snapshot", note=f"{len(rows)} estimated keywords.",
         )
     except Exception as exc:  # noqa: BLE001
         return SourceResult(
@@ -392,8 +438,10 @@ def _visby_adapter(db: DBSession, domain: str) -> SourceResult:
     """Visby AI-visibility module rows (keyed by topic/insight)."""
     try:
         rows: list[SourceRow] = []
+        observed: list[Any] = []
         for module in MODULES:
             for item in module_rows(db, module=module, domain=domain, limit=100):
+                observed.append(item.get("data_as_of") or item.get("observed_at"))
                 keyword = normalize_keyword(
                     item.get("keyword") or item.get("topic") or item.get("insight")
                 )
@@ -411,9 +459,11 @@ def _visby_adapter(db: DBSession, domain: str) -> SourceResult:
                 source_name="visby", status="empty", period="Visby snapshots", rows=[],
                 provenance="Visby", note="No Visby module rows for this domain.",
             )
+        visby_start, visby_end = _day_bounds(observed)
         return SourceResult(
             source_name="visby", status="ok", period="Visby snapshots", rows=rows,
-            provenance="Visby", note=f"{len(rows)} AI-visibility rows.",
+            provenance="Visby",
+            period_start=visby_start, period_end=visby_end, window_type="snapshot", note=f"{len(rows)} AI-visibility rows.",
         )
     except Exception as exc:  # noqa: BLE001
         return SourceResult(
@@ -444,6 +494,7 @@ def _leads_adapter(db: DBSession, domain: str) -> SourceResult:
         return SourceResult(
             source_name="leads", status="ok", period="7 days", rows=[],
             provenance="Lead Summaries",
+            period_start=since.isoformat(), period_end=date.today().isoformat(), window_type="range",
             note=(
                 f"{weeks} weekly summaries; {forms} form fills, {calls} calls. "
                 "Domain-level only, so leads are not attributed to keywords."
@@ -490,6 +541,7 @@ def _calls_adapter(db: DBSession, domain: str) -> SourceResult:
         return SourceResult(
             source_name="calls", status="ok", period="7 days", rows=rows,
             provenance="Call Tracking", note=note,
+            period_start=since.isoformat(), period_end=date.today().isoformat(), window_type="range",
         )
     except Exception as exc:  # noqa: BLE001
         return SourceResult(

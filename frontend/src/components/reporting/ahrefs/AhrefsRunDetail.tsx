@@ -1,6 +1,11 @@
 import { Badge } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { StatusChip } from "@/components/ui/StatusChip";
+import {
+  AiOverviewSampleNote,
+  aiOverviewChipLabel,
+  type AiOverviewSampleContext,
+} from "@/components/reporting/AiOverviewSample";
 import type { AhrefsRun } from "@/types/ahrefsReport";
 import {
   difficultyVariant,
@@ -15,6 +20,8 @@ import {
 
 interface AhrefsRunDetailProps {
   run: AhrefsRun | null;
+  /** Ahrefs database country the SERP was sampled from. */
+  country?: string | null;
 }
 
 function ExternalLink({
@@ -48,7 +55,12 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
+/** Every Ahrefs number is a modelled third-party estimate, not first-party data. */
+function EstimateMetric({ label, value }: { label: string; value: string }) {
+  return <Metric label={`${label} (est.)`} value={value} />;
+}
+
+export function AhrefsRunDetail({ run, country = null }: AhrefsRunDetailProps) {
   if (!run) {
     return (
       <section className="panel min-w-0" aria-labelledby="ahrefs-detail-heading">
@@ -67,6 +79,12 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
 
   const { metrics, serp } = run;
   const aiOverview = serp.ai_overview;
+  const sample: AiOverviewSampleContext = {
+    provider: "Ahrefs SERP Overview",
+    location: country,
+    device: null,
+    observed_at: serp.updated_at,
+  };
 
   return (
     <section className="panel min-w-0" aria-labelledby="ahrefs-detail-heading">
@@ -83,16 +101,17 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
         </h2>
         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
           <Badge variant={difficultyVariant(metrics.difficulty)}>
-            Difficulty {formatNumber(metrics.difficulty)}
+            Difficulty {formatNumber(metrics.difficulty)} (est.)
           </Badge>
-          <StatusChip variant="neutral">Volume {formatNumber(metrics.volume)}</StatusChip>
+          <StatusChip variant="neutral">Volume {formatNumber(metrics.volume)} (est.)</StatusChip>
           <StatusChip variant="neutral">
-            Traffic potential {formatNumber(metrics.traffic_potential)}
+            Traffic potential {formatNumber(metrics.traffic_potential)} (est.)
           </StatusChip>
           <StatusChip variant={aiOverview.present ? "info" : "neutral"} icon="learning">
-            {aiOverview.present ? "AI Overview present" : "No AI Overview"}
+            {aiOverviewChipLabel(aiOverview.present)}
           </StatusChip>
         </div>
+        <AiOverviewSampleNote context={sample} className="mt-2" />
       </div>
 
       {run.error && (
@@ -105,11 +124,15 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
       )}
 
       <dl className="grid gap-2 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Global volume" value={formatNumber(metrics.global_volume)} />
-        <Metric label="CPC (USD)" value={metrics.cpc === null ? "—" : `$${formatDecimal(metrics.cpc / 100, 2)}`} />
-        <Metric label="Our traffic" value={formatNumber(metrics.traffic)} />
-        <Metric label="Best position" value={formatNumber(metrics.best_position)} />
+        <EstimateMetric label="Global volume" value={formatNumber(metrics.global_volume)} />
+        <EstimateMetric label="CPC (USD)" value={metrics.cpc === null ? "—" : `$${formatDecimal(metrics.cpc / 100, 2)}`} />
+        <EstimateMetric label="Our traffic" value={formatNumber(metrics.traffic)} />
+        <EstimateMetric label="Best position" value={formatNumber(metrics.best_position)} />
       </dl>
+      <p className="px-5 pb-3 text-xs text-muted">
+        All Ahrefs figures are modelled estimates from Ahrefs&apos; own crawl and clickstream data.
+        They are not Search Console, GA4 or other measured first-party data.
+      </p>
 
       {serp.target_positions.length > 0 && (
         <section className="border-t border-line-soft px-5 py-5" aria-labelledby="ahrefs-targets-heading">
@@ -117,7 +140,7 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
             Tracked domains
           </h3>
           <p className="mt-1 text-xs text-muted">
-            Position in this SERP snapshot. A dash means the domain is outside the returned
+            Position in this Ahrefs SERP snapshot (estimate, not a GSC average). A dash means the domain is outside the returned
             positions or has no organic data for this keyword.
           </p>
           <div className="mt-3 overflow-x-auto">
@@ -126,7 +149,7 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
               <thead>
                 <tr className="border-b border-line-soft text-xs uppercase tracking-[0.08em] text-muted">
                   <th scope="col" className="py-2 pr-3 font-medium">Domain</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">Position</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Position (est.)</th>
                   <th scope="col" className="py-2 font-medium">Landing page</th>
                 </tr>
               </thead>
@@ -216,8 +239,8 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
                   <th scope="col" className="py-2 pr-3 font-medium">#</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Result</th>
                   <th scope="col" className="py-2 pr-3 font-medium">Type</th>
-                  <th scope="col" className="py-2 pr-3 font-medium">DR</th>
-                  <th scope="col" className="py-2 font-medium">Traffic</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">DR (est.)</th>
+                  <th scope="col" className="py-2 font-medium">Traffic (est.)</th>
                 </tr>
               </thead>
               <tbody>
@@ -266,9 +289,10 @@ export function AhrefsRunDetail({ run }: AhrefsRunDetailProps) {
             AI Overview sources
           </h3>
           <p className="mt-1 text-xs text-muted">
-            Ahrefs flags an AI Overview for this SERP. Sources are the result URLs it attributes
-            to the overview.
+            Ahrefs flagged an AI Overview in its sample of this SERP. Sources are the result URLs it
+            attributes to the overview.
           </p>
+          <AiOverviewSampleNote context={sample} className="mt-1" />
           {aiOverview.urls.length === 0 ? (
             <p className="mt-3 text-sm text-muted">No source URLs were returned.</p>
           ) : (
