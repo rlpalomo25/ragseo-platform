@@ -12,8 +12,15 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://ragseo:changeme@localhost:5432/ragseo"
     redis_url: str = "redis://localhost:6379"
     anthropic_api_key: str = ""
-    llm_model: str = "claude-sonnet-4-6"  # claude-sonnet-4-5 was retired Nov 30, 2026
+    llm_model: str = "claude-sonnet-5-5"  # current Sonnet (4-5 retired Nov 30, 2026)
     llm_max_tokens: int = 8000
+    # Claude 5.x models think before answering by default, and thinking tokens
+    # count against max_tokens. This headroom is added to every request's
+    # max_tokens on those models so thinking cannot truncate the reply.
+    llm_thinking_headroom_tokens: int = 16000
+    # Optional effort level for 5.x models ("low" | "medium" | "high").
+    # Empty -> the API default (high). Lower = cheaper and faster, less thinking.
+    llm_effort: str = ""
     # Structured planning stages (Intel Pack, Strategist, Execution Plan, full
     # plan) return large JSON documents; 8000 tokens truncates a full Doc 153
     # plan, which then fails with no fallback by design.
@@ -35,6 +42,9 @@ class Settings(BaseSettings):
     chat_heartbeat_seconds: float = 15.0
     chat_max_tokens: int = 2048
     chat_model: str = ""  # empty -> llm_model
+    # Chat answers must land inside chat_timeout_seconds, so 5.x models run
+    # at low effort there (short or no thinking). Empty -> API default.
+    chat_effort: str = "low"
     chat_retrieval_top_k: int = 10
     chat_history_messages: int = 20
     chat_history_chars: int = 8000

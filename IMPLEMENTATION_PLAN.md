@@ -16,7 +16,7 @@ comparison job reached `awaiting_approval`, audit verdict `pass`, and the
 Approve flow moved it to `approved`.
 
 **Stack:** FastAPI · PostgreSQL 16 + pgvector · Redis/Celery · Next.js 14 ·
-Anthropic Claude (`claude-sonnet-4-5`) · Voyage AI embeddings (optional, key not yet set)
+Anthropic Claude (`claude-sonnet-5-5`) · Voyage AI embeddings (optional, key not yet set)
 
 ---
 
@@ -62,7 +62,7 @@ Anthropic Claude (`claude-sonnet-4-5`) · Voyage AI embeddings (optional, key no
   draft preview + audit findings + Approve/Cancel; "Pipeline" nav item
 
 ### Config added today
-- `LLM_MODEL` (default `claude-sonnet-4-5`) and `LLM_MAX_TOKENS` in Settings
+- `LLM_MODEL` (default `claude-sonnet-5-5`) and `LLM_MAX_TOKENS` in Settings
 - Token budgets: writer 16000, auditor 16384, router 2048
 - `call_llm` raises explicit error on `stop_reason == "max_tokens"` (truncation
   guard — no more mysterious JSON parse failures)
@@ -73,7 +73,7 @@ Anthropic Claude (`claude-sonnet-4-5`) · Voyage AI embeddings (optional, key no
 
 | # | Stage reached | Outcome | Fix applied |
 |---|---------------|---------|-------------|
-| 1 | router | 404 — model `claude-sonnet-4-20250514` retired | Model now configurable; default `claude-sonnet-4-5` |
+| 1 | router | 404 — model `claude-sonnet-4-20250514` retired | Model now configurable; default `claude-sonnet-4-5` (now `claude-sonnet-5-5`) |
 | 2 | auditor | Unparseable JSON — verdict truncated at 4096 tok | Truncation guard + auditor→8192 |
 | 3 | auditor | Truncated again at 8192 | Brevity rules in prompt (only fail/warn findings, ≤25-word notes) + auditor→16384 |
 | 4 | **revision loop** | Router ✅ Writer ✅ Auditor returned rigorous FAIL (11 critical findings citing Doc 316-C structure, component classes, metadata rules) → auto-revision dispatched, `revision_count=1` | Revision writer truncated at 8000 → **writer→16000 (in code, not yet deployed)** |
@@ -267,7 +267,7 @@ curl -X POST http://localhost:8000/api/ingest/reingest -b /tmp/opencode/ragseo-c
 | Human gate | writer + admin roles can approve |
 | Oversized doctrine chunks | Kept intact (strategic-integrity rule, Doc 122) |
 | Auditor truncation strategy | Prompt-side brevity + high ceiling + hard truncation error |
-| LLM model | `claude-sonnet-4-5` via `LLM_MODEL` env override |
+| LLM model | `claude-sonnet-5-5` via `LLM_MODEL` env override |
 | Doc 192 publish-readiness (Sept 9) | Scoped to Phase 4 until packaging lands: `scope: content\|packaging` findings, demote packaging criticals, recompute verdict (`SCOPE_PACKAGING_CHECKS`=true) |
 | LLM schema drift (Sept 9) | Lenient coercion over hard failure for enum/type drift (auditor status/scope, writer meta); retry once on unparseable JSON |
 | Writer meta visibility (Sept 9) | Auditor is given the writer's actual meta block ("Draft Metadata") instead of assuming YAML front matter |

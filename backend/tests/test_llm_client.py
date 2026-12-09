@@ -41,4 +41,61 @@ def test_overloaded_call_recovers_on_retry(monkeypatch):
 
     assert llm_client.call_llm("system", "hi", max_tokens=16000) == "done"
     assert len(calls) == 2
-    assert calls[0]["max_tokens"] == 16000
+    assert calls[0]["max_tokens"] == 16000 + llm_client.settings.llm_thinking_headroom_tokens
+
+
+def _capture_client(monkeypatch, response):
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        return response
+
+    monkeypatch.setattr(
+        llm_client, "get_llm_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=create))
+    )
+    return calls
+
+
+def test_default_model_is_current_sonnet():
+    assert llm_client.settings.llm_model == "claude-sonnet-5-5"
+
+
+def test_thinking_blocks_are_skipped(monkeypatch):
+    response = SimpleNamespace(
+        stop_reason="end_turn",
+        content=[
+            SimpleNamespace(type="thinking", thinking="", text=None),
+            SimpleNamespace(type="text", text="hello "),
+            SimpleNamespace(type="text", text="world"),
+        ],
+    )
+    _capture_client(monkeypatch, response)
+    assert llm_client.call_llm("s", "u", model="claude-sonnet-5-5") == "hello world"
+
+
+def test_refusal_raises(monkeypatch):
+    response = SimpleNamespace(stop_reason="refusal", content=[])
+    _capture_client(monkeypatch, response)
+    with pytest.raises(ValueError, match="refusal"):
+        llm_client.call_llm("s", "u", model="claude-sonnet-5-5")
+
+
+def test_thinking_models_get_headroom_and_effort(monkeypatch):
+    monkeypatch.setattr(llm_client.settings, "llm_thinking_headroom_tokens", 16000)
+    monkeypatch.setattr(llm_client.settings, "llm_effort", "medium")
+    ok = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text="x")])
+    calls = _capture_client(monkeypatch, ok)
+    llm_client.call_llm("s", "u", model="claude-sonnet-5-5", max_tokens=8000)
+    assert calls[0]["max_tokens"] == 24000
+    assert calls[0]["extra_body"] == {"output_config": {"effort": "medium"}}
+    for forbidden in ("temperature", "top_p", "top_k", "thinking"):
+        assert forbidden not in calls[0]
+
+
+def test_older_models_get_plain_request(monkeypatch):
+    ok = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text="x")])
+    calls = _capture_client(monkeypatch, ok)
+    llm_client.call_llm("s", "u", model="claude-sonnet-4-6", max_tokens=8000)
+    assert calls[0]["max_tokens"] == 8000
+    assert "extra_body" not in calls[0]

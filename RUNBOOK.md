@@ -8,7 +8,7 @@ Start with MasterShield.
 1. `git pull origin main`
 2. Rebuild and restart: `docker compose up -d --build backend celery-worker celery-beat frontend`
    (migrations run on their own).
-3. In `.env`, check that `ANTHROPIC_API_KEY` is set. Optional: `LLM_MODEL` (default `claude-sonnet-4-5`).
+3. In `.env`, check that `ANTHROPIC_API_KEY` is set. Optional: `LLM_MODEL` (default `claude-sonnet-5-5`). If `.env` pins `LLM_MODEL` or `CHAT_MODEL` to an older model, change it to `claude-sonnet-5-5` or delete the line.
 4. Load the refreshed doctrine. As admin, call `POST /api/ingest/reingest`, or wait for the hourly reconcile.
    Doctrine now comes from `backend/doctrine/` in this repo (see `DOCTRINE_SYNC.md`), not from the parent folder.
 

@@ -638,6 +638,7 @@ def complete_turn(db: DBSession, thread: ChatThread, user_text: str) -> ChatMess
         model=settings.chat_model or None,
         max_tokens=settings.chat_max_tokens,
         timeout=settings.chat_timeout_seconds,
+        effort=settings.chat_effort,
     )
     return finalize_turn(db, thread, prepared, answer)
 
@@ -762,6 +763,7 @@ async def stream_turn(
                         timeout=settings.chat_timeout_seconds,
                         max_retries=settings.chat_max_retries,
                         deadline_seconds=settings.chat_deadline_seconds or None,
+                        effort=settings.chat_effort,
                         usage_out=usage,
                     ),
                     settings.chat_heartbeat_seconds,

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from typing import TYPE_CHECKING
 
@@ -31,6 +32,41 @@ _async_client: anthropic.AsyncAnthropic | None = None
 # faults) and 529 (Anthropic "overloaded", the most common transient error). 4xx client errors (bad request, auth, ...) are NOT retried — they
 # will never succeed on a second attempt.
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504, 529}
+
+
+# Claude 5.x models (Sonnet/Opus/Haiku 5.5, Fable 5.x) run adaptive thinking
+# by default: the response may start with ``thinking`` blocks, and thinking
+# tokens count against max_tokens.
+_THINKING_MODEL_RE = re.compile(r"^claude-(sonnet|opus|haiku|fable|mythos)-5")
+
+
+def _thinks_by_default(model: str) -> bool:
+    return bool(_THINKING_MODEL_RE.match(model or ""))
+
+
+def _request_kwargs(model: str, max_tokens: int, effort: str | None) -> dict:
+    """max_tokens (plus thinking headroom) and effort for ``model``.
+
+    No temperature/top_p/prefill is ever sent: 5.x models reject them.
+    """
+    if not _thinks_by_default(model):
+        return {"max_tokens": max_tokens}
+    kwargs: dict = {"max_tokens": max_tokens + max(0, settings.llm_thinking_headroom_tokens)}
+    effort = (effort if effort is not None else settings.llm_effort) or ""
+    if effort:
+        # anthropic 0.39 predates output_config; send it as a raw body field.
+        kwargs["extra_body"] = {"output_config": {"effort": effort}}
+    return kwargs
+
+
+def _response_text(response) -> str:
+    """Join the text blocks; skip thinking (and any other) blocks."""
+    parts = [
+        getattr(block, "text", None) or ""
+        for block in (response.content or [])
+        if getattr(block, "type", "text") == "text"
+    ]
+    return "".join(parts)
 
 
 def _is_retryable(exc: Exception) -> bool:
@@ -73,19 +109,22 @@ def call_llm_messages(
     model: str | None = None,
     max_tokens: int | None = None,
     timeout: float | None = None,
+    effort: str | None = None,
 ) -> str:
     """Call the model with a full message list (chat history aware)."""
     client = get_llm_client()
+    model = model or settings.llm_model
+    request_kwargs = _request_kwargs(model, max_tokens or settings.llm_max_tokens, effort)
 
     last_error: Exception | None = None
     response = None
     for attempt in range(settings.llm_max_retries + 1):
         try:
             response = client.messages.create(
-                model=model or settings.llm_model,
-                max_tokens=max_tokens or settings.llm_max_tokens,
+                model=model,
                 system=system_prompt,
                 messages=messages,
+                **request_kwargs,
                 **({"timeout": timeout} if timeout is not None else {}),
             )
             break
@@ -115,7 +154,12 @@ def call_llm_messages(
             f"LLM output truncated at max_tokens={response.usage.output_tokens} "
             "(raise the token budget for this agent)"
         )
-    return response.content[0].text
+    if response.stop_reason == "refusal":
+        raise ValueError("LLM declined to answer this request (stop_reason=refusal)")
+    text = _response_text(response)
+    if not text.strip():
+        raise ValueError("LLM returned no text content")
+    return text
 
 
 def call_llm(
@@ -141,6 +185,7 @@ async def stream_llm(
     usage_out: dict | None = None,
     max_retries: int | None = None,
     deadline_seconds: float | None = None,
+    effort: str | None = None,
 ):
     """Yield text deltas from the model.
 
@@ -152,19 +197,22 @@ async def stream_llm(
     client = get_async_llm_client()
     attempts = (settings.llm_max_retries if max_retries is None else max_retries) + 1
     started = time.monotonic()
+    model = model or settings.llm_model
+    request_kwargs = _request_kwargs(model, max_tokens or settings.chat_max_tokens, effort)
 
     for attempt in range(attempts):
         yielded = False
         try:
             async with client.messages.stream(
-                model=model or settings.llm_model,
-                max_tokens=max_tokens or settings.chat_max_tokens,
+                model=model,
                 system=system_prompt,
                 messages=messages,
+                **request_kwargs,
                 **({"timeout": timeout} if timeout is not None else {}),
             ) as stream:
                 # anthropic 0.39 exposes raw events, not a `text_stream`
-                # helper; filter the text deltas explicitly.
+                # helper; filter the text deltas explicitly (this also drops
+                # thinking deltas from 5.x models).
                 async for event in stream:
                     if event.type != "content_block_delta":
                         continue
