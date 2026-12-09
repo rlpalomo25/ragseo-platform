@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models import AnalysisKeywordSignal, IntelPackBatch, RouterDecision, RouterDecisionBatch
 from app.schemas.router_decision import RouterDecisionBatch as RouterDecisionBatchSchema
-from app.services.agents.llm_output import extract_json
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.analysis.page_map import (
     match_keywords,
     normalise_keyword as normalise_page_map_keyword,
@@ -113,7 +113,7 @@ def generate_router_decision(db: DBSession, run_id: str) -> RouterDecisionBatch 
     if not intel_batch or len(intel_batch.packs) == 0:
         return None
 
-    doctrine, provenance = load_governing_docs(db, ["306", "111", "220"], max_chars_each=12000)
+    doctrine, provenance = load_governing_docs(db, ["306", "111", "220"], max_chars_each=get_settings().agent_doc_max_chars)
     fallback = False
     errors: list[dict] = []
     payload: dict[str, Any]
@@ -122,14 +122,14 @@ def generate_router_decision(db: DBSession, run_id: str) -> RouterDecisionBatch 
         settings = get_settings()
         if not settings.anthropic_api_key:
             raise RuntimeError("Router Analyst unavailable")
-        response = call_llm(
+        validated = generate_validated(
+            call_llm,
             system_prompt="You are Doc 306 Router. Return only valid JSON.",
             user_message=_prompt(doctrine, intel_batch.packs),
+            validate=lambda r: RouterDecisionBatchSchema.model_validate(extract_json(r) or {}),
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-        payload = extract_json(response) or {}
-        validated = RouterDecisionBatchSchema.model_validate(payload)
     except Exception as exc:  # noqa: BLE001 - routing must degrade visibly
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)

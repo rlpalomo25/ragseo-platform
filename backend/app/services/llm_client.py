@@ -29,8 +29,9 @@ _client: anthropic.Anthropic | None = None
 _async_client: anthropic.AsyncAnthropic | None = None
 
 # Status codes worth a retry: 429 (rate limit), 5xx (transient server
-# faults) and 529 (Anthropic "overloaded", the most common transient error). 4xx client errors (bad request, auth, ...) are NOT retried — they
-# will never succeed on a second attempt.
+# faults) and 529 (Anthropic "overloaded", the most common transient error).
+# 4xx client errors (bad request, auth, ...) are NOT retried — they will never
+# succeed on a second attempt.
 _RETRYABLE_STATUS = {429, 500, 502, 503, 504, 529}
 
 

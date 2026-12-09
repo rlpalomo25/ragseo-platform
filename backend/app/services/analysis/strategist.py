@@ -17,7 +17,7 @@ from app.models import (
 from app.schemas.strategic_directive import (
     StrategicDirectiveBatch as StrategicDirectiveBatchSchema,
 )
-from app.services.agents.llm_output import extract_json
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.doctrine import load_governing_docs
 from app.services.llm_client import call_llm
 
@@ -117,7 +117,7 @@ def generate_strategic_directives(db: DBSession, run_id: str) -> StrategicDirect
     if not router_batch or not router_batch.decisions:
         return None
 
-    doctrine, provenance = load_governing_docs(db, ["304", "306", "300", "111"], max_chars_each=12000)
+    doctrine, provenance = load_governing_docs(db, ["304", "306", "300", "111"], max_chars_each=get_settings().agent_doc_max_chars)
     decisions = list(router_batch.decisions)
     expected_ids = {str(decision.id) for decision in decisions}
     fallback = False
@@ -128,17 +128,25 @@ def generate_strategic_directives(db: DBSession, run_id: str) -> StrategicDirect
         settings = get_settings()
         if not settings.anthropic_api_key:
             raise RuntimeError("Strategist unavailable")
-        response = call_llm(
+
+        def _validate(response: str) -> StrategicDirectiveBatchSchema:
+            result = StrategicDirectiveBatchSchema.model_validate(extract_json(response) or {})
+            actual_ids = {item.router_decision_id for item in result.directives}
+            if actual_ids != expected_ids or len(result.directives) != len(decisions):
+                raise ValueError(
+                    "Strategist output must contain exactly one directive per Router Decision "
+                    f"(expected ids: {sorted(expected_ids)})"
+                )
+            return result
+
+        validated = generate_validated(
+            call_llm,
             system_prompt="You are Doc 304 Strategist. Return only valid JSON.",
             user_message=_prompt(doctrine, decisions),
+            validate=_validate,
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-        payload = extract_json(response) or {}
-        validated = StrategicDirectiveBatchSchema.model_validate(payload)
-        actual_ids = {item.router_decision_id for item in validated.directives}
-        if actual_ids != expected_ids or len(validated.directives) != len(decisions):
-            raise ValueError("Strategist output must contain exactly one directive per Router Decision")
     except Exception as exc:  # noqa: BLE001 - stage must degrade visibly
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)

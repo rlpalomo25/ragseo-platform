@@ -4,6 +4,7 @@ import json
 from sqlalchemy.orm import Session as DBSession
 
 from app.services.agent_runner import build_retrieval_context
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.doctrine import detect_brand
 from app.services.external_data import build_market_context
 from app.services.learning_loop import build_learning_context
@@ -91,21 +92,36 @@ def run_router(db: DBSession, input_data: dict) -> dict:
 
 Classify this request and return your JSON routing decision. Base applicable_docs on the retrieved excerpts plus your own doctrine knowledge."""
 
-    response = call_llm(
-        system_prompt=ROUTER_SYSTEM_PROMPT,
-        user_message=user_message,
-        max_tokens=2048,
-    )
+    def _parse(text: str) -> dict:
+        json_str = text
+        if "```json" in json_str:
+            json_str = json_str.split("```json")[1].split("```")[0]
+        elif "```" in json_str:
+            json_str = json_str.split("```")[1].split("```")[0]
+        try:
+            parsed = json.loads(json_str.strip())
+        except json.JSONDecodeError:
+            parsed = extract_json(text)
+        if not isinstance(parsed, dict):
+            raise ValueError("Router reply was not a JSON object")
+        return parsed
 
-    json_str = response
-    if "```json" in json_str:
-        json_str = json_str.split("```json")[1].split("```")[0]
-    elif "```" in json_str:
-        json_str = json_str.split("```")[1].split("```")[0]
+    raw: dict[str, str] = {}
+
+    def _call(**kwargs) -> str:
+        raw["response"] = call_llm(**kwargs)
+        return raw["response"]
 
     try:
-        result = json.loads(json_str.strip())
-    except json.JSONDecodeError:
+        result = generate_validated(
+            _call,
+            system_prompt=ROUTER_SYSTEM_PROMPT,
+            user_message=user_message,
+            validate=_parse,
+            max_tokens=2048,
+        )
+    except ValueError:
+        response = raw.get("response", "")
         result = {
             "intent": "unknown",
             "brand": "unknown",

@@ -1,9 +1,9 @@
 """Doc 300 Intel Pack generation, validation, and persistence."""
 
-from datetime import date
 import json
 import logging
 import re
+from datetime import date
 from typing import Any
 from uuid import uuid4
 
@@ -16,6 +16,9 @@ from app.schemas.intel_pack import IntelPackBatch as IntelPackBatchSchema
 from app.services.agents.llm_output import extract_json
 from app.services.doctrine import load_governing_docs
 from app.services.llm_client import call_llm
+
+INTEL_DOCS = ["300", "111", "150", "306"]  # Doc 210 is archived (not in the Source Manifest)
+
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +156,7 @@ def _generate_payload(
     validation_feedback: str | None = None,
 ) -> tuple[dict, list[dict], bool]:
     doctrine, provenance = load_governing_docs(
-        db, ["300", "111", "210", "150", "306"], max_chars_each=12000
+        db, INTEL_DOCS, max_chars_each=get_settings().agent_doc_max_chars
     )
     settings = get_settings()
     if not settings.anthropic_api_key:
@@ -199,7 +202,7 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
 
     if len(signals) < 2:
         _, provenance = load_governing_docs(
-            db, ["300", "111", "210", "150", "306"], max_chars_each=12000
+            db, INTEL_DOCS, max_chars_each=get_settings().agent_doc_max_chars
         )
         batch = IntelPackBatch(
             id=uuid4(),
@@ -250,7 +253,7 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
             validated = None
         if not provenance:
             _, provenance = load_governing_docs(
-                db, ["300", "111", "210", "150", "306"], max_chars_each=12000
+                db, INTEL_DOCS, max_chars_each=get_settings().agent_doc_max_chars
             )
         if validated is None:
             try:

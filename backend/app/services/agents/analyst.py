@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session as DBSession
 
+from app.config import get_settings
 from app.services.agent_runner import build_retrieval_context
 from app.services.agents.llm_output import extract_json
 from app.services.doctrine import load_governing_docs
@@ -192,12 +193,14 @@ def analyze_keyword_batch(
         )
 
     # Doc 300 explicitly requires these governing documents before analysis.
+    # Doc 210 is left out: it is only in the old Drive archive, not the Source
+    # Manifest, so loading it would only add a NOT FOUND marker.
     # load_governing_docs inserts a visible NOT FOUND marker when a required
     # document is absent, so the Analyst cannot silently invent coverage.
     governing_context, doctrine_provenance = load_governing_docs(
         db,
-        ["300", "111", "210", "150", "306"],
-        max_chars_each=12000,
+        ["300", "111", "150", "306"],
+        max_chars_each=get_settings().agent_doc_max_chars,
     )
     supplementary_context, _ = build_retrieval_context(
         db, "Doc 300 keyword revenue signal analysis", top_k=4,

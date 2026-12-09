@@ -31,7 +31,7 @@ from app.schemas.execution_plan import (
     ExecutionPlanBatch as ExecutionPlanBatchSchema,
 )
 from app.schemas.page_map import PageMapMatch
-from app.services.agents.llm_output import extract_json
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.analysis.page_map import (
     match_keywords,
     normalise_keyword as normalise_page_map_keyword,
@@ -511,7 +511,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
     if not directive_batch or not directive_batch.directives:
         return None
 
-    doctrine, provenance = load_governing_docs(db, ["153", "193", "304", "155"], max_chars_each=12000)
+    doctrine, provenance = load_governing_docs(db, ["153", "193", "304", "155"], max_chars_each=get_settings().agent_doc_max_chars)
     directives = list(directive_batch.directives)
     expected_ids = {str(d.id) for d in directives}
 
@@ -531,17 +531,25 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
         settings = get_settings()
         if not settings.anthropic_api_key:
             raise RuntimeError("Execution Planner unavailable")
-        response = call_llm(
+
+        def _validate(response: str) -> ExecutionPlanBatchSchema:
+            result = ExecutionPlanBatchSchema.model_validate(extract_json(response) or {})
+            actual_ids = {p.strategic_directive_id for p in result.plans}
+            if actual_ids != expected_ids or len(result.plans) != len(directives):
+                raise ValueError(
+                    "Execution Plan output must contain exactly one plan per Strategic Directive "
+                    f"(expected ids: {sorted(expected_ids)})"
+                )
+            return result
+
+        validated = generate_validated(
+            call_llm,
             system_prompt="You are Doc 153 Execution Plan Generator. Return only valid JSON.",
             user_message=_prompt(doctrine, directives, serp_data, page_map_data),
+            validate=_validate,
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-        payload = extract_json(response) or {}
-        validated = ExecutionPlanBatchSchema.model_validate(payload)
-        actual_ids = {p.strategic_directive_id for p in validated.plans}
-        if actual_ids != expected_ids or len(validated.plans) != len(directives):
-            raise ValueError("Execution Plan output must contain exactly one plan per Strategic Directive")
     except Exception as exc:  # noqa: BLE001 - stage must degrade visibly
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)

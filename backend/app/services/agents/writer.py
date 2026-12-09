@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.services.agent_runner import build_retrieval_context
 from app.services.agents.llm_output import (
+    generate_validated,
     parse_meta_content_response,
 )
 from app.services.doctrine import (
@@ -207,17 +208,25 @@ invent anything it does not contain.
 
     user_message += "\nWrite the draft now, following the output format exactly."
 
-    response = call_llm(
+    def _parse(response: str) -> tuple[dict, str]:
+        meta_raw, content = parse_meta_content_response(response)
+        try:
+            parsed_meta = WriterMeta(**meta_raw).model_dump()
+        except ValidationError as e:
+            raise ValueError(f"Writer meta block failed validation: {e}") from e
+        if not content.strip():
+            raise ValueError("Writer returned an empty article body")
+        return parsed_meta, content
+
+    # One repair attempt: a malformed meta block re-prompts with the errors
+    # instead of failing the whole job.
+    meta, content_markdown = generate_validated(
+        call_llm,
         system_prompt=WRITER_SYSTEM_PROMPT,
         user_message=user_message,
+        validate=_parse,
         max_tokens=16000,
     )
-
-    meta_raw, content_markdown = parse_meta_content_response(response)
-    try:
-        meta = WriterMeta(**meta_raw).model_dump()
-    except ValidationError as e:
-        raise ValueError(f"Writer meta block failed validation: {e}") from e
 
     execution_plan = input_data.get("execution_plan")
     if execution_plan:

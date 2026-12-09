@@ -5,7 +5,6 @@ from types import SimpleNamespace
 import httpx
 import pytest
 from anthropic import APIStatusError
-
 from app.services import llm_client
 
 

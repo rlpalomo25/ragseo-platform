@@ -85,3 +85,49 @@ def parse_meta_content_response(text: str) -> tuple[dict, str]:
         raise ValueError("LLM meta block is not a JSON object")
 
     return meta, content
+
+
+REPAIR_NOTE = """
+
+## Your previous answer was rejected
+It failed validation with these errors:
+{errors}
+
+Return the complete corrected answer in the same format. Fix every error above;
+keep everything else the same."""
+
+
+def _short_error(exc: Exception, limit: int = 4000) -> str:
+    try:
+        from pydantic import ValidationError
+
+        if isinstance(exc, ValidationError):
+            lines = [
+                f"- {'.'.join(str(p) for p in err.get('loc', ()))}: {err.get('msg')}"
+                for err in exc.errors()[:40]
+            ]
+            return "\n".join(lines)[:limit]
+    except ImportError:  # pragma: no cover
+        pass
+    return f"- {exc}"[:limit]
+
+
+def generate_validated(call, *, system_prompt: str, user_message: str, validate, attempts: int = 2, **kwargs):
+    """Call the model and validate; on a validation failure, retry once with the errors.
+
+    ``call`` is the caller's ``call_llm`` (so tests can patch it per module).
+    ``validate(response_text)`` returns the parsed result or raises
+    ``ValueError``/``ValidationError``. Errors raised by ``call`` itself
+    (API failures, truncation) are never retried here — the client already
+    retried transient faults and a truncated reply would only truncate again.
+    """
+    message = user_message
+    for attempt in range(attempts):
+        response = call(system_prompt=system_prompt, user_message=message, **kwargs)
+        try:
+            return validate(response)
+        except ValueError as exc:  # pydantic ValidationError is a ValueError
+            if attempt >= attempts - 1:
+                raise
+            message = user_message + REPAIR_NOTE.format(errors=_short_error(exc))
+    raise AssertionError("unreachable")

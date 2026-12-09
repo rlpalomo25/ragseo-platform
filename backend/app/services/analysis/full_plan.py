@@ -46,7 +46,7 @@ from app.config import get_settings
 from app.models import ExecutionPlanBatch as ExecutionPlanBatchModel
 from app.models import ExecutionPlanItem, StrategicDirective
 from app.schemas.execution_plan import DECISION_AXIS_PENDING, FullExecutionPlan
-from app.services.agents.llm_output import extract_json
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.analysis.execution_planner import (
     _collect_serp_intelligence,
     is_fallback_skeleton,
@@ -453,17 +453,17 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
         settings = get_settings()
         if not settings.anthropic_api_key:
             raise RuntimeError("Execution Planner Phase 2 unavailable: no Anthropic API key configured")
-        response = call_llm(
+        validated = generate_validated(
+            call_llm,
             system_prompt=(
                 "You are Doc 153 Execution Plan Generator, Phase 2 (Structured JSON). "
                 "Return only valid JSON for a single FullExecutionPlan object, not a list."
             ),
             user_message=_prompt_full_plan(doctrine, plan, skeleton, directive, serp),
+            validate=lambda r: FullExecutionPlan.model_validate(extract_json(r) or {}),
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-        payload = extract_json(response) or {}
-        validated = FullExecutionPlan.model_validate(payload)
     except Exception as exc:  # noqa: BLE001 - stage must degrade visibly, never raise to the caller
         logger.warning(
             "Full plan generation unavailable for %s: %s", plan.execution_plan_id, exc
