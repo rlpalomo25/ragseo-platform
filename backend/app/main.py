@@ -13,6 +13,7 @@ from app.routers import (
     auth,
     calendar,
     chat,
+    dataforseo,
     documents,
     ga4,
     gsc,
@@ -74,6 +75,7 @@ app.include_router(ahrefs.router, prefix="/api", tags=["ahrefs"])
 app.include_router(atp.router, prefix="/api", tags=["atp"])
 app.include_router(alsoasked.router, prefix="/api", tags=["alsoasked"])
 app.include_router(ubersuggest.router, prefix="/api", tags=["ubersuggest"])
+app.include_router(dataforseo.router, prefix="/api", tags=["dataforseo"])
 app.include_router(visby.router, prefix="/api", tags=["visby"])
 app.include_router(serp.router, prefix="/api", tags=["serp"])
 app.include_router(analysis.router, prefix="/api", tags=["analysis"])

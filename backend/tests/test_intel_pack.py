@@ -78,6 +78,8 @@ def test_fallback_is_explicitly_review_required():
         revenue_signal_reason = "No keyword-level conversion evidence."
         data_confidence = "low"
         serp_top_competitor = None
+        dataforseo_volume = None
+        dataforseo_trend = None
         ubersuggest_volume = None
         ahrefs_volume = None
         ubersuggest_trend = None

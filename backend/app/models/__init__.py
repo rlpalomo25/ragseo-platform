@@ -25,6 +25,7 @@ from app.models.atp import (
 from app.models.audit import AuditLog
 from app.models.calendar import ContentCalendarEntry
 from app.models.chat import ChatMessage, ChatThread
+from app.models.dataforseo import DataForSeoSnapshot
 from app.models.document import DocReference, Document
 from app.models.external import (
     AIOverviewImpressions,
@@ -88,6 +89,7 @@ __all__ = [
     "ChatMessage",
     "ChatThread",
     "ContentCalendarEntry",
+    "DataForSeoSnapshot",
     "ContentPerformanceSnapshot",
     "ContentPublication",
     "DocReference",

@@ -90,6 +90,8 @@ def _signal_to_evidence(signal: KeywordSignal) -> dict:
         evidence["ahrefs"] = signal.ahrefs
     if signal.ubersuggest:
         evidence["ubersuggest"] = signal.ubersuggest
+    if signal.dataforseo:
+        evidence["dataforseo"] = signal.dataforseo
     if signal.visby:
         evidence["visby"] = signal.visby
     if signal.leads:
@@ -390,6 +392,11 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
                     ubersuggest_difficulty=signal.ubersuggest.get("difficulty"),
                     ubersuggest_trend=signal.ubersuggest.get("trend"),
                     ubersuggest_provenance="Ubersuggest KBT" if signal.ubersuggest else None,
+                    dataforseo_volume=signal.dataforseo.get("volume"),
+                    dataforseo_difficulty=signal.dataforseo.get("difficulty"),
+                    dataforseo_cpc=signal.dataforseo.get("cpc"),
+                    dataforseo_trend=signal.dataforseo.get("trend"),
+                    dataforseo_provenance="DataForSEO API" if signal.dataforseo else None,
                     visby_ai_visibility=signal.visby.get("ai_visibility"),
                     visby_citation_count=signal.visby.get("citation_count"),
                     visby_provenance="Visby" if signal.visby else None,

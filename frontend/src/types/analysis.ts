@@ -662,6 +662,14 @@ export interface KeywordDetail {
     provenance: string | null;
     period?: ReportingPeriod | null;
   } | null;
+  dataforseo?: {
+    volume: number | null;
+    difficulty: number | null;
+    cpc: number | null;
+    trend: string | null;
+    provenance: string | null;
+    period?: ReportingPeriod | null;
+  } | null;
   visby: {
     ai_visibility: number | null;
     citation_count: number | null;

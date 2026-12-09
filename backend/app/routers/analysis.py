@@ -173,6 +173,7 @@ def get_run_stats(
         "serp": False,
         "ahrefs": False,
         "ubersuggest": False,
+        "dataforseo": False,
         "visby": False,
         "leads": False,
         "calls": False,
@@ -239,6 +240,10 @@ def get_run_stats(
             kw.ubersuggest_volume is not None or kw.ubersuggest_difficulty is not None
         ):
             source_checks["ubersuggest"] = True
+        if not source_checks["dataforseo"] and (
+            kw.dataforseo_volume is not None or kw.dataforseo_difficulty is not None
+        ):
+            source_checks["dataforseo"] = True
         if not source_checks["visby"] and (
             kw.visby_ai_visibility is not None or kw.visby_citation_count is not None
         ):
@@ -1115,6 +1120,14 @@ def get_keyword_detail(
             "provenance": kw.ubersuggest_provenance,
             "period": period("ubersuggest"),
         } if kw.ubersuggest_volume is not None or kw.ubersuggest_difficulty is not None else None,
+        "dataforseo": {
+            "volume": kw.dataforseo_volume,
+            "difficulty": kw.dataforseo_difficulty,
+            "cpc": kw.dataforseo_cpc,
+            "trend": kw.dataforseo_trend,
+            "provenance": kw.dataforseo_provenance,
+            "period": period("dataforseo"),
+        } if kw.dataforseo_volume is not None or kw.dataforseo_difficulty is not None else None,
         "visby": {
             "ai_visibility": kw.visby_ai_visibility,
             "citation_count": kw.visby_citation_count,
@@ -1153,6 +1166,7 @@ _EXPORT_COLUMNS = [
     "serp_page_type", "serp_our_position", "serp_ai_overview", "serp_question_count",
     "ahrefs_volume", "ahrefs_difficulty",
     "ubersuggest_volume", "ubersuggest_difficulty",
+    "dataforseo_volume", "dataforseo_difficulty", "dataforseo_cpc",
     "visby_ai_visibility", "visby_citation_count",
     "leads_count", "calls_count", "revenue_signal_reason",
 ]

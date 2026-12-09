@@ -28,7 +28,9 @@ def compute_revenue_signal(signal: KeywordSignal) -> tuple[str, str]:
     calls = int(signal.calls.get("calls") or 0)
     impressions = int(signal.gsc.get("impressions") or 0)
     clicks = int(signal.gsc.get("clicks") or 0)
-    volume = signal.ahrefs.get("volume")
+    volume = signal.dataforseo.get("volume")
+    if volume is None:
+        volume = signal.ahrefs.get("volume")
     if volume is None:
         volume = signal.ubersuggest.get("volume")
 
@@ -78,7 +80,11 @@ def compute_data_confidence(signal: KeywordSignal) -> str:
     """Doc 300 confidence table applied to the sources we actually have."""
     has_gsc = bool(signal.gsc.get("impressions") or signal.gsc.get("clicks"))
     has_serp = bool(signal.serp)
-    has_volume = bool(signal.ahrefs.get("volume") or signal.ubersuggest.get("volume"))
+    has_volume = bool(
+        signal.dataforseo.get("volume")
+        or signal.ahrefs.get("volume")
+        or signal.ubersuggest.get("volume")
+    )
     has_conversions = _has_conversion_data(signal)
 
     # HIGH: conversions corroborated by measured traffic.
@@ -105,7 +111,11 @@ def compute_requires_human_review(signal: KeywordSignal, revenue_signal: str) ->
     """Doc 300 human-review triggers."""
     has_gsc = bool(signal.gsc.get("impressions") or signal.gsc.get("clicks"))
     has_conversions = _has_conversion_data(signal)
-    has_volume = bool(signal.ahrefs.get("volume") or signal.ubersuggest.get("volume"))
+    has_volume = bool(
+        signal.dataforseo.get("volume")
+        or signal.ahrefs.get("volume")
+        or signal.ubersuggest.get("volume")
+    )
 
     # Conversions without any measured traffic to correlate against.
     if has_conversions and not has_gsc:

@@ -434,6 +434,88 @@ def _ubersuggest_adapter(db: DBSession, domain: str) -> SourceResult:
         )
 
 
+def _dataforseo_adapter(db: DBSession, domain: str) -> SourceResult:
+    """DataForSEO keyword estimates from the newest stored snapshot.
+
+    Reads the database only; it never calls (or pays for) the API. Keywords
+    are kept when the domain ranks for them, or when they were listed
+    explicitly in DATAFORSEO_KEYWORDS (market keywords with no ranking yet).
+    """
+    from app.services import dataforseo_report
+
+    try:
+        snapshot = dataforseo_report.latest_snapshot(db)
+        if snapshot is None:
+            settings = get_settings()
+            status = "empty" if settings.source_enabled("dataforseo") else "disabled"
+            return SourceResult(
+                source_name="dataforseo", status=status, period=None, rows=[],
+                provenance="DataForSEO",
+                note="No DataForSEO snapshot stored yet." if status == "empty"
+                else "DataForSEO is disabled by the kill switch.",
+            )
+        report = snapshot.report or {}
+        target_domains = (
+            {domain, "micromeshgutterguards.com"} if domain == MASTERSHIELD else {domain}
+        )
+        rows: list[SourceRow] = []
+        for item in report.get("keywords") or []:
+            keyword = normalize_keyword(item.get("keyword"))
+            if not keyword:
+                continue
+            positions = [
+                p for p in item.get("positions") or [] if p.get("domain") in target_domains
+            ]
+            if not positions and "explicit" not in (item.get("sources") or []):
+                continue
+            if item.get("volume") is None and item.get("difficulty") is None:
+                continue
+            ranked = [p["position"] for p in positions if p.get("position") is not None]
+            rows.append(
+                SourceRow(
+                    keyword=keyword,
+                    domain=domain,
+                    metrics={
+                        "volume": item.get("volume"),
+                        "difficulty": item.get("difficulty"),
+                        "cpc": item.get("cpc"),
+                        "competition": item.get("competition"),
+                        "competition_level": item.get("competition_level"),
+                        "trend": item.get("trend"),
+                        "best_position": min(ranked) if ranked else None,
+                        "estimated_traffic": sum(
+                            p.get("estimated_traffic") or 0 for p in positions
+                        ) if positions else None,
+                    },
+                    provenance="DataForSEO API",
+                )
+            )
+        collected = _iso_day(snapshot.collected_at)
+        common = dict(
+            source_name="dataforseo", provenance="DataForSEO",
+            period="12-month average volume",
+            period_start=report.get("period_start") or collected,
+            period_end=report.get("period_end") or collected,
+            window_type=report.get("window_type") or "snapshot",
+            collected_at=(
+                snapshot.collected_at.isoformat() if snapshot.collected_at else datetime.now(UTC).isoformat()
+            ),
+        )
+        if not rows:
+            return SourceResult(
+                status="empty", rows=[], note="No DataForSEO keywords target this domain.", **common
+            )
+        return SourceResult(
+            status="ok", rows=rows,
+            note=f"{len(rows)} keyword estimates from DataForSEO (pulled {collected}).", **common
+        )
+    except Exception as exc:  # noqa: BLE001
+        return SourceResult(
+            source_name="dataforseo", status="error", period=None, rows=[],
+            provenance="DataForSEO", note="DataForSEO read failed.", error=str(exc),
+        )
+
+
 def _visby_adapter(db: DBSession, domain: str) -> SourceResult:
     """Visby AI-visibility module rows (keyed by topic/insight)."""
     try:
@@ -558,6 +640,7 @@ def collect_all_sources(db: DBSession, domain: str) -> dict[str, SourceResult]:
         "serp": _serp_adapter(db, domain),
         "ahrefs": _ahrefs_adapter(db, domain),
         "ubersuggest": _ubersuggest_adapter(db, domain),
+        "dataforseo": _dataforseo_adapter(db, domain),
         "visby": _visby_adapter(db, domain),
         "leads": _leads_adapter(db, domain),
         "calls": _calls_adapter(db, domain),

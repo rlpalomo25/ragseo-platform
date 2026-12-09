@@ -45,8 +45,8 @@ def _evidence(signal: AnalysisKeywordSignal) -> dict[str, Any]:
             "content_gaps": signal.serp_content_gaps,
             "question_count": signal.serp_question_count,
         },
-        "volume": signal.ubersuggest_volume or signal.ahrefs_volume,
-        "volume_trend": signal.ubersuggest_trend or signal.ahrefs_trend,
+        "volume": signal.dataforseo_volume or signal.ubersuggest_volume or signal.ahrefs_volume,
+        "volume_trend": signal.dataforseo_trend or signal.ubersuggest_trend or signal.ahrefs_trend,
         "analyst_insight": signal.analyst_insight,
         "analyst_recommendation": signal.analyst_recommendation,
     }
@@ -65,7 +65,7 @@ def _candidates(db: DBSession, run_id: str) -> list[AnalysisKeywordSignal]:
 def _fallback_pack(
     signal: AnalysisKeywordSignal, position: int, today: str, batch_number: int = 1
 ) -> dict:
-    volume = signal.ubersuggest_volume or signal.ahrefs_volume
+    volume = signal.dataforseo_volume or signal.ubersuggest_volume or signal.ahrefs_volume
     volume_text = (
         f"{int(volume):,} searches/month"
         if isinstance(volume, (int, float)) and volume >= 0
@@ -85,7 +85,7 @@ def _fallback_pack(
         "revenue_signal": signal.revenue_signal if signal.revenue_signal in {"high", "medium", "low"} else "low",
         "revenue_justification": "No keyword-level conversion evidence is available",
         "search_volume": volume_text,
-        "volume_trend": signal.ubersuggest_trend or signal.ahrefs_trend or "stable",
+        "volume_trend": signal.dataforseo_trend or signal.ubersuggest_trend or signal.ahrefs_trend or "stable",
         "competitive_gap": "Competitive gap is not established by the available evidence.",
         "top_competitor": competitor,
         "data_confidence": signal.data_confidence if signal.data_confidence in {"high", "medium", "low"} else "low",

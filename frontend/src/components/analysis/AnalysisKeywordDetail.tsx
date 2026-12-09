@@ -158,7 +158,7 @@ export function AnalysisKeywordDetail({
       <div className="divide-y divide-line-soft">
         {(() => {
           const windows = distinctWindows(
-            [data.gsc, data.ga4, data.serp, data.ahrefs, data.ubersuggest, data.visby, data.leads, data.calls]
+            [data.gsc, data.ga4, data.serp, data.ahrefs, data.ubersuggest, data.dataforseo, data.visby, data.leads, data.calls]
               .map((section) => section?.period)
           );
           if (windows.length < 2) return null;
@@ -170,7 +170,7 @@ export function AnalysisKeywordDetail({
           );
         })()}
 
-        {!data.gsc && !data.serp && !data.ahrefs && !data.ga4 && !data.ubersuggest && !data.visby && !data.leads && !data.calls && (
+        {!data.gsc && !data.serp && !data.ahrefs && !data.ga4 && !data.ubersuggest && !data.dataforseo && !data.visby && !data.leads && !data.calls && (
           <p className="px-5 py-4 text-sm text-muted">No source returned evidence for this keyword.</p>
         )}
 
@@ -293,6 +293,24 @@ export function AnalysisKeywordDetail({
             />
             <div className="px-5 pb-2">
               <ProvenanceTag value={data.ubersuggest.provenance} />
+            </div>
+          </div>
+        )}
+
+        {data.dataforseo && (
+          <div>
+            <SourceBlock
+              name="DataForSEO (est.)"
+              period={data.dataforseo.period}
+              rows={[
+                ["Volume (12-mo avg)", fmt(data.dataforseo.volume)],
+                ["Difficulty", fmt(data.dataforseo.difficulty, 1)],
+                ["CPC (USD)", fmt(data.dataforseo.cpc, 2)],
+                ["Trend", data.dataforseo.trend ?? "—"],
+              ]}
+            />
+            <div className="px-5 pb-2">
+              <ProvenanceTag value={data.dataforseo.provenance} />
             </div>
           </div>
         )}

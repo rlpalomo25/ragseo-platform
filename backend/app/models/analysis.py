@@ -135,6 +135,13 @@ class AnalysisKeywordSignal(Base):
     ubersuggest_trend: Mapped[str | None] = mapped_column(String(50), nullable=True)
     ubersuggest_provenance: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
+    # DataForSEO (replaces Ubersuggest)
+    dataforseo_volume: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    dataforseo_difficulty: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dataforseo_cpc: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dataforseo_trend: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    dataforseo_provenance: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
     # Visby
     visby_ai_visibility: Mapped[float | None] = mapped_column(Float, nullable=True)
     visby_citation_count: Mapped[int | None] = mapped_column(Integer, nullable=True)

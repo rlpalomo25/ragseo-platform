@@ -20,6 +20,7 @@ class KeywordSignal:
     serp: dict[str, Any] = field(default_factory=dict)
     ahrefs: dict[str, Any] = field(default_factory=dict)
     ubersuggest: dict[str, Any] = field(default_factory=dict)
+    dataforseo: dict[str, Any] = field(default_factory=dict)
     visby: dict[str, Any] = field(default_factory=dict)
     leads: dict[str, Any] = field(default_factory=dict)
     calls: dict[str, Any] = field(default_factory=dict)
@@ -44,6 +45,9 @@ class KeywordSignal:
         elif source_name == "ubersuggest":
             self.ubersuggest = row.metrics
             self.sources_present.add("ubersuggest")
+        elif source_name == "dataforseo":
+            self.dataforseo = row.metrics
+            self.sources_present.add("dataforseo")
         elif source_name == "visby":
             self.visby = row.metrics
             self.sources_present.add("visby")

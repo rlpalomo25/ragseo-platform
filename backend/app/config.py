@@ -119,6 +119,27 @@ class Settings(BaseSettings):
     ubersuggest_terms_approved: bool = False
     ubersuggest_domains: str = ""
     ubersuggest_rate_limit_per_minute: int = 30  # MCP calls share web-app quotas
+    # DataForSEO (pay-as-you-go): replaces Ubersuggest for keyword volume,
+    # CPC, competition, difficulty and ranked keywords. Credentials come from
+    # DATAFORSEO_LOGIN / DATAFORSEO_PASSWORD (the API login/password from
+    # app.dataforseo.com/api-access, not the account email/password). The
+    # ToS allows indefinite internal storage, so each pull is kept as a
+    # dated snapshot. Reads are free; only an admin refresh spends money.
+    dataforseo_enabled: bool = False
+    dataforseo_login: str = ""
+    dataforseo_password: str = ""
+    dataforseo_api_url: str = "https://api.dataforseo.com"
+    # Default: MasterShield, Klean Gutter, MMGG.
+    dataforseo_domains: str = "mastershield.com,kleangutter.com,micromeshgutterguards.com"
+    # Extra keywords to price even if no tracked domain ranks for them.
+    dataforseo_keywords: str = ""
+    dataforseo_location_code: int = 2840  # United States
+    dataforseo_language_code: str = "en"
+    dataforseo_ranked_limit: int = 100  # ranked keywords per domain per pull
+    dataforseo_history_months: int = 24
+    # Hard ceiling on spend for one refresh (USD); calls stop once reached.
+    dataforseo_max_cost_per_refresh: float = 1.0
+    dataforseo_rate_limit_per_minute: int = 60
     visby_enabled: bool = False
     visby_mcp_url: str = ""
     visby_storage_approved: bool = False
@@ -190,6 +211,14 @@ class Settings(BaseSettings):
     @property
     def ubersuggest_domain_list(self) -> list[str]:
         return self._split_csv(self.ubersuggest_domains)
+
+    @property
+    def dataforseo_domain_list(self) -> list[str]:
+        return self._split_csv(self.dataforseo_domains)
+
+    @property
+    def dataforseo_keyword_list(self) -> list[str]:
+        return self._split_csv(self.dataforseo_keywords)
 
     @property
     def visby_domain_list(self) -> list[str]:
