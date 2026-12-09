@@ -24,6 +24,7 @@ from app.services.doctrine import (
     BRAND_CONFIG,
     WRITER_CORE_DOCS,
     detect_brand,
+    kb_docs_for,
     load_governing_docs,
     structure_doc_for,
 )
@@ -41,8 +42,9 @@ WRITER_SYSTEM_PROMPT = """You are the RAGSEO Writer Agent. You produce content d
 - Zero-click defense: include deeper explanation that can't be easily summarized.
 - Match the brand voice defined in the brand module excerpt exactly.
 
-## Facts and sources (Docs 114, 113, 110 — mandatory)
-- Every brand fact, stat, trademark symbol and patent attribution must come from Doc 114 (Brand Fact Registry). If a fact is not there, do not use it.
+## Facts and sources (KB Master Library, Docs 114, 113, 110 — mandatory)
+- MasterShield: every brand fact, stat, quote and proof point must come from Doc 114-KB (KB Master Library, publishable rows). If a fact is not there, do not use it, even if Doc 114 lists it. Verbatim Quote rows are reproduced word for word.
+- Doc 114 governs usage rules: trademark symbols, attribution, story and quote locks. For Klean Gutter and MMGG, Doc 114 and the brand module are the fact source.
 - Every outside citation must come from Doc 113 and must have a Scope Note. A Doc 113 claim with no Scope Note is unverified: do not use it. Never state a claim more broadly than its Scope Note allows.
 - Brand vs. dealer (Doc 110 Constraint 15): the brand owns the design, materials, engineering and product warranty; local independent dealers sell, price, finance and install. Never give a fixed installed price.
 
@@ -135,7 +137,7 @@ def run_writer(db: DBSession, input_data: dict) -> dict:
     if structure_num and structure_num not in governing_nums:
         governing_nums.append(structure_num)
 
-    for num in WRITER_CORE_DOCS:
+    for num in WRITER_CORE_DOCS + kb_docs_for(brand, "writer"):
         if num not in governing_nums:
             governing_nums.append(num)
 

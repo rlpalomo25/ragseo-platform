@@ -79,7 +79,7 @@ def run_fact_checks(content: str, meta: dict | None, brand: str | None) -> list[
                 "Warranty claim rate (Doc 114)",
                 "critical",
                 "fail",
-                f"Stale figure {match.group(0)}; the current figure is 0.009%.",
+                f"Stale figure {match.group(0)}. Use only a warranty figure that is in the KB Master Library (Doc 114-KB).",
             )
         )
 
@@ -102,7 +102,7 @@ def run_fact_checks(content: str, meta: dict | None, brand: str | None) -> list[
                     "critical",
                     "fail",
                     "'9 patents' is Karen Sager's personal count, for her bio only. "
-                    "Use '17+ patents insured by IPISC'.",
+                    "Use only a patent count that is in the KB Master Library (Doc 114-KB).",
                 )
             )
 

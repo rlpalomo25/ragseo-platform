@@ -126,3 +126,23 @@ def test_writer_loads_long_playbook_whole_and_core_fact_docs(db_session, capture
     assert tail_rule in prompt
     assert "Warranty claim rate 0.009%." in prompt
     assert "Scope Note rule." in prompt
+
+
+def test_mastershield_writer_loads_kb_library_not_held_rows(db_session, captured):
+    from tests.conftest import seed_doc
+
+    seed_doc(db_session, "114-KB", "KB Publishable", "KB-0001 approved fact.")
+    seed_doc(db_session, "114-KBH", "KB Held", "KB-0002 internal only fact.")
+
+    run_writer(db_session, {"request": "MasterShield gutter guard cost", "brand": "mastershield"})
+    prompt = captured["user_message"]
+    assert "KB-0001 approved fact." in prompt
+    assert "KB-0002 internal only fact." not in prompt
+
+
+def test_other_brands_do_not_load_mastershield_kb(db_session, captured):
+    from tests.conftest import seed_doc
+
+    seed_doc(db_session, "114-KB", "KB Publishable", "KB-0001 approved fact.")
+    run_writer(db_session, {"request": "Klean Gutter gutter guard cost", "brand": "kleangutter"})
+    assert "KB-0001 approved fact." not in captured["user_message"]

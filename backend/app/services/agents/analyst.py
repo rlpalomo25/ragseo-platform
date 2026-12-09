@@ -193,13 +193,12 @@ def analyze_keyword_batch(
         )
 
     # Doc 300 explicitly requires these governing documents before analysis.
-    # Doc 210 is left out: it is only in the old Drive archive, not the Source
-    # Manifest, so loading it would only add a NOT FOUND marker.
+    # Doc 210 was restored from the Drive archive on Dec 9, 2026 (Opportunity Score).
     # load_governing_docs inserts a visible NOT FOUND marker when a required
     # document is absent, so the Analyst cannot silently invent coverage.
     governing_context, doctrine_provenance = load_governing_docs(
         db,
-        ["300", "111", "150", "306"],
+        ["300", "111", "210", "150", "306"],
         max_chars_each=get_settings().agent_doc_max_chars,
     )
     supplementary_context, _ = build_retrieval_context(
@@ -232,7 +231,6 @@ coverage and confidence:
 {domain_context_text}
 
 ## Governing Doctrine Documents
-Doc 210 (Revenue Intelligence / Opportunity Score) is archived and not loaded: do not compute, estimate or cite an Opportunity Score; rank on the supplied evidence only.
 {governing_context if governing_context else "(no governing doctrine loaded)"}
 ## Loaded Doctrine Provenance
 {json.dumps(doctrine_provenance, indent=2)}

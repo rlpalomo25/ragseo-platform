@@ -24,6 +24,7 @@ from app.services.doctrine import (
     AUDITOR_CORE_DOCS,
     BRAND_CONFIG,
     detect_brand,
+    kb_docs_for,
     load_governing_docs,
 )
 from app.services.llm_client import CACHE_BREAK, call_llm
@@ -36,7 +37,7 @@ AUDITOR_SYSTEM_PROMPT = """You are the RAGSEO Auditor Agent (Doc 328). You audit
 - Passes everything => "pass".
 - A finding for a Critical Fail item uses severity "critical" and status "fail".
 - A Non-Critical issue or a "Flag only" item uses status "warn" (severity "minor" or "note"). Never mark a Non-Critical issue as "fail".
-- Facts and patents: Doc 114. Citations and Scope Notes: Doc 113. Brand vs. dealer: Doc 110 Constraint 15.
+- Facts: MasterShield facts must be in Doc 114-KB (KB Master Library, publishable rows); a claim that appears only in Doc 114-KBH (internal only, needs review, retired) or in neither is a critical fail. Usage rules (trademarks, attribution, locks): Doc 114. Klean Gutter / MMGG facts: Doc 114 and the brand module. Citations and Scope Notes: Doc 113. Brand vs. dealer: Doc 110 Constraint 15.
 
 ## Stage scoping (Doc 328 "Audit Stages")
 - "content" scope = the draft's substance: structure and H2/H3 architecture,
@@ -159,7 +160,7 @@ def run_auditor(db: DBSession, input_data: dict) -> dict:
     config = BRAND_CONFIG.get(brand)
     if config:
         governing_nums.append(config["brand_module"])
-    for num in AUDITOR_CORE_DOCS:
+    for num in AUDITOR_CORE_DOCS + kb_docs_for(brand, "auditor"):
         if num not in governing_nums:
             governing_nums.append(num)
     governing_context, provenance = load_governing_docs(
@@ -193,7 +194,9 @@ do not invent plan requirements the plan does not contain.
     counts, count_findings = draft_counts(content, draft_meta, execution_plan)
 
     user_message = f"""## Audit Rubric (Doc 328, live version) and fact authorities
-Doc 114 is the source for every brand fact, trademark and patent attribution.
+For MasterShield, Doc 114-KB (KB Master Library) is the source for every brand fact;
+Doc 114-KBH lists claims that are NOT cleared. Doc 114 governs trademark and
+attribution usage (and is the fact source for Klean Gutter and MMGG).
 Doc 113 is the source for every outside citation; a cited claim with no Scope
 Note, or stated beyond its Scope Note, is a finding. Doc 110 Constraint 15
 governs brand vs. dealer language. Doc 192 defines the deliverable shape.

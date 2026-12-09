@@ -5,10 +5,9 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from celery.exceptions import SoftTimeLimitExceeded
-
 from app.models import AnalysisRun
 from app.services.analysis import overseer
+from celery.exceptions import SoftTimeLimitExceeded
 
 
 def _run(db, status="running", started_at=None):
@@ -30,6 +29,7 @@ def _run(db, status="running", started_at=None):
 
 def test_second_run_is_refused_while_one_is_running(client, admin_user, db_session, monkeypatch):
     from app.routers import analysis as analysis_router
+
     from tests.conftest import login
 
     _run(db_session)

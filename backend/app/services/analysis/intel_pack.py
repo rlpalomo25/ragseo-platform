@@ -17,7 +17,7 @@ from app.services.agents.llm_output import extract_json
 from app.services.doctrine import load_governing_docs
 from app.services.llm_client import call_llm
 
-INTEL_DOCS = ["300", "111", "150", "306"]  # Doc 210 is archived (not in the Source Manifest)
+INTEL_DOCS = ["300", "111", "210", "150", "306"]  # Doc 210 restored from Drive (Dec 9, 2026)
 
 
 logger = logging.getLogger(__name__)
@@ -140,7 +140,6 @@ Rules:
 - Follow every Doc 300 field constraint.
 
 Governing doctrine:
-Doc 210 (Revenue Intelligence / Opportunity Score) is archived and not loaded: do not compute, estimate or cite an Opportunity Score; rank on the supplied evidence only.
 {doctrine}
 
 Keyword evidence:
