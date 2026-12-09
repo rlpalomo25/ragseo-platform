@@ -131,6 +131,7 @@ services:
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-6}
       SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
@@ -201,6 +202,7 @@ services:
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-6}
       SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
@@ -252,6 +254,7 @@ services:
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-6}
       SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}
       VOYAGE_API_KEY: ${VOYAGE_API_KEY:-}
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}

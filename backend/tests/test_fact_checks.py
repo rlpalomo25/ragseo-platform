@@ -53,3 +53,21 @@ def test_fixed_price_is_flagged_but_range_is_not():
 def test_trademark_symbols_in_meta_fail():
     checks = _checks("Body.", meta={"meta_title": "MasterShield® Review"})
     assert any("meta" in c and status == "fail" for c, _sev, status in checks)
+
+
+def test_draft_counts_and_gates():
+    from app.services.agents.fact_checks import draft_counts
+
+    content = "---\ntitle: x\n# yaml comment\n---\n# Title\n\nText — here.\n\n📷 Gutter edge photo\n\nCTA: Get my estimate"
+    counts, findings = draft_counts(
+        content,
+        {"meta_title": "x" * 61},
+        {"media_plan": {"image_budget": {"value": 3}}},
+    )
+    assert counts["h1_count"] == 1
+    assert counts["em_dashes"] == 1
+    assert counts["image_markers"] == 1
+    assert counts["cta_markers"] == 1
+    checks = {f["check"]: (f["severity"], f["status"]) for f in findings}
+    assert checks["[auto] Title length (Doc 328 Title/H1)"] == ("critical", "fail")
+    assert checks["[auto] Media budget (Doc 328 §4B)"] == ("minor", "warn")

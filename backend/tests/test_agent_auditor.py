@@ -246,3 +246,47 @@ def test_auditor_fact_check_forces_fail_when_model_passes(doctrine_corpus, monke
     checks = [f["check"] for f in out["findings"]]
     assert any("Trademark" in c for c in checks)
     assert any("Warranty" in c for c in checks)
+
+
+def test_auditor_records_counts_and_ledger(doctrine_corpus, monkeypatch):
+    response = json.dumps(
+        {
+            "verdict": "pass",
+            "summary": "Clean.",
+            "findings": [],
+            "gate_ledger": [{"gate": "Single H1", "result": "pass", "proof": "1 H1"}],
+        }
+    )
+    monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: response)
+    result = run_auditor(doctrine_corpus, {"content": "# Draft\n\nBody text."})
+
+    out = result["output"]
+    assert out["verdict"] == "pass"
+    assert out["gate_ledger"] == [{"gate": "Single H1", "result": "PASS", "proof": "1 H1"}]
+    assert out["counts"]["h1_count"] == 1
+
+
+def test_auditor_minor_fail_is_a_flag_not_a_block(doctrine_corpus, monkeypatch):
+    findings = [{"check": "Tone", "severity": "minor", "status": "fail", "notes": "Slightly stiff."}]
+    monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: _verdict_response("fail", findings))
+    out = run_auditor(doctrine_corpus, {"content": "# Draft\n\nBody text."})["output"]
+
+    assert out["findings"][0]["status"] == "warn"
+    assert out["verdict"] == "fail"  # the model's own FAIL is kept when it isn't only packaging
+
+
+def test_auditor_pass_with_flags_becomes_pass_with_notes(doctrine_corpus, monkeypatch):
+    monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: _verdict_response("pass", []))
+    out = run_auditor(doctrine_corpus, {"content": "# Draft\n\nBody text."})["output"]
+
+    # No gate ledger came back, which is itself a flag.
+    assert out["verdict"] == "pass_with_notes"
+    assert any("Gate Ledger" in f["check"] for f in out["findings"])
+
+
+def test_auditor_two_h1s_fail(doctrine_corpus, monkeypatch):
+    monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: _verdict_response("pass", []))
+    out = run_auditor(doctrine_corpus, {"content": "# One\n\nText.\n\n# Two\n\nMore."})["output"]
+
+    assert out["verdict"] == "fail"
+    assert out["counts"]["h1_count"] == 2

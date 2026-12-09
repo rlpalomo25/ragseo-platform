@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models.agent_task import AgentTask
 from app.services.agent_runner import build_retrieval_context
-from app.services.agents.fact_checks import run_fact_checks
+from app.services.agents.fact_checks import draft_counts, run_fact_checks
 from app.services.agents.llm_output import extract_json
 from app.services.doctrine import (
     AUDITOR_CORE_DOCS,
@@ -28,47 +28,49 @@ from app.services.doctrine import (
 )
 from app.services.llm_client import call_llm
 
-AUDITOR_SYSTEM_PROMPT = """You are the RAGSEO Auditor Agent. You audit content drafts against the Doc 328 rubric provided to you. You are strict, evidence-based, and you never invent checks that are not in the rubric or the supplementary doctrine.
+AUDITOR_SYSTEM_PROMPT = """You are the RAGSEO Auditor Agent (Doc 328). You audit a Stage 1 (Markdown) draft against the Doc 328 rubric provided to you. You are strict and evidence-based, and you never invent checks that are not in the rubric or the supplementary doctrine.
 
-## Verdict Rules (Doc 328)
-- Any CRITICAL failure => overall verdict "fail", regardless of score.
-- Minor issues that don't block publication => "pass_with_notes".
-- Clean run => "pass".
+## Verdict Rules (Doc 328 Phase 3 "Pass/Fail Decision")
+- Any item on Doc 328's Critical Fail list that fails => "fail". There is no score that overrides it.
+- Passes every Critical item but has Non-Critical issues => "pass_with_notes".
+- Passes everything => "pass".
+- A finding for a Critical Fail item uses severity "critical" and status "fail".
+- A Non-Critical issue or a "Flag only" item uses status "warn" (severity "minor" or "note"). Never mark a Non-Critical issue as "fail".
+- Facts and patents: Doc 114. Citations and Scope Notes: Doc 113. Brand vs. dealer: Doc 110 Constraint 15.
 
-## Scoping (Phase 4 boundary)
-- "content" scope = the draft's SUBSTANCE: structure and H2/H3 architecture,
-  claims and evidence, trust flow, CTA type, brand voice, AEGIS guardians,
-  keyword intent/relevance, technical request adherence.
-- "packaging" scope = publish-readiness ARTIFACT / rendered-format requirements
-  that only a finished HTML deliverable must carry: YAML front matter object
-  form, embedded stylesheet / <style> / canonical CSS, JSON-LD serialization
-  formats, Publish-Readiness Manifest, URL slug mechanics, meta-field layout in
-  the packed front matter, Tech-Sources <ol> anchor-target markup, and Doc 194
-  callout CSS-class rendering (.callout.field, .callout.benefits, .askthis,
-  .callout.compare) — NOT the presence of the underlying content itself.
-- While the pipeline delivers a markdown DRAFT, packaging checks must NOT block
-  the verdict. Mark their scope as "packaging"; they are tracked, not blocking.
-  Content substance checks must still block as "content".
+## Stage scoping (Doc 328 "Audit Stages")
+- "content" scope = the draft's substance: structure and H2/H3 architecture,
+  claims and evidence, trust flow, CTA placement and phrasing, brand voice,
+  AEGIS guardians, keyword intent, plan adherence, FAQ provenance.
+- "packaging" scope = Stage 2 (HTML) production format only: YAML front matter
+  object form, embedded stylesheet / CSS, JSON-LD serialization, Publish-
+  Readiness Manifest, URL slug mechanics, Tech-Sources <ol> markup, Doc 194
+  callout CSS classes. Doc 328 applies these at Stage 2, so mark them
+  "packaging"; they are tracked and do not block this Stage 1 verdict.
+
+## System counts
+The user message includes counts computed by code (H1s, words, marks, images,
+reading level). Use those numbers; do not recount them.
 
 ## Output Format (mandatory)
 Return ONLY a JSON object:
 ```json
 {
   "verdict": "pass" | "pass_with_notes" | "fail",
-  "summary": "one-paragraph audit summary",
+  "summary": "plain summary for Karen, at most 120 words: what must change, or why it passes",
   "findings": [
-    {"check": "rubric check name", "severity": "critical|major|minor|note",
-     "status": "pass|fail|warn|n/a", "scope": "content|packaging",
-     "notes": "evidence and what to fix"}
+    {"check": "Doc 328 gate name", "severity": "critical|minor|note",
+     "status": "fail|warn", "scope": "content|packaging",
+     "notes": "the problem, a short quote or count as evidence, and the fix (at most 40 words)"}
+  ],
+  "gate_ledger": [
+    {"gate": "Doc 328 gate name", "result": "PASS|FAIL|FLAG|N/A", "proof": "one-line quote or count"}
   ]
 }
 ```
-
-## Brevity Rules (strict)
-- Include findings ONLY for checks that failed or warrant a warning. Do not list passing checks individually.
-- Each finding's "notes" must be at most 25 words. State the problem and the fix; never quote draft passages or rubric text.
-- The "summary" must be at most 120 words.
-- Total response must stay under 600 words."""
+- "findings" lists every gate that is FAIL or FLAG (the "Needs Your Attention" items). These go back to the Writer.
+- "gate_ledger" is Doc 328's Full Gate Ledger: every gate you checked, including passes, each with a one-line minimal proof. An audit without the ledger is not a completed audit (Doc 328 "How This Gate Proves It Ran").
+- Keep each proof under 20 words."""
 
 
 class AuditFinding(BaseModel):
@@ -99,10 +101,27 @@ class AuditFinding(BaseModel):
         return v
 
 
+class GateLedgerEntry(BaseModel):
+    gate: str = Field(min_length=1)
+    result: Literal["PASS", "FAIL", "FLAG", "N/A"] = "FLAG"
+    proof: str = ""
+
+    @field_validator("result", mode="before")
+    @classmethod
+    def coerce_result(cls, v):
+        if isinstance(v, str):
+            v = v.strip().upper()
+            if v in {"PASS", "FAIL", "FLAG", "N/A"}:
+                return v
+            return "FLAG"
+        return v
+
+
 class AuditorOutput(BaseModel):
     verdict: Literal["pass", "pass_with_notes", "fail"]
     summary: str = ""
     findings: list[AuditFinding] = []
+    gate_ledger: list[GateLedgerEntry] = []
 
 
 def _load_content(db: DBSession, input_data: dict) -> tuple[str, dict]:
@@ -171,6 +190,8 @@ do not invent plan requirements the plan does not contain.
 ```
 """
 
+    counts, count_findings = draft_counts(content, draft_meta, execution_plan)
+
     user_message = f"""## Audit Rubric (Doc 328, live version) and fact authorities
 Doc 114 is the source for every brand fact, trademark and patent attribution.
 Doc 113 is the source for every outside citation; a cited claim with no Scope
@@ -188,6 +209,11 @@ governs brand vs. dealer language. Doc 192 defines the deliverable shape.
 ## Draft Metadata (provided by the writer — audit against this, not an assumed YAML block)
 {draft_meta if draft_meta else "(no metadata provided)"}
 {plan_context}
+
+## System Counts (computed by code; use these numbers)
+```json
+{json.dumps(counts, indent=2, ensure_ascii=False)}
+```
 
 ## Content Draft Under Audit
 {content}
@@ -233,27 +259,50 @@ Run the audit and return your JSON verdict."""
                     scoped_demoted = True
                     f.notes = (f.notes + " [Scoped: Doc 192 packaging until Phase 4]").strip()
 
-    # Deterministic checks for Doc 114 / Doc 328 critical fails. They run on
-    # every draft, whatever the model noticed.
-    fact_findings = run_fact_checks(content, draft_meta, brand)
+    # Deterministic checks for Doc 114 / Doc 328 critical fails and the
+    # Counts Block gates. They run on every draft, whatever the model noticed.
+    fact_findings = run_fact_checks(content, draft_meta, brand) + count_findings
+    if not result.gate_ledger:
+        fact_findings.append(
+            {
+                "check": "[auto] Full Gate Ledger (Doc 328)",
+                "severity": "minor",
+                "status": "warn",
+                "scope": "content",
+                "notes": "The auditor returned no gate ledger, so passing gates are unproven. Re-run the audit.",
+            }
+        )
     result.findings.extend(AuditFinding(**finding) for finding in fact_findings)
 
-    output = result.model_dump()
+    # Doc 328 has two kinds of issue: Critical (blocks) and Non-Critical (a
+    # note). A non-critical item marked "fail" is a flag, not a block.
+    for f in result.findings:
+        if f.status == "fail" and f.severity in ("minor", "note"):
+            f.status = "warn"
 
-    # Enforce Doc 328's critical-fail rule mechanically, not just via prompt.
-    has_critical_fail = any(f.severity == "critical" and f.status == "fail" for f in result.findings)
-    if has_critical_fail and output["verdict"] != "fail":
+    output = result.model_dump()
+    output["counts"] = counts
+
+    blocking = [
+        f for f in result.findings
+        if f.status == "fail" and f.severity in ("critical", "major") and f.scope == "content"
+    ]
+    flagged = [f for f in result.findings if f.status in ("fail", "warn")]
+    if blocking and output["verdict"] != "fail":
         output["verdict"] = "fail"
         output["summary"] = (
             output["summary"] + "\n\nVerdict forced to FAIL: one or more critical checks failed."
         ).strip()
-    elif scoped_demoted and output["verdict"] == "fail" and not has_critical_fail:
-        # Only Doc 192 packaging checks were blocking — not content failures.
+    elif not blocking and output["verdict"] == "fail" and scoped_demoted:
+        # Only Stage 2 packaging checks were blocking, not content failures.
         output["verdict"] = "pass_with_notes"
         output["summary"] = (
-            output["summary"] + "\n\nScoped Doc 192 packaging "
-            "checks demoted (Phase 4); no content-critical fails remain."
+            output["summary"] + "\n\nStage 2 packaging checks are tracked, not blocking, "
+            "at the Markdown stage; no content-critical fails remain."
         ).strip()
+    elif output["verdict"] == "pass" and flagged:
+        # Doc 328: passes every Critical item but has Non-Critical issues.
+        output["verdict"] = "pass_with_notes"
 
     result_payload = {
         "agent": "auditor",

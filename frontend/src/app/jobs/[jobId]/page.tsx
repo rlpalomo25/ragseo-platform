@@ -279,6 +279,8 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
   const verdict = output.verdict as string | undefined;
   const summary = output.summary as string | undefined;
   const findings = (output.findings ?? []) as Array<Record<string, unknown>>;
+  const ledger = (output.gate_ledger ?? []) as Array<Record<string, unknown>>;
+  const counts = (output.counts ?? null) as Record<string, unknown> | null;
   if (!verdict) return <EmptyPanel message="No audit verdict was recorded." />;
 
   return (
@@ -299,6 +301,7 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
                 <tr>
                   <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Check</th>
                   <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Severity</th>
+                  <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Result</th>
                   <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Scope</th>
                   <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Note</th>
                 </tr>
@@ -308,6 +311,7 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
                   <tr key={i} className="border-t border-line-soft align-top">
                     <th scope="row" className="px-3 py-2.5 text-left font-medium text-ink">{String(finding.check ?? "Finding")}</th>
                     <td className="px-3 py-2.5"><StatusChip variant={chipVariant(String(finding.severity ?? "minor"))}>{String(finding.severity ?? "minor")}</StatusChip></td>
+                    <td className="px-3 py-2.5 text-xs text-ink">{finding.status === "fail" ? "Fail" : "Flag"}</td>
                     <td className="px-3 py-2.5 text-xs text-muted">{String(finding.scope ?? "content")}</td>
                     <td className="px-3 py-2.5 text-xs text-muted">{finding.notes ? String(finding.notes) : "—"}</td>
                   </tr>
@@ -315,6 +319,53 @@ function AuditSummary({ stage }: { stage: StageDetail }) {
               </tbody>
             </table>
           </div>
+        )}
+        {counts && (
+          <details className="mt-5">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">Counts</summary>
+            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              {Object.entries(counts).map(([key, value]) => (
+                <div key={key} className="flex justify-between gap-3 border-b border-line-soft py-1">
+                  <dt className="text-muted">{key.replace(/_/g, " ")}</dt>
+                  <dd className="text-right text-ink">
+                    {value === null || value === undefined
+                      ? "—"
+                      : typeof value === "object"
+                        ? Object.entries(value as Record<string, unknown>).map(([k, v]) => `${k} ×${String(v)}`).join(", ") || "none"
+                        : String(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </details>
+        )}
+        {ledger.length > 0 && (
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-semibold text-ink">
+              Full gate ledger ({ledger.length} gates)
+            </summary>
+            <div className="scroll-region mt-3 border border-line-soft">
+              <table className="w-full min-w-[36rem] text-left text-sm">
+                <caption className="sr-only">Every Doc 328 gate checked, with its result and proof</caption>
+                <thead className="bg-raised">
+                  <tr>
+                    <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Gate</th>
+                    <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Result</th>
+                    <th scope="col" className="px-3 py-2 text-xs font-semibold text-muted">Proof</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ledger.map((entry, i) => (
+                    <tr key={i} className="border-t border-line-soft align-top">
+                      <th scope="row" className="px-3 py-2 text-left font-medium text-ink">{String(entry.gate ?? "Gate")}</th>
+                      <td className="px-3 py-2 text-xs text-ink">{String(entry.result ?? "")}</td>
+                      <td className="px-3 py-2 text-xs text-muted">{entry.proof ? String(entry.proof) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         )}
       </div>
     </section>

@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://ragseo:changeme@localhost:5432/ragseo"
     redis_url: str = "redis://localhost:6379"
     anthropic_api_key: str = ""
-    llm_model: str = "claude-sonnet-4-5"
+    llm_model: str = "claude-sonnet-4-6"  # claude-sonnet-4-5 was retired Nov 30, 2026
     llm_max_tokens: int = 8000
     # Structured planning stages (Intel Pack, Strategist, Execution Plan, full
     # plan) return large JSON documents; 8000 tokens truncates a full Doc 153
