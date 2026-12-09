@@ -203,8 +203,12 @@ export function AlsoAskedReport() {
                   </h2>
                   <p className="mt-1 text-xs text-muted">
                     {detail.language} · {detail.region} · depth {detail.depth} ·{" "}
-                    {detail.cached ? "vendor cache" : "fresh pull"} ·{" "}
-                    {formatDate(detail.completed_at)}
+                    {detail.cached === true
+                      ? `AlsoAsked cached result${detail.cached_at ? ` from ${formatDate(detail.cached_at)}` : ""}`
+                      : detail.cached === false
+                        ? "new AlsoAsked search"
+                        : "cache status not reported"}{" "}
+                    · stored {formatDate(detail.completed_at)}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

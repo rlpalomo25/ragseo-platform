@@ -420,6 +420,7 @@ export interface AlsoAskedSearchSummary {
   region: string;
   depth: number;
   cached: boolean | null;
+  cached_at?: string | null;
   credits_remaining: number | null;
   question_count: number;
   ai_overview_count: number;

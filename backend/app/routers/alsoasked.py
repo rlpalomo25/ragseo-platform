@@ -53,6 +53,7 @@ def _summary(row: AlsoAskedSearch) -> dict:
         "region": row.region,
         "depth": row.depth,
         "cached": row.cached,
+        "cached_at": row.cached_at.isoformat() if row.cached_at else None,
         "credits_remaining": row.credits_remaining,
         "question_count": row.question_count,
         "ai_overview_count": row.ai_overview_count,

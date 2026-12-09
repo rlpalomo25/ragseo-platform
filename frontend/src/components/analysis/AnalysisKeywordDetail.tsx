@@ -209,8 +209,8 @@ export function AnalysisKeywordDetail({
               period={data.ga4.period}
               rows={[
                 ["Sessions", fmt(data.ga4.sessions)],
-                ["Conversions", fmt(data.ga4.conversions)],
-                ["Conversion rate", pct(data.ga4.conversion_rate)],
+                ["Key events (not leads)", fmt(data.ga4.conversions)],
+                ["Key event rate", pct(data.ga4.conversion_rate)],
               ]}
             />
             <div className="px-5 pb-2">
