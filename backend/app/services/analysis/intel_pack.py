@@ -178,6 +178,7 @@ def _generate_payload(
             validation_feedback,
         ),
         model=settings.llm_model,
+        max_tokens=settings.llm_plan_max_tokens,
     )
     payload = extract_json(response)
     if not payload:

@@ -535,6 +535,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
             system_prompt="You are Doc 153 Execution Plan Generator. Return only valid JSON.",
             user_message=_prompt(doctrine, directives, serp_data, page_map_data),
             model=settings.llm_model,
+            max_tokens=settings.llm_plan_max_tokens,
         )
         payload = extract_json(response) or {}
         validated = ExecutionPlanBatchSchema.model_validate(payload)

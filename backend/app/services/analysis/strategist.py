@@ -132,6 +132,7 @@ def generate_strategic_directives(db: DBSession, run_id: str) -> StrategicDirect
             system_prompt="You are Doc 304 Strategist. Return only valid JSON.",
             user_message=_prompt(doctrine, decisions),
             model=settings.llm_model,
+            max_tokens=settings.llm_plan_max_tokens,
         )
         payload = extract_json(response) or {}
         validated = StrategicDirectiveBatchSchema.model_validate(payload)

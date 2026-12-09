@@ -126,6 +126,7 @@ def generate_router_decision(db: DBSession, run_id: str) -> RouterDecisionBatch 
             system_prompt="You are Doc 306 Router. Return only valid JSON.",
             user_message=_prompt(doctrine, intel_batch.packs),
             model=settings.llm_model,
+            max_tokens=settings.llm_plan_max_tokens,
         )
         payload = extract_json(response) or {}
         validated = RouterDecisionBatchSchema.model_validate(payload)

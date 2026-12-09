@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     llm_model: str = "claude-sonnet-4-5"
     llm_max_tokens: int = 8000
+    # Structured planning stages (Intel Pack, Strategist, Execution Plan, full
+    # plan) return large JSON documents; 8000 tokens truncates a full Doc 153
+    # plan, which then fails with no fallback by design.
+    llm_plan_max_tokens: int = 16000
     # LLM call resilience (Fix 5): the client timeout must stay below the
     # celery soft limit (600s) so a single request timeout fits inside one
     # task slot, and the retry budget stays bounded so a flaky provider cannot

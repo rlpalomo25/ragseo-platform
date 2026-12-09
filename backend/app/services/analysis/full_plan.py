@@ -400,6 +400,7 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
             ),
             user_message=_prompt_full_plan(doctrine, plan, skeleton, directive, serp),
             model=settings.llm_model,
+            max_tokens=settings.llm_plan_max_tokens,
         )
         payload = extract_json(response) or {}
         validated = FullExecutionPlan.model_validate(payload)

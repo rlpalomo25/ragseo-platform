@@ -449,7 +449,7 @@ def test_generate_full_plan_success_with_mocked_llm(db_session, monkeypatch):
     skeleton = plan.skeleton
     canned = _full_plan_payload(skeleton)
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model")
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
@@ -470,7 +470,7 @@ def test_generate_full_plan_unavailable_without_llm(db_session, monkeypatch):
     from app.services.analysis import full_plan as full_plan_module
 
     _run, plan = _seed_full_plan_item(db_session)
-    fake_settings = SimpleNamespace(anthropic_api_key="", llm_model="test-model")
+    fake_settings = SimpleNamespace(anthropic_api_key="", llm_model="test-model", llm_plan_max_tokens=16000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
 
@@ -493,7 +493,7 @@ def test_generate_full_plan_rejected_on_drift(db_session, monkeypatch):
     canned = _full_plan_payload(skeleton)
     canned["win_vector"] = "Drifted away from the approved skeleton."
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model")
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
@@ -539,7 +539,7 @@ def test_generate_full_plan_endpoint_success(client, admin_user, db_session, mon
     skeleton = plan.skeleton
     canned = _full_plan_payload(skeleton)
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model")
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
