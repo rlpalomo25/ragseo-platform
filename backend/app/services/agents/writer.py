@@ -14,12 +14,14 @@ import json
 from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy.orm import Session as DBSession
 
+from app.config import get_settings
 from app.services.agent_runner import build_retrieval_context
 from app.services.agents.llm_output import (
     parse_meta_content_response,
 )
 from app.services.doctrine import (
     BRAND_CONFIG,
+    WRITER_CORE_DOCS,
     detect_brand,
     load_governing_docs,
     structure_doc_for,
@@ -37,6 +39,11 @@ WRITER_SYSTEM_PROMPT = """You are the RAGSEO Writer Agent. You produce content d
 - CTA type must match what the request specifies; never soften or harden it.
 - Zero-click defense: include deeper explanation that can't be easily summarized.
 - Match the brand voice defined in the brand module excerpt exactly.
+
+## Facts and sources (Docs 114, 113, 110 — mandatory)
+- Every brand fact, stat, trademark symbol and patent attribution must come from Doc 114 (Brand Fact Registry). If a fact is not there, do not use it.
+- Every outside citation must come from Doc 113 and must have a Scope Note. A Doc 113 claim with no Scope Note is unverified: do not use it. Never state a claim more broadly than its Scope Note allows.
+- Brand vs. dealer (Doc 110 Constraint 15): the brand owns the design, materials, engineering and product warranty; local independent dealers sell, price, finance and install. Never give a fixed installed price.
 
 ## Output Format (mandatory)
 Respond with EXACTLY this structure and nothing else:
@@ -127,7 +134,13 @@ def run_writer(db: DBSession, input_data: dict) -> dict:
     if structure_num and structure_num not in governing_nums:
         governing_nums.append(structure_num)
 
-    governing_context, provenance = load_governing_docs(db, governing_nums)
+    for num in WRITER_CORE_DOCS:
+        if num not in governing_nums:
+            governing_nums.append(num)
+
+    governing_context, provenance = load_governing_docs(
+        db, governing_nums, max_chars_each=get_settings().agent_doc_max_chars
+    )
 
     # 2. Supplementary retrieval for anything the governing docs don't cover.
     supplement_query = f"{request_text} {content_type or ''} {brand}".strip()

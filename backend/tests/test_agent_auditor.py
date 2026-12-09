@@ -232,3 +232,17 @@ def test_auditor_unknown_source_task_raises(doctrine_corpus, monkeypatch):
     monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: _verdict_response())
     with pytest.raises(ValueError, match="not found"):
         run_auditor(doctrine_corpus, {"source_task_id": str(uuid.uuid4())})
+
+
+def test_auditor_fact_check_forces_fail_when_model_passes(doctrine_corpus, monkeypatch):
+    monkeypatch.setattr(auditor_module, "call_llm", lambda **kw: _verdict_response("pass", []))
+    result = run_auditor(
+        doctrine_corpus,
+        {"content": "# Draft\n\nOur ShingleSafe® mesh has a 0.0008% claim rate.", "brand": "mastershield"},
+    )
+
+    out = result["output"]
+    assert out["verdict"] == "fail"
+    checks = [f["check"] for f in out["findings"]]
+    assert any("Trademark" in c for c in checks)
+    assert any("Warranty" in c for c in checks)

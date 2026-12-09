@@ -121,6 +121,22 @@ CONTENT_TYPE_STRUCTURE_MAP = {
 }
 
 
+# Doctrine every Writer run loads in full, on top of Doc 100, the brand's
+# writer playbook, its brand module and the page-structure doc:
+# - 110 Constraint System (Constraint 15: brand vs. dealer responsibility)
+# - 114 Brand Fact Registry (trademarks, patents, approved stats)
+# - 113 Citation Resource Bank (approved citations; Scope Note rule)
+# - 192 Canonical Page Handoff Template (the deliverable shape Doc 328 checks)
+# - 142 AEGIS 5X Mechanism Authority, 102 Conflict-First structure,
+#   104 Tension Gradient, 155 Narrative Strategy Playbook
+# (Doc 316/320/324 "Required Knowledge Retrieval").
+WRITER_CORE_DOCS = ["110", "114", "113", "192", "142", "102", "104", "155"]
+
+# The Auditor checks facts, citations, dealer language and page shape, so it
+# needs the same authorities the Writer was told to follow.
+AUDITOR_CORE_DOCS = ["114", "113", "110", "192"]
+
+
 def structure_doc_for(content_type: str | None) -> str | None:
     if not content_type:
         return None

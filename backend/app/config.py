@@ -179,6 +179,10 @@ class Settings(BaseSettings):
     context_budget_chars: int = 24000
     chunk_max_chars: int = 4000
     governing_doc_max_chars: int = 20000
+    # Writer, Auditor and full-plan doctrine is loaded whole. Their playbooks
+    # (Doc 316 ~50k, Doc 328 ~157k, Doc 153 ~183k chars) were being cut at
+    # governing_doc_max_chars, which dropped most of their rules.
+    agent_doc_max_chars: int = 250_000
 
     scope_packaging_checks: bool = (
         True  # demote Doc 192 publish-readiness findings until Phase 4 packaging lands

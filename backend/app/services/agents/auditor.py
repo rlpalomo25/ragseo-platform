@@ -18,8 +18,10 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models.agent_task import AgentTask
 from app.services.agent_runner import build_retrieval_context
+from app.services.agents.fact_checks import run_fact_checks
 from app.services.agents.llm_output import extract_json
 from app.services.doctrine import (
+    AUDITOR_CORE_DOCS,
     BRAND_CONFIG,
     detect_brand,
     load_governing_docs,
@@ -138,7 +140,12 @@ def run_auditor(db: DBSession, input_data: dict) -> dict:
     config = BRAND_CONFIG.get(brand)
     if config:
         governing_nums.append(config["brand_module"])
-    governing_context, provenance = load_governing_docs(db, governing_nums)
+    for num in AUDITOR_CORE_DOCS:
+        if num not in governing_nums:
+            governing_nums.append(num)
+    governing_context, provenance = load_governing_docs(
+        db, governing_nums, max_chars_each=get_settings().agent_doc_max_chars
+    )
 
     supplement_context, sources = build_retrieval_context(
         db,
@@ -164,7 +171,12 @@ do not invent plan requirements the plan does not contain.
 ```
 """
 
-    user_message = f"""## Audit Rubric (Doc 328, live version)
+    user_message = f"""## Audit Rubric (Doc 328, live version) and fact authorities
+Doc 114 is the source for every brand fact, trademark and patent attribution.
+Doc 113 is the source for every outside citation; a cited claim with no Scope
+Note, or stated beyond its Scope Note, is a finding. Doc 110 Constraint 15
+governs brand vs. dealer language. Doc 192 defines the deliverable shape.
+
 {governing_context}
 
 ## Supplementary Doctrine Excerpts
@@ -220,6 +232,11 @@ Run the audit and return your JSON verdict."""
                 if demoted:
                     scoped_demoted = True
                     f.notes = (f.notes + " [Scoped: Doc 192 packaging until Phase 4]").strip()
+
+    # Deterministic checks for Doc 114 / Doc 328 critical fails. They run on
+    # every draft, whatever the model noticed.
+    fact_findings = run_fact_checks(content, draft_meta, brand)
+    result.findings.extend(AuditFinding(**finding) for finding in fact_findings)
 
     output = result.model_dump()
 

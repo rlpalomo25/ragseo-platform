@@ -110,3 +110,19 @@ def test_writer_missing_request_raises(doctrine_corpus):
 def test_writer_meta_model_rejects_empty_title():
     with pytest.raises(ValidationError):
         WriterMeta(title="", meta_title="x", meta_description="y")
+
+
+def test_writer_loads_long_playbook_whole_and_core_fact_docs(db_session, captured):
+    from tests.conftest import seed_doc
+
+    tail_rule = "TAIL-RULE: never give a fixed installed price."
+    seed_doc(db_session, "316", "MasterShield Writer", "x" * 30_000 + tail_rule)
+    seed_doc(db_session, "114", "Brand Fact Registry", "Warranty claim rate 0.009%.")
+    seed_doc(db_session, "113", "Citation Resource Bank", "Scope Note rule.")
+
+    run_writer(db_session, {"request": "MasterShield gutter guard cost", "brand": "mastershield"})
+
+    prompt = captured["user_message"]
+    assert tail_rule in prompt
+    assert "Warranty claim rate 0.009%." in prompt
+    assert "Scope Note rule." in prompt

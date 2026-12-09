@@ -155,14 +155,10 @@ class ExecutionPlanResponse(BaseModel):
 # approved skeleton's value exactly — the generator enforces this in Python,
 # it is not left to the LLM, per Doc 153's JSON Drift Prevention Rule.
 #
-# Two doctrine dependencies are not implemented as structured, queryable
-# data in this codebase: Docs 430-434 (Knowledge Graph truth/edge IDs) and
-# Doc 113 (Citation Resource Bank). Rather than let the LLM invent IDs
-# against them, ``required_knowledge_graph`` refs and
-# ``citation_resource_assignments[].doc_113_ref`` /
-# ``prebuilt_citation_blocks[].canon_truth_ref`` are always stripped to
-# empty/null server-side and the gap is recorded in ``doctrine_gaps``. This
-# mirrors the "never invent missing metrics" rule applied everywhere else in
+# Doc 113 (Citation Resource Bank) and Docs 430-434 (Knowledge Graph) refs
+# are verified server-side against the loaded doc text; any reference not
+# found there is removed and listed in ``doctrine_gaps``. This mirrors the
+# "never invent missing metrics" rule applied everywhere else in
 # this pipeline. Doc 354 (SOT) is also unimplemented, so ``faq_section``
 # carries sourced *questions* only, never written answers (Doc 153 Step 6C).
 # ---------------------------------------------------------------------------
@@ -428,7 +424,7 @@ class CitationResourceAssignment(BaseModel):
     assignment_id: str = Field(min_length=1)
     section: str = Field(min_length=1)
     citation_block_id: str = Field(min_length=1)
-    # Always nulled server-side — Doc 113 is not structured data here.
+    # Kept only if it names a real Doc 113 section or source ID.
     doc_113_ref: str | None = None
     usage_note: str = Field(min_length=1)
 
@@ -439,7 +435,7 @@ class PrebuiltCitationBlock(BaseModel):
     id: str = Field(min_length=1)
     type: Literal["definition", "comparison", "failure", "mechanism"]
     placement_section: str = Field(min_length=1)
-    # Always nulled server-side — Docs 430/433/434 are not structured data here.
+    # Kept only if it appears verbatim in Docs 430-434.
     canon_truth_ref: str | None = None
     answer_format_pattern: str = Field(min_length=1)
     exact_statement: str = Field(min_length=1)

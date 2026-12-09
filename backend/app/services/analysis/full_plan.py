@@ -10,13 +10,14 @@ content_angle, intent_verdict, archetype, page_type/subtype, the H2 headings
 and their order) is verified against the approved skeleton in Python, not left
 to the LLM's discretion.
 
-Two doctrine dependencies have no structured, queryable implementation in
-this codebase: Docs 430-434 (Knowledge Graph truth/edge IDs) and Doc 113
-(Citation Resource Bank). Rather than let the LLM invent IDs against them,
-every reference into either is stripped server-side after validation and the
-gap is recorded in ``doctrine_gaps`` — the same "never invent missing
-evidence" rule applied everywhere else in this pipeline (see
-``HANDOFF_NEXT_WINDOW.md``). Doc 354 (SOT) is also unimplemented, so
+Doc 113 (Citation Resource Bank) and Docs 430-434 (Knowledge Graph) are
+loaded into the prompt so the plan can cite them. Every reference the model
+returns is then verified against the loaded text in Python: a Doc 113 ref must
+name a real Doc 113 section or appear verbatim in it, and a Knowledge Graph or
+canon-truth ref must appear verbatim in the doc it points to. Anything else is
+removed and listed in ``doctrine_gaps`` ("never invent missing evidence"). If
+those docs are not in the corpus, every reference into them is stripped.
+Doc 354 (SOT) is also unimplemented, so
 ``faq_section`` carries sourced *questions* only, never written answers (Doc
 153 Step 6C) — a successfully generated full plan lands in ``pending_sot``,
 not writer-ready, until that round trip exists.
@@ -34,6 +35,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -49,7 +51,7 @@ from app.services.analysis.execution_planner import (
     _collect_serp_intelligence,
     is_fallback_skeleton,
 )
-from app.services.doctrine import load_governing_docs
+from app.services.doctrine import get_doc, load_governing_docs
 from app.services.llm_client import call_llm
 
 logger = logging.getLogger(__name__)
@@ -58,9 +60,9 @@ PAGE_TYPE_DOCS = {"pillar": "160", "cluster": "161", "local": "162"}
 PAGE_TYPE_FLOOR = {"pillar": 3, "cluster": 2, "local": 1}
 
 DOCTRINE_GAP_NOTE = (
-    "Canon gap: Docs 430-434 (Knowledge Graph) and Doc 113 (Citation Resource "
-    "Bank) are not available as structured data to this generator; no "
-    "canon_truth_ref/doc_113_ref/required_knowledge_graph values were used."
+    "Canon gap: Doc 113 (Citation Resource Bank) or Docs 430-434 (Knowledge "
+    "Graph) are not in the doctrine corpus; references into a missing doc "
+    "were removed."
 )
 
 
@@ -99,14 +101,24 @@ def check_full_plan_gate(plan: ExecutionPlanItem) -> None:
 # Doctrine + evidence
 # ---------------------------------------------------------------------------
 
+CITATION_DOCS = ["113", "430", "431", "432", "433", "434"]
+
+
 def _load_full_plan_doctrine(db: DBSession, page_type: str) -> tuple[str, list[dict]]:
     page_doc = PAGE_TYPE_DOCS.get(page_type, "161")
-    doc_numbers = ["153", "193", "155", "141", "144", page_doc]
-    # Each doc is well under this budget (the largest, Doc 153, is ~88k
-    # chars) — unlike the Phase 1 skeleton call, Phase 2 needs the doctrine's
-    # Steps 1-17 and its rejection rules, not just Step 0-0D, so it must not
-    # silently truncate.
-    return load_governing_docs(db, doc_numbers, max_chars_each=100_000)
+    doc_numbers = ["153", "193", "155", "141", "144", page_doc, *CITATION_DOCS]
+    # Phase 2 needs the doctrine's Steps 1-17 and its rejection rules, not
+    # just Step 0-0D, so it must not truncate. Doc 153 alone is ~183k chars.
+    return load_governing_docs(db, doc_numbers, max_chars_each=get_settings().agent_doc_max_chars)
+
+
+def _citation_doc_texts(db: DBSession) -> dict[str, str]:
+    texts: dict[str, str] = {}
+    for num in CITATION_DOCS:
+        doc = get_doc(db, num)
+        if doc and doc.content:
+            texts[num] = doc.content
+    return texts
 
 
 _OUTPUT_TEMPLATE = """Return a single JSON object (not a list) with exactly these
@@ -236,19 +248,22 @@ Hard constraints:
   field_story_required.
 - decision_axis is explicitly undefined in doctrine (Doc 153, no definition
   given yet) — set it to exactly "{DECISION_AXIS_PENDING}". Do not invent one.
-- Docs 430-434 (Knowledge Graph) and Doc 113 (Citation Resource Bank) are NOT
-  available to you as structured data. Leave every required_knowledge_graph
-  empty, leave every doc_113_ref/canon_truth_ref null, and include this exact
-  string in doctrine_gaps: "{DOCTRINE_GAP_NOTE}". Do NOT invent truth_id,
-  edge_id, or doc_113_ref values — an invented reference is worse than none.
+- Doc 113 (Citation Resource Bank) and Docs 430-434 (Knowledge Graph) are in
+  the doctrine above. A doc_113_ref / doc_113_refs entry must be a Doc 113
+  section number (for example "4.1") or a source ID copied exactly from Doc 113.
+  Only assign Doc 113 claims that carry a Scope Note; a claim with no Scope Note
+  is unverified (Doc 113 §2.0) and must not be assigned. A
+  required_knowledge_graph ref or canon_truth_ref must be an ID copied exactly
+  from the Doc 430-434 text. Every reference is checked against that text and
+  anything not found is removed, so never invent one; leave it empty instead.
 - faq_section carries sourced QUESTIONS only (each with a `source` citing a
   PAA/related question from the SERP intelligence above, domain evidence, or
   "strategist_added" — capped at 2 strategist_added entries, each with a
   one-line justification in answer_direction) and an `answer_direction` — never
   a full written answer. Doc 354 (SOT) is not implemented here; this plan is
   not writer-ready until that exists.
-- citation_resource_assignments entries get a usage_note only (no doc_113_ref,
-  per the constraint above); still assign one per citation_intent_map block.
+- citation_resource_assignments: one per citation_intent_map block, each with a
+  usage_note and, where Doc 113 has a fitting Scope-Noted claim, its doc_113_ref.
 - media_plan.image_budget: state target_body_words (from your word count
   plan), competitor_avg_images (from SERP top_urls if present, else 0), and
   page_type_floor from {json.dumps(PAGE_TYPE_FLOOR)}. The server recomputes
@@ -327,18 +342,63 @@ def _mechanical_errors(validated: FullExecutionPlan, skeleton: dict[str, Any]) -
     return errors
 
 
-def _sanitize_unavailable_doctrine(validated: FullExecutionPlan) -> None:
-    """Force-clear references into doctrine this generator cannot verify."""
+_SECTION_NUMBER = re.compile(r"\d+(?:\.\d+)+")
+_DOC_113_HEADING = re.compile(r"^#{1,6}\s*§?\s*(\d+(?:\.\d+)+)", re.M)
+_KG_DOCS = ("430", "431", "432", "433", "434")
+
+
+def _doc_113_ref_ok(ref: str, text: str, sections: set[str]) -> bool:
+    ref = ref.strip()
+    if not ref:
+        return False
+    number = _SECTION_NUMBER.search(ref)
+    if number and number.group(0) in sections:
+        return True
+    return len(ref) >= 4 and ref in text
+
+
+def _verbatim_ok(ref: str, texts: list[str]) -> bool:
+    ref = ref.strip()
+    return len(ref) >= 3 and any(ref in text for text in texts)
+
+
+def _sanitize_unavailable_doctrine(
+    validated: FullExecutionPlan, doc_texts: dict[str, str] | None = None
+) -> None:
+    """Keep only references that exist in the loaded Doc 113 / 430-434 text."""
+    doc_texts = doc_texts or {}
+    removed: list[str] = []
+    doc_113 = doc_texts.get("113", "")
+    sections = set(_DOC_113_HEADING.findall(doc_113))
+    kg_texts = [doc_texts[n] for n in _KG_DOCS if n in doc_texts]
+
     for section in validated.structure.h2_sections:
-        if section.required_knowledge_graph:
-            section.required_knowledge_graph = []
+        kept = []
+        for ref in section.required_knowledge_graph:
+            if ref.doc in doc_texts and _verbatim_ok(ref.ref, [doc_texts[ref.doc]]):
+                kept.append(ref)
+            else:
+                removed.append(f"Doc {ref.doc} {ref.ref}")
+        section.required_knowledge_graph = kept
     for assignment in validated.citation_resource_assignments:
-        assignment.doc_113_ref = None
+        if assignment.doc_113_ref and not _doc_113_ref_ok(assignment.doc_113_ref, doc_113, sections):
+            removed.append(f"Doc 113 {assignment.doc_113_ref}")
+            assignment.doc_113_ref = None
     for block in validated.prebuilt_citation_blocks:
-        block.canon_truth_ref = None
+        if block.canon_truth_ref and not _verbatim_ok(block.canon_truth_ref, kg_texts):
+            removed.append(f"canon truth {block.canon_truth_ref}")
+            block.canon_truth_ref = None
+        kept_refs = [r for r in block.doc_113_refs if _doc_113_ref_ok(r, doc_113, sections)]
+        removed.extend(f"Doc 113 {r}" for r in block.doc_113_refs if r not in kept_refs)
+        block.doc_113_refs = kept_refs
+
     validated.decision_axis = DECISION_AXIS_PENDING
-    if DOCTRINE_GAP_NOTE not in validated.doctrine_gaps:
-        validated.doctrine_gaps = [*validated.doctrine_gaps, DOCTRINE_GAP_NOTE]
+    gaps = [g for g in validated.doctrine_gaps if g != DOCTRINE_GAP_NOTE]
+    if not doc_113 or not kg_texts:
+        gaps.append(DOCTRINE_GAP_NOTE)
+    if removed:
+        gaps.append("Removed unverifiable references: " + ", ".join(sorted(set(removed))))
+    validated.doctrine_gaps = gaps
 
 
 def _recompute_image_budget(validated: FullExecutionPlan) -> None:
@@ -421,7 +481,7 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
         plan.full_plan_doctrine_provenance = provenance
         return {"outcome": "rejected", "errors": mechanical_errors}
 
-    _sanitize_unavailable_doctrine(validated)
+    _sanitize_unavailable_doctrine(validated, _citation_doc_texts(db))
     _recompute_image_budget(validated)
 
     plan.full_plan_payload = validated.model_dump(mode="json")

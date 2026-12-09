@@ -350,6 +350,49 @@ def test_sanitize_strips_knowledge_graph_and_doc113_refs():
     assert DOCTRINE_GAP_NOTE in plan.doctrine_gaps
 
 
+def test_sanitize_keeps_refs_found_in_loaded_doctrine():
+    skeleton = _skeleton()
+    payload = _full_plan_payload(skeleton)
+    payload["structure"]["h2_sections"][0]["required_knowledge_graph"] = [
+        {"doc": "430", "ref": "SU-CC-002", "purpose": "establish_authority"},
+        {"doc": "430", "ref": "INVENTED-9", "purpose": "provide_proof"},
+    ]
+    payload["citation_resource_assignments"] = [
+        {"assignment_id": "CRA-1", "section": "Intro", "citation_block_id": "CIT-1",
+         "doc_113_ref": "Doc 113 §4.1", "usage_note": "x"},
+        {"assignment_id": "CRA-2", "section": "Intro", "citation_block_id": "CIT-1",
+         "doc_113_ref": "§9.9", "usage_note": "x"},
+    ]
+    payload["prebuilt_citation_blocks"] = [
+        {
+            "id": "CIT-1",
+            "type": "definition",
+            "placement_section": "Intro",
+            "canon_truth_ref": "SU-CC-002",
+            "answer_format_pattern": "observation-first",
+            "exact_statement": "A short statement.",
+            "doc_113_refs": ["FPL-GTR-227", "made-up"],
+            "brand_applies_to": "all",
+        }
+    ]
+    doc_texts = {
+        "113": "## 4.0 Bank\n### 4.1 Source: III\nclaim [FPL-GTR-227] Scope Note: ...",
+        **{n: "entity SU-CC-002 ..." for n in ("430", "431", "432", "433", "434")},
+    }
+    plan = FullExecutionPlan.model_validate(payload)
+    _sanitize_unavailable_doctrine(plan, doc_texts)
+
+    refs = [r.ref for r in plan.structure.h2_sections[0].required_knowledge_graph]
+    assert refs == ["SU-CC-002"]
+    assert plan.citation_resource_assignments[0].doc_113_ref == "Doc 113 §4.1"
+    assert plan.citation_resource_assignments[1].doc_113_ref is None
+    assert plan.prebuilt_citation_blocks[0].canon_truth_ref == "SU-CC-002"
+    assert plan.prebuilt_citation_blocks[0].doc_113_refs == ["FPL-GTR-227"]
+    assert DOCTRINE_GAP_NOTE not in plan.doctrine_gaps
+    removed = [g for g in plan.doctrine_gaps if g.startswith("Removed unverifiable")]
+    assert removed and "INVENTED-9" in removed[0] and "9.9" in removed[0]
+
+
 def test_recompute_image_budget_uses_doc_153_formula():
     skeleton = _skeleton()
     payload = _full_plan_payload(skeleton)
@@ -449,7 +492,7 @@ def test_generate_full_plan_success_with_mocked_llm(db_session, monkeypatch):
     skeleton = plan.skeleton
     canned = _full_plan_payload(skeleton)
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000, agent_doc_max_chars=250_000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
@@ -470,7 +513,7 @@ def test_generate_full_plan_unavailable_without_llm(db_session, monkeypatch):
     from app.services.analysis import full_plan as full_plan_module
 
     _run, plan = _seed_full_plan_item(db_session)
-    fake_settings = SimpleNamespace(anthropic_api_key="", llm_model="test-model", llm_plan_max_tokens=16000)
+    fake_settings = SimpleNamespace(anthropic_api_key="", llm_model="test-model", llm_plan_max_tokens=16000, agent_doc_max_chars=250_000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
 
@@ -493,7 +536,7 @@ def test_generate_full_plan_rejected_on_drift(db_session, monkeypatch):
     canned = _full_plan_payload(skeleton)
     canned["win_vector"] = "Drifted away from the approved skeleton."
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000, agent_doc_max_chars=250_000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
@@ -539,7 +582,7 @@ def test_generate_full_plan_endpoint_success(client, admin_user, db_session, mon
     skeleton = plan.skeleton
     canned = _full_plan_payload(skeleton)
 
-    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000)
+    fake_settings = SimpleNamespace(anthropic_api_key="test-key", llm_model="test-model", llm_plan_max_tokens=16000, agent_doc_max_chars=250_000)
     monkeypatch.setattr(full_plan_module, "get_settings", lambda: fake_settings)
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
