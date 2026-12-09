@@ -140,6 +140,7 @@ Rules:
 - Follow every Doc 300 field constraint.
 
 Governing doctrine:
+Doc 210 (Revenue Intelligence / Opportunity Score) is archived and not loaded: do not compute, estimate or cite an Opportunity Score; rank on the supplied evidence only.
 {doctrine}
 
 Keyword evidence:
@@ -224,7 +225,7 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
     try:
         payload, provenance, fallback = _generate_payload(db, signals, today, batch_number)
         validated = IntelPackBatchSchema.model_validate(payload)
-    except Exception as exc:  # noqa: BLE001 - unavailable LLM must degrade safely
+    except Exception as exc:
         if isinstance(exc, ValidationError):
             validation_errors = _serializable_errors(exc)
             if get_settings().anthropic_api_key:
@@ -237,7 +238,7 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
                         validation_feedback=json.dumps(validation_errors),
                     )
                     validated = IntelPackBatchSchema.model_validate(payload)
-                except Exception as retry_exc:  # noqa: BLE001
+                except Exception as retry_exc:
                     validation_errors.extend(
                         [{"message": f"Validation retry failed: {retry_exc}"}]
                     )

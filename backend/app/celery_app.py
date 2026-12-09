@@ -26,6 +26,12 @@ celery_app.conf.update(
     # the task is redelivered and run_agent re-runs, resetting a stale running row.
     task_soft_time_limit=600,
     task_time_limit=900,
+    # Long LLM work runs on its own queue/worker (celery-analysis-worker) with
+    # per-task limits set on the task decorators in app/tasks.py.
+    task_routes={
+        "analysis.build": {"queue": "analysis"},
+        "analysis.full_plan": {"queue": "analysis"},
+    },
     task_reject_on_worker_lost=True,
     worker_cancel_long_running_tasks_on_connection_loss=True,
     broker_connection_retry_on_startup=True,

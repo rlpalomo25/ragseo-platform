@@ -6,8 +6,9 @@ Start with MasterShield.
 ## Before the first run (dev box)
 
 1. `git pull origin main`
-2. Rebuild and restart: `docker compose up -d --build backend celery-worker celery-beat frontend`
-   (migrations run on their own).
+2. Rebuild and restart everything: `docker compose up -d --build`
+   (migrations run on their own). This also starts the new `celery-analysis-worker`, which runs analysis
+   and full-plan generation. Without it, **Run analysis** and **Generate full plan** stay queued forever.
 3. In `.env`, check that `ANTHROPIC_API_KEY` is set. Optional: `LLM_MODEL` (default `claude-sonnet-5-5`). If `.env` pins `LLM_MODEL` or `CHAT_MODEL` to an older model, change it to `claude-sonnet-5-5` or delete the line.
 4. Load the refreshed doctrine. As admin, call `POST /api/ingest/reingest`, or wait for the hourly reconcile.
    Doctrine now comes from `backend/doctrine/` in this repo (see `DOCTRINE_SYNC.md`), not from the parent folder.
@@ -16,13 +17,15 @@ Start with MasterShield.
 
 1. **Weekly Exports** (`/exports`): upload this week's GSC, GA4 and calls files, then click **Upload & Import**.
    Every file should import with 0 errors.
-2. **Analysis** (`/analysis`): click **Run analysis** and wait for the run to finish.
+2. **Analysis** (`/analysis`): click **Run analysis** and wait for the run to finish (it can take up to an hour;
+   a second click while it runs is refused).
 3. Open the run. Check **Intel Pack**, **Router Decision** and **Strategic Directives**. If a stage says
    *partial* or *fallback*, the AI call failed. Click **Run analysis** again; do not approve a fallback.
 4. **Execution Plans**: pick the MasterShield plan. If it shows a Page Map warning, fix only that
    keyword's Page Map row, then tick the confirmation.
 5. Click **Approve skeleton**.
-6. Click **Generate full plan**. If it shows errors, read them, then click **Generate full plan** again.
+6. Click **Generate full plan**. It runs in the background (a few minutes); you can leave the page.
+   If it shows errors, read them, then click **Generate full plan** again.
 7. Read the full plan, then click **Approve full plan**.
 8. Click **Start writer draft**. This opens the job.
 9. Wait for the Writer, then the Auditor. If the Auditor fails the draft, the Writer revises it on its own.

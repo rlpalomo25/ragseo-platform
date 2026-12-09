@@ -15,8 +15,10 @@ from app.schemas.router_decision import RouterDecisionBatch as RouterDecisionBat
 from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.analysis.page_map import (
     match_keywords,
-    normalise_keyword as normalise_page_map_keyword,
     validate_canonical_url,
+)
+from app.services.analysis.page_map import (
+    normalise_keyword as normalise_page_map_keyword,
 )
 from app.services.doctrine import load_governing_docs
 from app.services.llm_client import call_llm
@@ -130,7 +132,7 @@ def generate_router_decision(db: DBSession, run_id: str) -> RouterDecisionBatch 
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-    except Exception as exc:  # noqa: BLE001 - routing must degrade visibly
+    except Exception as exc:
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)
         payload = {

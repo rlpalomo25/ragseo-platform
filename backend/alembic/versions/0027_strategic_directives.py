@@ -4,10 +4,9 @@ Revision ID: 0027_strategic_directives
 Revises: 0026_router_decisions
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0027_strategic_directives"
 down_revision = "0026_router_decisions"

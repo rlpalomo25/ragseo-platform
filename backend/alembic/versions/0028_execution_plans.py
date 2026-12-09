@@ -4,10 +4,9 @@ Revision ID: 0028_execution_plans
 Revises: 0027_strategic_directives
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0028_execution_plans"
 down_revision = "0027_strategic_directives"

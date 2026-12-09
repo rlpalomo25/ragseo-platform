@@ -21,10 +21,10 @@ from app.models.job import AgentJob, JobStage
 
 logger = logging.getLogger(__name__)
 
-# Celery hard task limit is 900s (task_time_limit). A task still `running`
-# past this is a zombie (worker lost / revoked on connection loss); the
-# sweeper reclaims these. 30 min leaves comfortable drift vs. the limit.
-STALE_RUNNING_AFTER = timedelta(minutes=30)
+# Agent tasks have a 1800s hard limit (app/tasks.py AGENT_HARD_LIMIT). A task
+# still `running` past this is a zombie (worker lost / revoked on connection
+# loss); the sweeper reclaims these. 40 min leaves drift vs. the limit.
+STALE_RUNNING_AFTER = timedelta(minutes=40)
 
 
 def create_job(
@@ -491,7 +491,7 @@ def sweep_stale_tasks(
         task.completed_at = datetime.now(UTC)
         task.error_message = (
             "sweeper: task stayed 'running' past "
-            f"{int(stale_after.total_seconds())}s (celery hard limit is 900s); "
+            f"{int(stale_after.total_seconds())}s (celery hard limit is 1800s); "
             "marked failed and routed to job failure (worker loss / revocation)."
         )
         db.commit()

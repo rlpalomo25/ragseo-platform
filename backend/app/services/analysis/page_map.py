@@ -63,10 +63,7 @@ def url_path(url: str) -> str:
     # Drop the host if one is present.
     if "/" in value:
         first, rest = value.split("/", 1)
-        if "." in first and not first.startswith("/"):
-            value = "/" + rest
-        else:
-            value = "/" + value
+        value = "/" + rest if "." in first and not first.startswith("/") else "/" + value
     else:
         value = "/" if "." in value else "/" + value
     value = value.split("?", 1)[0].split("#", 1)[0].lower()
@@ -295,7 +292,7 @@ def ensure_page_map(db: DBSession, domain: str) -> int:
         return int(count)
     try:
         sync_page_map(db, domain)
-    except Exception:  # noqa: BLE001 - a missing source must not fail planning
+    except Exception:
         logger.debug("Page Map sync failed for %s", domain, exc_info=True)
     return int(
         db.query(func.count(PageMapEntry.id)).filter(PageMapEntry.domain == domain).scalar() or 0

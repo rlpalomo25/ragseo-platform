@@ -4,12 +4,12 @@ import json
 from pathlib import Path
 
 import pytest
-
 from app.config import get_settings
 from app.models.external import ExternalExport, MetricObservation
 from app.models.ubersuggest import UbersuggestKeyword
 from app.services.ubersuggest_client import UbersuggestApiError, UbersuggestMcpClient, UbersuggestNotReady
 from app.services.ubersuggest_sync import UbersuggestCsvError, import_csv, sync_mcp_report
+
 from tests.conftest import login
 
 DOMAIN = "example.com"

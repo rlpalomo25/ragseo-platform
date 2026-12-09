@@ -15,7 +15,7 @@ from app.models.ga4 import Ga4Connection
 from app.models.user import User
 from app.services.audit import log_audit
 from app.services.ga4_report import RANGES, Ga4ReportUnavailable, get_ga4_report
-from app.services.ga4_sync import capture_realtime, ensure_connections, get_ga4_summary
+from app.services.ga4_sync import ensure_connections, get_ga4_summary
 
 router = APIRouter()
 

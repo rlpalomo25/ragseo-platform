@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (agent prompt prose is deliberately long-form)
+
 """RAGSEO Analyst Agent.
 
 Reads fused keyword evidence from all measurement sources and produces
@@ -232,6 +232,7 @@ coverage and confidence:
 {domain_context_text}
 
 ## Governing Doctrine Documents
+Doc 210 (Revenue Intelligence / Opportunity Score) is archived and not loaded: do not compute, estimate or cite an Opportunity Score; rank on the supplied evidence only.
 {governing_context if governing_context else "(no governing doctrine loaded)"}
 ## Loaded Doctrine Provenance
 {json.dumps(doctrine_provenance, indent=2)}

@@ -1,6 +1,6 @@
 """Phase 1: GSC request contract, provenance and provisional/final separation."""
 
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 
 from app.config import get_settings
@@ -8,6 +8,7 @@ from app.models.external import ApiSyncRun, MetricObservation, SearchConsoleDail
 from app.routers.gsc import router as gsc_router  # noqa: F401 -- registers routes for app import
 from app.services.gsc_client import GscClient
 from app.services.gsc_sync import ensure_properties, get_gsc_summary, sync_gsc_day
+
 from tests.conftest import login
 
 SITE = "sc-domain:example.com"

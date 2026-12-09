@@ -8,6 +8,28 @@ from anthropic import APIStatusError
 from app.services import llm_client
 
 
+class _Stream:
+    def __init__(self, create, kwargs):
+        self._create, self._kwargs = create, kwargs
+
+    def __enter__(self):
+        self._response = self._create(**self._kwargs)
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self._response
+
+
+def _client_from(create):
+    """Fake client whose messages.stream(...) wraps a create-style callable."""
+    return SimpleNamespace(
+        messages=SimpleNamespace(stream=lambda **kwargs: _Stream(create, kwargs))
+    )
+
+
 def _status_error(code: int) -> APIStatusError:
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     response = httpx.Response(code, request=request)
@@ -34,8 +56,7 @@ def test_overloaded_call_recovers_on_retry(monkeypatch):
             raise _status_error(529)
         return ok
 
-    client = SimpleNamespace(messages=SimpleNamespace(create=create))
-    monkeypatch.setattr(llm_client, "get_llm_client", lambda: client)
+    monkeypatch.setattr(llm_client, "get_llm_client", lambda: _client_from(create))
     monkeypatch.setattr(llm_client.time, "sleep", lambda _s: None)
 
     assert llm_client.call_llm("system", "hi", max_tokens=16000) == "done"
@@ -50,9 +71,7 @@ def _capture_client(monkeypatch, response):
         calls.append(kwargs)
         return response
 
-    monkeypatch.setattr(
-        llm_client, "get_llm_client", lambda: SimpleNamespace(messages=SimpleNamespace(create=create))
-    )
+    monkeypatch.setattr(llm_client, "get_llm_client", lambda: _client_from(create))
     return calls
 
 
@@ -98,3 +117,24 @@ def test_older_models_get_plain_request(monkeypatch):
     llm_client.call_llm("s", "u", model="claude-sonnet-4-6", max_tokens=8000)
     assert calls[0]["max_tokens"] == 8000
     assert "extra_body" not in calls[0]
+
+
+def test_cache_break_marks_doctrine_prefix(monkeypatch):
+    ok = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text="x")])
+    calls = _capture_client(monkeypatch, ok)
+    llm_client.call_llm(
+        "sys", "DOCTRINE" + llm_client.CACHE_BREAK + "request", model="claude-sonnet-4-6"
+    )
+    sent = calls[0]
+    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"}
+    blocks = sent["messages"][0]["content"]
+    assert blocks[0] == {"type": "text", "text": "DOCTRINE", "cache_control": {"type": "ephemeral"}}
+    assert blocks[1] == {"type": "text", "text": "request"}
+
+
+def test_plain_messages_are_untouched(monkeypatch):
+    ok = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text="x")])
+    calls = _capture_client(monkeypatch, ok)
+    llm_client.call_llm("sys", "hello", model="claude-sonnet-4-6")
+    assert calls[0]["system"] == "sys"
+    assert calls[0]["messages"][0]["content"] == "hello"

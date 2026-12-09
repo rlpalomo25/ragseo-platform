@@ -7,7 +7,7 @@ nothing is ever attributed to a keyword by guesswork.
 """
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, UTC
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func
@@ -25,7 +25,6 @@ from app.models import (
 from app.services import ahrefs_report
 from app.services.serp_report import build_report as build_serp_report
 from app.services.visby_modules import MODULES, module_rows
-
 
 MASTERSHIELD = "mastershield.com"
 KLEANGUTTER = "kleangutter.com"
@@ -190,7 +189,7 @@ def _gsc_adapter(db: DBSession, domain: str) -> SourceResult:
             period_start=period_start, period_end=period_end, window_type="range",
             note=f"{len(rows)} measured queries (searched pages are not split per query).",
         )
-    except Exception as exc:  # noqa: BLE001 - one source must never fail the run
+    except Exception as exc:
         return SourceResult(
             source_name="gsc", status="error", period=None, rows=[],
             provenance="Google Search Console", note="GSC read failed.", error=str(exc),
@@ -228,7 +227,7 @@ def _ga4_adapter(db: DBSession, domain: str) -> SourceResult:
             ),
             totals={"sessions": int(sessions), "key_events": int(key_events), "days": int(days)},
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="ga4", status="error", period=None, rows=[], provenance="Google Analytics 4",
             note="GA4 read failed.", error=str(exc),
@@ -302,7 +301,7 @@ def _serp_adapter(db: DBSession, domain: str) -> SourceResult:
                 "Malformed runs whose keyword is actually a paragraph are skipped."
             ),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="serp", status="error", period=None, rows=[],
             provenance="SERP Drive Reports", note="SERP read failed.", error=str(exc),
@@ -332,7 +331,7 @@ def _ahrefs_adapter(db: DBSession, domain: str) -> SourceResult:
             note="Ahrefs rejected the API key (paid plan required).",
             error=str(exc),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="ahrefs", status="error", period=None, rows=[],
             provenance="Ahrefs", note="Ahrefs read failed.", error=str(exc),
@@ -352,7 +351,7 @@ def _ahrefs_adapter(db: DBSession, domain: str) -> SourceResult:
         if not keyword:
             continue
         sources = run.get("sources") or []
-        if sources and not any(
+        if sources and not any(  # noqa: SIM102 - the nested check reads clearer
             target_domains & {s.split(":", 1)[1]} for s in sources if s.startswith("domain:")
         ):
             # Keep market keywords too, but only when they explicitly target us.
@@ -427,7 +426,7 @@ def _ubersuggest_adapter(db: DBSession, domain: str) -> SourceResult:
             period_start=_iso_day(latest - timedelta(days=30)), period_end=_iso_day(latest),
             window_type="snapshot", note=f"{len(rows)} estimated keywords.",
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="ubersuggest", status="error", period=None, rows=[],
             provenance="Ubersuggest", note="Ubersuggest read failed.", error=str(exc),
@@ -491,16 +490,16 @@ def _dataforseo_adapter(db: DBSession, domain: str) -> SourceResult:
                 )
             )
         collected = _iso_day(snapshot.collected_at)
-        common = dict(
-            source_name="dataforseo", provenance="DataForSEO",
-            period="12-month average volume",
-            period_start=report.get("period_start") or collected,
-            period_end=report.get("period_end") or collected,
-            window_type=report.get("window_type") or "snapshot",
-            collected_at=(
+        common = {
+            "source_name": "dataforseo", "provenance": "DataForSEO",
+            "period": "12-month average volume",
+            "period_start": report.get("period_start") or collected,
+            "period_end": report.get("period_end") or collected,
+            "window_type": report.get("window_type") or "snapshot",
+            "collected_at": (
                 snapshot.collected_at.isoformat() if snapshot.collected_at else datetime.now(UTC).isoformat()
             ),
-        )
+        }
         if not rows:
             return SourceResult(
                 status="empty", rows=[], note="No DataForSEO keywords target this domain.", **common
@@ -509,7 +508,7 @@ def _dataforseo_adapter(db: DBSession, domain: str) -> SourceResult:
             status="ok", rows=rows,
             note=f"{len(rows)} keyword estimates from DataForSEO (pulled {collected}).", **common
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="dataforseo", status="error", period=None, rows=[],
             provenance="DataForSEO", note="DataForSEO read failed.", error=str(exc),
@@ -547,7 +546,7 @@ def _visby_adapter(db: DBSession, domain: str) -> SourceResult:
             provenance="Visby",
             period_start=visby_start, period_end=visby_end, window_type="snapshot", note=f"{len(rows)} AI-visibility rows.",
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="visby", status="error", period=None, rows=[],
             provenance="Visby", note="Visby read failed.", error=str(exc),
@@ -583,7 +582,7 @@ def _leads_adapter(db: DBSession, domain: str) -> SourceResult:
             ),
             totals={"form_fills": int(forms), "vapi_calls": int(calls), "weeks": int(weeks)},
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="leads", status="error", period=None, rows=[],
             provenance="Lead Summaries", note="Lead read failed.", error=str(exc),
@@ -625,7 +624,7 @@ def _calls_adapter(db: DBSession, domain: str) -> SourceResult:
             provenance="Call Tracking", note=note,
             period_start=since.isoformat(), period_end=date.today().isoformat(), window_type="range",
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return SourceResult(
             source_name="calls", status="error", period=None, rows=[],
             provenance="Call Tracking", note="Call read failed.", error=str(exc),

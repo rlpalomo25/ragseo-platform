@@ -8,8 +8,9 @@ injectable wrapper so tests use fakes and never touch the network.
 
 import os
 import time
+from collections.abc import Callable
 from datetime import date, datetime
-from typing import Any, Callable
+from typing import Any
 
 from app.config import get_settings
 from app.services.source_limits import allow_request
@@ -92,8 +93,9 @@ class GscClient:
 
     def _get_service(self):
         if self._service is None:
-            from app.services.google_credentials import load_google_credentials
             from googleapiclient.discovery import build
+
+            from app.services.google_credentials import load_google_credentials
 
             credentials = load_google_credentials(self.credentials_path, [SCOPE])
             # static_discovery avoids a network call for the discovery document.

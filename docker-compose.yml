@@ -2,6 +2,16 @@
 # Credentials stay in the backend: the browser never sees these values. Everything
 # defaults to disabled, so a fresh clone cannot call a paid or gated vendor.
 x-source-env: &source-env
+  # LLM tuning (pass-through so .env values actually reach the containers).
+  LLM_EFFORT: ${LLM_EFFORT:-}
+  CHAT_MODEL: ${CHAT_MODEL:-}
+  CHAT_EFFORT: ${CHAT_EFFORT:-low}
+  LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-8000}
+  LLM_PLAN_MAX_TOKENS: ${LLM_PLAN_MAX_TOKENS:-16000}
+  LLM_THINKING_HEADROOM_TOKENS: ${LLM_THINKING_HEADROOM_TOKENS:-16000}
+  LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-540}
+  LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+  AGENT_DOC_MAX_CHARS: ${AGENT_DOC_MAX_CHARS:-250000}
   SEO_SOURCES_ENABLED: ${SEO_SOURCES_ENABLED:-false}
   GOOGLE_APPLICATION_CREDENTIALS: ${GOOGLE_APPLICATION_CREDENTIALS:-}
   GOOGLE_OAUTH_TOKEN_FILE: ${GOOGLE_OAUTH_TOKEN_FILE:-}
@@ -183,7 +193,7 @@ services:
       - ./backend/requirements-dev.txt:/app/requirements-dev.txt:ro
     restart: unless-stopped
 
-  celery-worker:
+  celery-worker: &celery-worker
     build: ./backend
     command: celery -A app.celery_app worker --loglevel=info --concurrency=2
     environment:
@@ -218,6 +228,12 @@ services:
       - ./backend/app:/app/app:ro
       - ./backend/alembic:/app/alembic:ro
     restart: unless-stopped
+
+  # Long analysis runs (analysis.build, full-plan generation) get their own
+  # queue and worker so they never block article jobs or the 5-minute sweeper.
+  celery-analysis-worker:
+    <<: *celery-worker
+    command: celery -A app.celery_app worker -Q analysis --loglevel=info --concurrency=1 -n analysis@%h
 
   celery-beat:
     # The scheduler was missing: app/celery_app.py defines beat_schedule, but

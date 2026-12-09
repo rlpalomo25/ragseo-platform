@@ -110,10 +110,8 @@ class SourceLimiter:
     def release_lock(self, name: str, token: str) -> None:
         client = self.client
         if client is not None:
-            try:
+            with contextlib.suppress(RedisError):
                 client.eval(_RELEASE_LOCK, 1, f"seo:lock:{name}", token)
-            except RedisError:
-                pass
         current = self._locks.get(name)
         if current and current[0] == token:
             self._locks.pop(name, None)
@@ -142,10 +140,8 @@ class SourceLimiter:
     def release_slot(self, name: str) -> None:
         client = self.client
         if client is not None:
-            try:
+            with contextlib.suppress(RedisError):
                 client.eval(_RELEASE_SLOT, 1, f"seo:slot:{name}")
-            except RedisError:
-                pass
         count, expiry = self._slots.get(name, (0, 0))
         if count > 0:
             self._slots[name] = (count - 1, expiry)

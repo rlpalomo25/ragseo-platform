@@ -4,10 +4,9 @@ Revision ID: 0029_page_map
 Revises: 0028_execution_plans
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0029_page_map"
 down_revision = "0028_execution_plans"

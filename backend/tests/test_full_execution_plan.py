@@ -5,8 +5,6 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from pydantic import ValidationError
-
 from app.models import ExecutionPlanItem
 from app.schemas.execution_plan import DECISION_AXIS_PENDING, FullExecutionPlan
 from app.services.analysis.full_plan import (
@@ -18,6 +16,8 @@ from app.services.analysis.full_plan import (
     check_full_plan_gate,
     generate_full_execution_plan,
 )
+from pydantic import ValidationError
+
 from tests.test_execution_plan import _seed_plan, _skeleton
 
 
@@ -377,7 +377,7 @@ def test_sanitize_keeps_refs_found_in_loaded_doctrine():
     ]
     doc_texts = {
         "113": "## 4.0 Bank\n### 4.1 Source: III\nclaim [FPL-GTR-227] Scope Note: ...",
-        **{n: "entity SU-CC-002 ..." for n in ("430", "431", "432", "433", "434")},
+        **dict.fromkeys(("430", "431", "432", "433", "434"), "entity SU-CC-002 ..."),
     }
     plan = FullExecutionPlan.model_validate(payload)
     _sanitize_unavailable_doctrine(plan, doc_texts)
@@ -576,6 +576,7 @@ def test_generate_full_plan_endpoint_success(client, admin_user, db_session, mon
     import json as _json
 
     from app.services.analysis import full_plan as full_plan_module
+
     from tests.conftest import login
 
     run, plan = _seed_full_plan_item(db_session)
@@ -587,12 +588,35 @@ def test_generate_full_plan_endpoint_success(client, admin_user, db_session, mon
     monkeypatch.setattr(full_plan_module, "call_llm", lambda **kwargs: _json.dumps(canned))
     monkeypatch.setattr(full_plan_module, "_collect_serp_intelligence", lambda *a, **kw: {})
 
+    # The endpoint queues a Celery task; run it inline against the test DB.
+    from app.routers import analysis as analysis_router
+
+    results: dict = {}
+
+    def fake_delay(run_id, plan_id):
+        results["task"] = full_plan_module.generate_full_plan_by_id(db_session, run_id, plan_id)
+        return SimpleNamespace(id="task-1")
+
+    monkeypatch.setattr(analysis_router.full_plan_generate, "delay", fake_delay)
+    monkeypatch.setattr(
+        analysis_router.full_plan_generate,
+        "AsyncResult",
+        lambda task_id: SimpleNamespace(state="SUCCESS", result=results["task"]),
+    )
+
     login(client, "testadmin", "adminpass")
     response = client.post(
         f"/api/analysis/runs/{run.id}/execution-plans/{plan.execution_plan_id}/generate-full-plan"
     )
     assert response.status_code == 200
-    body = response.json()
+    assert response.json()["outcome"] == "queued"
+    assert response.json()["task_id"] == "task-1"
+
+    status = client.get(
+        f"/api/analysis/runs/{run.id}/execution-plans/{plan.execution_plan_id}/full-plan-task/task-1"
+    )
+    body = status.json()
+    assert body["state"] == "done"
     assert body["outcome"] == "generated"
     assert body["plan_status"] == "pending_sot"
 

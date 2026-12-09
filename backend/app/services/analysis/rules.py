@@ -126,10 +126,7 @@ def compute_requires_human_review(signal: KeywordSignal, revenue_signal: str) ->
         return True
 
     # Low revenue on low confidence.
-    if revenue_signal == "low" and compute_data_confidence(signal) == "low":
-        return True
-
-    return False
+    return bool(revenue_signal == "low" and compute_data_confidence(signal) == "low")
 
 
 def compute_opportunity_flags(signal: KeywordSignal) -> list[str]:

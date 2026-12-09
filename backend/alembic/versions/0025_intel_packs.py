@@ -4,10 +4,9 @@ Revision ID: 0025_intel_packs
 Revises: 0024_analyst_columns
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0025_intel_packs"
 down_revision = "0024_analyst_columns"

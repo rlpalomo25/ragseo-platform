@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (agent prompt prose is deliberately long-form)
+
 import json
 
 from sqlalchemy.orm import Session as DBSession

@@ -5,8 +5,9 @@ from app.config import get_settings
 from app.models.chunk import DocChunk
 from app.models.document import Document
 from app.models.user import User
-from app.services.doc_ingestion import reconcile_doctrine
 from app.services.auth_service import hash_password
+from app.services.doc_ingestion import reconcile_doctrine
+
 from tests.conftest import login
 
 

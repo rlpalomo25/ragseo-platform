@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (agent prompt prose is deliberately long-form)
+
 """RAGSEO Auditor Agent.
 
 Audits a content draft against the Doc 328 auditor rubric (loaded live from
@@ -19,14 +19,14 @@ from app.config import get_settings
 from app.models.agent_task import AgentTask
 from app.services.agent_runner import build_retrieval_context
 from app.services.agents.fact_checks import draft_counts, run_fact_checks
-from app.services.agents.llm_output import extract_json
+from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.doctrine import (
     AUDITOR_CORE_DOCS,
     BRAND_CONFIG,
     detect_brand,
     load_governing_docs,
 )
-from app.services.llm_client import call_llm
+from app.services.llm_client import CACHE_BREAK, call_llm
 
 AUDITOR_SYSTEM_PROMPT = """You are the RAGSEO Auditor Agent (Doc 328). You audit a Stage 1 (Markdown) draft against the Doc 328 rubric provided to you. You are strict and evidence-based, and you never invent checks that are not in the rubric or the supplementary doctrine.
 
@@ -199,7 +199,7 @@ Note, or stated beyond its Scope Note, is a finding. Doc 110 Constraint 15
 governs brand vs. dealer language. Doc 192 defines the deliverable shape.
 
 {governing_context}
-
+{CACHE_BREAK}
 ## Supplementary Doctrine Excerpts
 {supplement_context if extra_sources else "(none beyond the rubric)"}
 
@@ -220,29 +220,26 @@ governs brand vs. dealer language. Doc 192 defines the deliverable shape.
 
 Run the audit and return your JSON verdict."""
 
-    response = call_llm(
+    def _validate(response: str):
+        parsed_json = extract_json(response)
+        if parsed_json is None:
+            raise ValueError(
+                "Your reply did not contain a parseable JSON object. "
+                "Reply with ONLY the JSON verdict object and nothing else."
+            )
+        try:
+            return parsed_json, AuditorOutput(**parsed_json)
+        except ValidationError as e:
+            raise ValueError(f"Auditor output failed validation: {e}") from e
+
+    # One repair attempt covers both unparseable JSON and schema errors.
+    _parsed, result = generate_validated(
+        call_llm,
         system_prompt=AUDITOR_SYSTEM_PROMPT,
         user_message=user_message,
+        validate=_validate,
         max_tokens=16384,
     )
-
-    parsed = extract_json(response)
-    if parsed is None:
-        response = call_llm(
-            system_prompt=AUDITOR_SYSTEM_PROMPT,
-            user_message=user_message + "\n\nYour previous reply did not contain a parseable JSON object. "
-            "Reply with ONLY the JSON verdict object and nothing else.",
-            max_tokens=16384,
-        )
-        parsed = extract_json(response)
-
-    if parsed is None:
-        raise ValueError("Auditor response was not parseable JSON")
-
-    try:
-        result = AuditorOutput(**parsed)
-    except ValidationError as e:
-        raise ValueError(f"Auditor output failed validation: {e}") from e
 
     scoped_demoted = False
     if get_settings().scope_packaging_checks:

@@ -8,6 +8,7 @@ from app.models.ahrefs import AhrefsRankSnapshot
 from app.models.external import MetricObservation
 from app.services.ahrefs_client import AhrefsClient, _units_cost
 from app.services.ahrefs_sync import sync_rank_snapshot
+
 from tests.conftest import login
 
 DOMAIN = "example.com"

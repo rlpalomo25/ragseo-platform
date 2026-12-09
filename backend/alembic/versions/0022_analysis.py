@@ -77,7 +77,7 @@ def upgrade() -> None:
         sa.Column("ubersuggest_trend", sa.String(50), nullable=True),
         sa.Column("ubersuggest_provenance", sa.String(255), nullable=True),
         # Visby (AI visibility)
-        sa.Column("visby_ai_visibility", sa.Float, nullable=True),  # 0.0–1.0
+        sa.Column("visby_ai_visibility", sa.Float, nullable=True),  # 0.0-1.0
         sa.Column("visby_citation_count", sa.Integer, nullable=True),
         sa.Column("visby_provenance", sa.String(255), nullable=True),
         # Leads & calls (7d)

@@ -5,12 +5,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 from app.config import get_settings
 from app.models.external import ApiSyncRun, MetricObservation
-from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
+from app.models.ga4 import Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.services.ga4_client import Ga4ApiError, Ga4Client
 from app.services.ga4_sync import capture_realtime, ensure_connections, get_ga4_summary, sync_ga4_day
+
 from tests.conftest import login
 
 PROPERTY = "123456789"
@@ -202,9 +202,8 @@ def test_admin_endpoints_are_role_gated(db_session, client, admin_user, test_use
 
 def test_proto_plus_metadata_is_normalised():
     """The live GA4 client returns proto-plus objects, not protobuf messages."""
-    from google.analytics.data_v1beta.types import Metadata, MetricMetadata
-
     from app.services.ga4_client import Ga4Client, _to_dict
+    from google.analytics.data_v1beta.types import Metadata, MetricMetadata
 
     message = Metadata(
         name="properties/123/metadata",

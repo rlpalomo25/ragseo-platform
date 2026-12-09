@@ -66,6 +66,14 @@ DOCTRINE_GAP_NOTE = (
 )
 
 
+class _MechanicalPlanError(ValueError):
+    """Doc 153 mechanical checks failed; carries the messages for the plan record."""
+
+    def __init__(self, messages: list[str]):
+        super().__init__("Doc 153 mechanical checks failed:\n" + "\n".join(f"- {m}" for m in messages))
+        self.messages = messages
+
+
 class FullPlanGateError(ValueError):
     """Raised when a plan is not eligible for Phase 2 generation (→ HTTP 409)."""
 
@@ -449,6 +457,14 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
 
     doctrine, provenance = _load_full_plan_doctrine(db, plan.page_type)
 
+    def _validate(response: str) -> FullExecutionPlan:
+        result = FullExecutionPlan.model_validate(extract_json(response) or {})
+        mechanical = _mechanical_errors(result, skeleton)
+        if mechanical:
+            # Raised inside validate so the model gets one repair attempt.
+            raise _MechanicalPlanError(mechanical)
+        return result
+
     try:
         settings = get_settings()
         if not settings.anthropic_api_key:
@@ -460,11 +476,15 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
                 "Return only valid JSON for a single FullExecutionPlan object, not a list."
             ),
             user_message=_prompt_full_plan(doctrine, plan, skeleton, directive, serp),
-            validate=lambda r: FullExecutionPlan.model_validate(extract_json(r) or {}),
+            validate=_validate,
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-    except Exception as exc:  # noqa: BLE001 - stage must degrade visibly, never raise to the caller
+    except _MechanicalPlanError as exc:
+        plan.full_plan_validation_errors = [{"message": message} for message in exc.messages]
+        plan.full_plan_doctrine_provenance = provenance
+        return {"outcome": "rejected", "errors": exc.messages}
+    except Exception as exc:
         logger.warning(
             "Full plan generation unavailable for %s: %s", plan.execution_plan_id, exc
         )
@@ -474,12 +494,6 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
         plan.full_plan_validation_errors = errors
         plan.full_plan_doctrine_provenance = provenance
         return {"outcome": "unavailable", "errors": errors}
-
-    mechanical_errors = _mechanical_errors(validated, skeleton)
-    if mechanical_errors:
-        plan.full_plan_validation_errors = [{"message": message} for message in mechanical_errors]
-        plan.full_plan_doctrine_provenance = provenance
-        return {"outcome": "rejected", "errors": mechanical_errors}
 
     _sanitize_unavailable_doctrine(validated, _citation_doc_texts(db))
     _recompute_image_budget(validated)
@@ -494,3 +508,34 @@ def generate_full_execution_plan(db: DBSession, plan: ExecutionPlanItem) -> dict
     plan.plan_status = "pending_sot"
     plan.human_approval_status = "pending"
     return {"outcome": "generated", "errors": []}
+
+
+def generate_full_plan_by_id(db: DBSession, run_id, plan_id: str) -> dict[str, Any]:
+    """Load one plan of a run, run Phase 2 on it and commit (Celery entry point)."""
+    from uuid import UUID
+
+    run_id = run_id if isinstance(run_id, UUID) else UUID(str(run_id))
+    plan = (
+        db.query(ExecutionPlanItem)
+        .join(ExecutionPlanBatchModel, ExecutionPlanItem.batch_id == ExecutionPlanBatchModel.id)
+        .filter(
+            ExecutionPlanItem.execution_plan_id == plan_id,
+            ExecutionPlanBatchModel.run_id == run_id,
+        )
+        .first()
+    )
+    if plan is None:
+        return {"plan_id": plan_id, "outcome": "unavailable", "errors": [{"message": "Execution plan not found"}]}
+    try:
+        result = generate_full_execution_plan(db, plan)
+    except FullPlanGateError as exc:
+        return {"plan_id": plan_id, "outcome": "unavailable", "errors": [{"message": str(exc)}]}
+    db.commit()
+    return {
+        "plan_id": plan_id,
+        "outcome": result["outcome"],
+        "errors": result["errors"],
+        "plan_status": plan.plan_status,
+        "human_approval_status": plan.human_approval_status,
+        "full_plan_generated_at": plan.full_plan_generated_at.isoformat() if plan.full_plan_generated_at else None,
+    }

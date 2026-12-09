@@ -1,12 +1,12 @@
 """Analysis phase tests."""
 
-import pytest
-from app.services.analysis.fusion import normalize_keyword, KeywordSignal, fuse_sources
+from app.services.analysis.fusion import KeywordSignal, normalize_keyword
 from app.services.analysis.rules import (
-    compute_revenue_signal, compute_data_confidence,
-    compute_requires_human_review, compute_opportunity_flags, score_signal
+    compute_data_confidence,
+    compute_opportunity_flags,
+    compute_revenue_signal,
+    score_signal,
 )
-from app.services.analysis.sources import SourceRow, SourceResult
 
 
 class TestKeywordNormalization:
@@ -48,7 +48,7 @@ class TestRevenueSignal:
             domain="example.com",
             brand="test"
         )
-        revenue, reason = compute_revenue_signal(signal)
+        revenue, _reason = compute_revenue_signal(signal)
         assert revenue == "low"
 
     def test_medium_measured_traffic(self):
@@ -149,7 +149,7 @@ class TestScoreSignal:
         signal.sources_present = {"gsc", "leads"}
 
         result = score_signal(signal)
-        
+
         assert result["revenue_signal"] == "high"
         assert result["data_confidence"] == "high"
         assert result["requires_human_review"] is False

@@ -11,7 +11,8 @@ response and task level, so both are checked. Every response carries a
 from __future__ import annotations
 
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 
@@ -148,7 +149,7 @@ class DataForSeoClient:
         status = int(getattr(response, "status_code", 200))
         try:
             payload = response.json()
-        except Exception:  # noqa: BLE001 - non-JSON body (proxy error page)
+        except Exception:
             payload = {}
         return status, payload if isinstance(payload, dict) else {}
 

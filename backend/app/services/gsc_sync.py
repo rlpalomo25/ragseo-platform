@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models.external import ExternalExport, SearchConsoleDaily, SearchConsoleDim
 from app.models.gsc import GscProperty
-from app.services.gsc_client import GscApiError, GscClient, GscError
+from app.services.gsc_client import GscClient, GscError
 from app.services.source_limits import source_lock
 from app.services.source_runs import (
     fail_run,
@@ -96,7 +96,7 @@ def _export_row(db: DBSession, *, fingerprint: str, run_id, site_url: str, domai
         brand=None,
         file_name=f"gsc-api:{site_url}:{day.isoformat()}:{data_state}",
         # A unique, synthetic hash: file-based dedupe must never collide with API pulls.
-        file_hash=hashlib.sha256(f"{fingerprint}:{run_id}".encode("utf-8")).hexdigest(),
+        file_hash=hashlib.sha256(f"{fingerprint}:{run_id}".encode()).hexdigest(),
         period_from=_as_of(day),
         period_to=_as_of(day),
         exported_at=datetime.now(UTC),

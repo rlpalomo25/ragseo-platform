@@ -3,10 +3,9 @@
 from types import SimpleNamespace
 
 import pytest
-from pydantic import ValidationError
-
 from app.schemas.strategic_directive import StrategicDirectiveBatch
 from app.services.analysis.strategist import _fallback
+from pydantic import ValidationError
 
 
 def _directive() -> dict:

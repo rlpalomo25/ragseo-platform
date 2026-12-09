@@ -9,8 +9,17 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import (
-    JSON, Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Uuid,
+    JSON,
+    Boolean,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
     UniqueConstraint,
+    Uuid,
 )
 
 from app.database import Base

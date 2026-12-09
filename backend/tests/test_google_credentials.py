@@ -3,9 +3,8 @@
 import json
 
 import pytest
-from google.oauth2.credentials import Credentials as UserCredentials
-
 from app.services.google_credentials import GoogleCredentialError, load_google_credentials
+from google.oauth2.credentials import Credentials as UserCredentials
 
 SCOPES = ["https://www.googleapis.com/auth/webmasters.readonly"]
 
@@ -54,7 +53,7 @@ def test_oauth_token_env_override(oauth_client, tmp_path, monkeypatch):
 
 def test_oauth_missing_token_is_explicit(oauth_client, monkeypatch):
     monkeypatch.delenv("GOOGLE_OAUTH_TOKEN_FILE", raising=False)
-    with pytest.raises(GoogleCredentialError, match="google_oauth_token.py"):
+    with pytest.raises(GoogleCredentialError, match=r"google_oauth_token\.py"):
         load_google_credentials(str(oauth_client), SCOPES)
 
 

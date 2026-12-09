@@ -147,7 +147,7 @@ def generate_strategic_directives(db: DBSession, run_id: str) -> StrategicDirect
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-    except Exception as exc:  # noqa: BLE001 - stage must degrade visibly
+    except Exception as exc:
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)
         payload = {

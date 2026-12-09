@@ -6,7 +6,7 @@ here: source pages may only show references and health status.
 
 from datetime import UTC, datetime
 
-from sqlalchemy import Column, DateTime, JSON, String
+from sqlalchemy import JSON, Column, DateTime, String
 
 from app.database import Base
 

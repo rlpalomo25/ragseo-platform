@@ -164,7 +164,7 @@ def _shape_rows(
     shaped: list[dict[str, Any]] = []
     for row in rows:
         values = row.get("metrics") or []
-        item: dict[str, Any] = {name: _parse(raw) for name, raw in zip(metrics, values)}
+        item: dict[str, Any] = {name: _parse(raw) for name, raw in zip(metrics, values, strict=False)}
         dims = [str(value) for value in (row.get("dimensions") or [])]
         if dimensions:
             item["key"] = dims[0] if dims else None
@@ -238,7 +238,7 @@ def _fetch_panel(
                     f"{end.isoformat()}:{panel}:{data_state}"
                 ),
                 # Append-only: force=True must never overwrite an earlier capture.
-                file_hash=hashlib.sha256(f"report:{fingerprint}:{run.id}".encode("utf-8")).hexdigest(),
+                file_hash=hashlib.sha256(f"report:{fingerprint}:{run.id}".encode()).hexdigest(),
                 period_from=_as_of(start),
                 period_to=_as_of(end),
                 exported_at=datetime.now(UTC),

@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-
 from app.config import get_settings
 from app.models.external import ExternalExport, MetricObservation
 from app.models.visby import VisbyObservation, VisbyTrafficDaily
@@ -16,6 +15,7 @@ from app.services.visby_sync import (
     sync_mcp_summary,
     validate_engine,
 )
+
 from tests.conftest import login
 
 DOMAIN = "example.com"

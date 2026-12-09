@@ -1,9 +1,8 @@
 """Doc 306 Router Decision contract tests."""
 
 import pytest
-from pydantic import ValidationError
-
 from app.schemas.router_decision import RouterDecisionBatch
+from pydantic import ValidationError
 
 
 def _decision() -> dict:

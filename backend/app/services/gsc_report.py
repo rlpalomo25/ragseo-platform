@@ -175,7 +175,7 @@ def _fetch_panel(
                 brand=None,
                 file_name=f"gsc-report:{site_url}:{start.isoformat()}:{end.isoformat()}:{panel}:{search_type}",
                 # One append-only row per fetch; force=True must never overwrite a capture.
-                file_hash=hashlib.sha256(f"report:{fingerprint}:{run.id}".encode("utf-8")).hexdigest(),
+                file_hash=hashlib.sha256(f"report:{fingerprint}:{run.id}".encode()).hexdigest(),
                 period_from=_as_of(start),
                 period_to=_as_of(end),
                 exported_at=datetime.now(UTC),

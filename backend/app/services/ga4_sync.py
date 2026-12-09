@@ -73,7 +73,7 @@ def _as_of(day: date) -> datetime:
 
 
 def _synthetic_hash(fingerprint: str, run_id) -> str:
-    return hashlib.sha256(f"{fingerprint}:{run_id}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"{fingerprint}:{run_id}".encode()).hexdigest()
 
 
 def _metric_values(result: dict, names: list[str]) -> dict[str, float]:
@@ -82,7 +82,7 @@ def _metric_values(result: dict, names: list[str]) -> dict[str, float]:
         return {}
     values = result["rows"][0]["metrics"]
     parsed: dict[str, float] = {}
-    for name, raw in zip(result["metrics"], values):
+    for name, raw in zip(result["metrics"], values, strict=False):
         if raw is None:
             continue
         try:
@@ -253,7 +253,7 @@ def sync_ga4_day(
                 event_name = row["dimensions"][1] if len(row["dimensions"]) > 1 else ""
                 if not event_name:
                     continue
-                event_values = dict(zip(detail["metrics"], row["metrics"]))
+                event_values = dict(zip(detail["metrics"], row["metrics"], strict=False))
                 raw_event_count = event_values.get("eventCount")
                 if raw_event_count is None:
                     continue

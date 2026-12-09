@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (agent prompt prose is deliberately long-form)
+
 """RAGSEO Writer Agent.
 
 Generates content drafts grounded in the governing doctrine for the detected
@@ -29,7 +29,7 @@ from app.services.doctrine import (
 )
 from app.services.external_data import build_market_context
 from app.services.learning_loop import build_learning_context
-from app.services.llm_client import call_llm
+from app.services.llm_client import CACHE_BREAK, call_llm
 
 WRITER_SYSTEM_PROMPT = """You are the RAGSEO Writer Agent. You produce content drafts that comply exactly with the RAGSEO doctrine excerpts provided to you.
 
@@ -160,7 +160,7 @@ def run_writer(db: DBSession, input_data: dict) -> dict:
 
     user_message = f"""## Governing Doctrine (source of truth — comply exactly)
 {governing_context}
-
+{CACHE_BREAK}
 ## Supplementary Doctrine Excerpts
 {supplement_context if extra_sources else "(none beyond governing docs)"}
 

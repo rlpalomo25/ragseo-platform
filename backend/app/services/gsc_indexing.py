@@ -75,7 +75,7 @@ def _store(
         domain=property_row.domain,
         brand=None,
         file_name=file_name,
-        file_hash=hashlib.sha256(f"{source_type}:{fingerprint}:{run.id}".encode("utf-8")).hexdigest(),
+        file_hash=hashlib.sha256(f"{source_type}:{fingerprint}:{run.id}".encode()).hexdigest(),
         period_from=None,
         period_to=None,
         exported_at=datetime.now(UTC),

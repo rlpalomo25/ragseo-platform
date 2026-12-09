@@ -19,13 +19,13 @@ from app.models.external import ExternalExport
 from app.services.atp_client import AtpClient
 from app.services.source_limits import source_lock
 from app.services.source_runs import (
+    canonical_json,
     fail_run,
     finish_run,
     record_observation,
     request_fingerprint,
     start_run,
 )
-from app.services.source_runs import canonical_json
 
 DEDUPE_WINDOW = timedelta(hours=24)
 

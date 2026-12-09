@@ -140,17 +140,50 @@ export async function approveExecutionPlanSkeleton(
   });
 }
 
-export async function generateExecutionPlanFull(runId: string, planId: string) {
-  return apiFetch<{
-    plan_id: string;
-    outcome: "generated" | "rejected" | "unavailable";
-    plan_status: string;
-    human_approval_status: string;
-    errors: Array<{ type?: string; loc?: Array<string | number>; msg?: string; message?: string }>;
-    full_plan_generated_at: string | null;
-  }>(`/api/analysis/runs/${runId}/execution-plans/${planId}/generate-full-plan`, {
-    method: "POST",
-  });
+type FullPlanError = { type?: string; loc?: Array<string | number>; msg?: string; message?: string };
+
+export type FullPlanResult = {
+  plan_id: string;
+  outcome: "generated" | "rejected" | "unavailable";
+  plan_status?: string;
+  human_approval_status?: string;
+  errors: FullPlanError[];
+  full_plan_generated_at?: string | null;
+};
+
+/** Queue Doc 153 Phase 2 on the analysis worker. */
+export async function queueExecutionPlanFull(runId: string, planId: string) {
+  return apiFetch<{ plan_id: string; outcome: "queued"; task_id: string }>(
+    `/api/analysis/runs/${runId}/execution-plans/${planId}/generate-full-plan`,
+    { method: "POST" },
+  );
+}
+
+export async function getFullPlanTask(runId: string, planId: string, taskId: string) {
+  return apiFetch<({ state: "running"; plan_id: string } | ({ state: "done" } & FullPlanResult))>(
+    `/api/analysis/runs/${runId}/execution-plans/${planId}/full-plan-task/${taskId}`,
+  );
+}
+
+const FULL_PLAN_POLL_MS = 5000;
+const FULL_PLAN_MAX_WAIT_MS = 35 * 60 * 1000; // task hard limit is 30 min
+
+/** Queue Phase 2 and wait for it (polling), so the page never holds one long request. */
+export async function generateExecutionPlanFull(runId: string, planId: string): Promise<FullPlanResult> {
+  const queued = await queueExecutionPlanFull(runId, planId);
+  const started = Date.now();
+  while (Date.now() - started < FULL_PLAN_MAX_WAIT_MS) {
+    await new Promise((resolve) => setTimeout(resolve, FULL_PLAN_POLL_MS));
+    const status = await getFullPlanTask(runId, planId, queued.task_id);
+    if (status.state === "done") {
+      return status;
+    }
+  }
+  return {
+    plan_id: planId,
+    outcome: "unavailable",
+    errors: [{ message: "Still running after 35 minutes. Refresh the page later to see the result." }],
+  };
 }
 
 export async function approveExecutionPlanFull(

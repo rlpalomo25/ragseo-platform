@@ -3,7 +3,6 @@
 import json
 
 import pytest
-
 from app.config import get_settings
 from app.models.dataforseo import DataForSeoSnapshot
 from app.services import dataforseo_report
@@ -14,6 +13,7 @@ from app.services.dataforseo_client import (
     DataForSeoClient,
     DataForSeoNotReady,
 )
+
 from tests.conftest import login
 
 LOGIN = "unit-test-login"
@@ -323,7 +323,7 @@ def test_refresh_stores_snapshot_and_reads_are_free(db_session, client, admin_us
 
 
 def test_refresh_reports_bad_credentials(db_session, client, admin_user, monkeypatch):
-    settings = enable(monkeypatch)
+    enable(monkeypatch)
     recorder = Recorder(
         {
             dataforseo_report.RANKED_PATH: FakeResponse(

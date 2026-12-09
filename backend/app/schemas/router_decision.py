@@ -1,8 +1,8 @@
 """Doc 306 Router Decision validation schemas."""
 
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Intent = Literal[
     "broad_problem",
@@ -30,7 +30,7 @@ class RouterDecision(BaseModel):
     deployment_reason: str = Field(min_length=1)
     routing_signal_group: str = Field(min_length=1)
     canonical_url: str = Field(min_length=1)
-    cannibalization_status: Literal["clear", "review_required", "conflict"] 
+    cannibalization_status: Literal["clear", "review_required", "conflict"]
     next_agent: str = Field(min_length=1)
     confidence: float = Field(ge=0, le=1)
     reasoning: str = Field(min_length=1)

@@ -5,7 +5,8 @@ than silently coerced. Volume/CPC may be null — null is never converted to zer
 """
 
 import time
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 

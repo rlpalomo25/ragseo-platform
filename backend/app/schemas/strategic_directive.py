@@ -4,7 +4,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-
 DirectiveType = Literal[
     "create_new_page",
     "improve_existing_page",

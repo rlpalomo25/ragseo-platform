@@ -6,6 +6,7 @@ from app.config import get_settings
 from app.models.atp import AtpParentSearch, AtpReportSnapshot, KeywordIdeaObservation
 from app.models.external import MetricObservation
 from app.services.atp_sync import run_search, snapshot_report
+
 from tests.conftest import login
 
 KEYWORD = "best plumber"

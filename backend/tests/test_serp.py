@@ -1,8 +1,8 @@
 """SERP reporting surface: source status, runs, refresh and webhook dispatch."""
 
 import httpx
-
 from app.config import get_settings
+
 from tests.conftest import login
 
 WEBHOOK_URL = "https://n8n.yourbrandagents.com/webhook/SERP-data-collection-n8n"

@@ -5,13 +5,15 @@
 [tool.ruff]
 src = ["app", "tests", "scripts"]
 line-length = 110
-target-version = "py311"
+target-version = "py312"  # matches the Docker image (python:3.12)
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "RUF"]
 ignore = [
     "B008",  # FastAPI Depends(...) as an argument default is idiomatic here.
     "C901",  # Complexity: keep a low threshold, but do not hard-fail a function.
+    "UP042",  # (str, Enum) kept on purpose: StrEnum changes str()/f-string output of members.
+    "E501",  # Long lines are mostly LLM prompt text and doctrine strings; wrapping them hurts readability.
 ]
 
 [tool.ruff.lint.per-file-ignores]

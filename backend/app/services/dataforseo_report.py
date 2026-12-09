@@ -405,7 +405,7 @@ def _text(value: Any) -> str | None:
 
 def _int(value: Any) -> int | None:
     try:
-        return int(round(float(value))) if value is not None else None
+        return round(float(value)) if value is not None else None
     except (TypeError, ValueError):
         return None
 

@@ -1,4 +1,4 @@
-# ruff: noqa: E501  (system-prompt prose is deliberately long-form)
+
 """Conversational layer over the RAGSEO doctrine and agents.
 
 One thread talks to one agent profile (router / writer / auditor). Every turn

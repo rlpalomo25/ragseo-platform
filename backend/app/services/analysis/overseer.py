@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy.orm import Session as DBSession
 
 from app.config import get_settings
@@ -146,6 +147,8 @@ def _try_analyst_batch(
         # Convert to dicts for the overseer
         return [r.model_dump() for r in results]
 
+    except SoftTimeLimitExceeded:
+        raise  # never swallow the Celery time limit
     except Exception as exc:
         logger.warning(
             "Analyst batch failed for %s (%d keywords): %s",
@@ -216,9 +219,29 @@ def _try_run_summary(
             top_opportunities=top_opps,
         )
 
+    except SoftTimeLimitExceeded:
+        raise  # never swallow the Celery time limit
     except Exception as exc:
         logger.warning("Run summary generation failed: %s", exc)
         return None
+
+
+# A run older than the analysis task's hard limit (65 min) that still says
+# "running" was killed; it must not block new runs forever.
+ACTIVE_RUN_WINDOW_MINUTES = 70
+
+
+def active_run(db: DBSession) -> AnalysisRun | None:
+    """Return a run that is genuinely still in progress, if any."""
+    from datetime import timedelta
+
+    cutoff = datetime.now(UTC) - timedelta(minutes=ACTIVE_RUN_WINDOW_MINUTES)
+    return (
+        db.query(AnalysisRun)
+        .filter(AnalysisRun.status == "running", AnalysisRun.started_at >= cutoff)
+        .order_by(AnalysisRun.started_at.desc())
+        .first()
+    )
 
 
 def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
@@ -250,7 +273,9 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
         requires_review_count=0,
     )
     db.add(run)
-    db.flush()
+    # Commit now so the UI sees a "running" run and a crash can still mark it
+    # failed (a flushed-only row vanished on rollback).
+    db.commit()
 
     try:
         coverage: dict[str, dict] = {}
@@ -430,11 +455,15 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
         run.near_page1_count = near_page1
         run.requires_review_count = needs_review
 
+        db.commit()  # keyword signals are durable even if a later stage dies
+
         # ── Step 6: Executive summary ──
         summary_result = _try_run_summary(db, run, all_stored)
         if summary_result:
             run.analyst_summary = summary_result.get("summary")
             run.analyst_top_actions = summary_result.get("top_actions", [])
+
+        db.commit()
 
         # ── Step 7: Doc 300 Intel Pack ──
         intel_pack_status = "unavailable"
@@ -444,8 +473,12 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
             intel_batch = generate_intel_pack(db, run)
             if intel_batch is not None:
                 intel_pack_status = intel_batch.status
-        except Exception as exc:
+        except SoftTimeLimitExceeded:
+            raise  # never swallow the Celery time limit
+        except Exception:
             logger.exception("Intel Pack generation failed for run %s", run_id)
+
+        db.commit()
 
         router_status = "unavailable"
         try:
@@ -454,8 +487,12 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
             router_batch = generate_router_decision(db, run_id)
             if router_batch is not None:
                 router_status = router_batch.status
+        except SoftTimeLimitExceeded:
+            raise  # never swallow the Celery time limit
         except Exception:
             logger.exception("Router Decision generation failed for run %s", run_id)
+
+        db.commit()
 
         strategist_status = "unavailable"
         try:
@@ -464,8 +501,12 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
             strategist_batch = generate_strategic_directives(db, run_id)
             if strategist_batch is not None:
                 strategist_status = strategist_batch.status
+        except SoftTimeLimitExceeded:
+            raise  # never swallow the Celery time limit
         except Exception:
             logger.exception("Strategist generation failed for run %s", run_id)
+
+        db.commit()
 
         execution_plan_status = "unavailable"
         try:
@@ -474,6 +515,8 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
             execution_plan_batch = generate_execution_plans(db, run_id)
             if execution_plan_batch is not None:
                 execution_plan_status = execution_plan_batch.status
+        except SoftTimeLimitExceeded:
+            raise  # never swallow the Celery time limit
         except Exception:
             logger.exception("Execution Plan generation failed for run %s", run_id)
 

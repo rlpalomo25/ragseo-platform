@@ -55,9 +55,36 @@ def _request_kwargs(model: str, max_tokens: int, effort: str | None) -> dict:
     kwargs: dict = {"max_tokens": max_tokens + max(0, settings.llm_thinking_headroom_tokens)}
     effort = (effort if effort is not None else settings.llm_effort) or ""
     if effort:
-        # anthropic 0.39 predates output_config; send it as a raw body field.
+        # Sent as a raw body field so it works on any SDK version.
         kwargs["extra_body"] = {"output_config": {"effort": effort}}
     return kwargs
+
+
+# Put this marker in a user message right after the large, stable doctrine
+# block. Everything before it (plus the system prompt) is sent with
+# cache_control, so repeat calls (revisions, repair retries, the Auditor after
+# the Writer on the same docs) read it from the prompt cache at ~10% of the
+# input price. The marker itself is stripped before sending.
+CACHE_BREAK = "\n<!-- ragseo:cache-break -->\n"
+
+
+def _with_cache_control(system_prompt: str, messages: list[dict]) -> tuple[object, list[dict]]:
+    if not any(isinstance(m.get("content"), str) and CACHE_BREAK in m["content"] for m in messages):
+        return system_prompt, messages
+    out: list[dict] = []
+    for message in messages:
+        content = message.get("content")
+        if isinstance(content, str) and CACHE_BREAK in content:
+            head, _, tail = content.partition(CACHE_BREAK)
+            blocks = [{"type": "text", "text": head, "cache_control": {"type": "ephemeral"}}]
+            tail = tail.replace(CACHE_BREAK, "\n")
+            if tail.strip():
+                blocks.append({"type": "text", "text": tail})
+            out.append({**message, "content": blocks})
+        else:
+            out.append(message)
+    system_blocks = [{"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}]
+    return system_blocks, out
 
 
 def _response_text(response) -> str:
@@ -116,18 +143,23 @@ def call_llm_messages(
     client = get_llm_client()
     model = model or settings.llm_model
     request_kwargs = _request_kwargs(model, max_tokens or settings.llm_max_tokens, effort)
+    system_prompt, messages = _with_cache_control(system_prompt, messages)
 
     last_error: Exception | None = None
     response = None
     for attempt in range(settings.llm_max_retries + 1):
         try:
-            response = client.messages.create(
+            # Streamed even though we only want the final message: a long
+            # non-streaming reply can sit silent past the read timeout, while a
+            # stream keeps bytes flowing (the timeout then bounds each gap).
+            with client.messages.stream(
                 model=model,
                 system=system_prompt,
                 messages=messages,
                 **request_kwargs,
                 **({"timeout": timeout} if timeout is not None else {}),
-            )
+            ) as stream:
+                response = stream.get_final_message()
             break
         except Exception as exc:
             if not _is_retryable(exc):
@@ -211,7 +243,7 @@ async def stream_llm(
                 **request_kwargs,
                 **({"timeout": timeout} if timeout is not None else {}),
             ) as stream:
-                # anthropic 0.39 exposes raw events, not a `text_stream`
+                # Iterate raw events rather than the `text_stream`
                 # helper; filter the text deltas explicitly (this also drops
                 # thinking deltas from 5.x models).
                 async for event in stream:

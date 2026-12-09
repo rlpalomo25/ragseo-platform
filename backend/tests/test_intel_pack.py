@@ -3,10 +3,9 @@
 from datetime import date
 
 import pytest
-from pydantic import ValidationError
-
 from app.schemas.intel_pack import IntelPackBatch
 from app.services.analysis.intel_pack import _fallback_pack
+from pydantic import ValidationError
 
 
 def _pack(number: int = 1) -> dict:

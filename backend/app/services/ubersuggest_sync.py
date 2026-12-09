@@ -16,7 +16,6 @@ from app.config import get_settings
 from app.models.external import ExternalExport
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.services.source_limits import source_lock
-from app.services.ubersuggest_client import UbersuggestMcpClient
 from app.services.source_runs import (
     canonical_json,
     fail_run,
@@ -27,7 +26,10 @@ from app.services.source_runs import (
     request_fingerprint,
     start_run,
 )
-from app.services.ubersuggest_client import UbersuggestError  # noqa: F401
+from app.services.ubersuggest_client import (
+    UbersuggestError,  # noqa: F401
+    UbersuggestMcpClient,
+)
 
 DEDUPE_WINDOW = timedelta(hours=24)
 REPORT_TOOL = {
@@ -112,14 +114,14 @@ def _date_or_none(value):
 
 
 def _provenance(**overrides):
-    base = dict(
-        provenance_source="ubersuggest",
-        import_method="api",
-        capture_method="mcp",
-        is_estimate=True,
-        signal_family="estimated",
-        data_as_of=datetime.now(UTC),
-    )
+    base = {
+        "provenance_source": "ubersuggest",
+        "import_method": "api",
+        "capture_method": "mcp",
+        "is_estimate": True,
+        "signal_family": "estimated",
+        "data_as_of": datetime.now(UTC),
+    }
     base.update(overrides)
     return base
 

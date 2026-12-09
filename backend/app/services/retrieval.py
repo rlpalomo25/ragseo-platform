@@ -263,14 +263,19 @@ def retrieve(
     query_embedding = embed_query(query)
     if query_embedding is not None:
         try:
-            vector_results = _vector_search(db, query_embedding, top_k, doc_numbers, exclude_prefixes)
+            # Savepoint: on Postgres a failed statement aborts the whole
+            # transaction, which would break the keyword search below and every
+            # later write in this session.
+            with db.begin_nested():
+                vector_results = _vector_search(db, query_embedding, top_k, doc_numbers, exclude_prefixes)
             result_sets.append(vector_results)
         except Exception as e:
             # Table/column may not exist yet (pre-migration DB); fall back.
             logger.warning("Vector search unavailable, falling back to keyword: %s", e)
 
     try:
-        result_sets.append(_keyword_search(db, query, top_k, doc_numbers, exclude_prefixes))
+        with db.begin_nested():
+            result_sets.append(_keyword_search(db, query, top_k, doc_numbers, exclude_prefixes))
     except Exception as e:
         # e.g. non-Postgres dialect in tests; document-level keyword match still works.
         logger.warning("Chunk keyword search unavailable: %s", e)

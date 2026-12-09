@@ -6,9 +6,10 @@ unit cap is spent. Monetary values from Ahrefs are USD cents and all observation
 are labelled estimates.
 """
 
-import time
 import threading
-from typing import Any, Callable
+import time
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 
@@ -212,7 +213,7 @@ class AhrefsClient:
         rows: list[Any] = []
         units = 0
         last_value = None
-        for page in range(max(1, max_pages)):
+        for page in range(max(1, max_pages)):  # noqa: B007 - used after the loop
             page_params = dict(params)
             if last_value is not None:
                 page_params["where"] = {"field": order_field, "is": ["lt", last_value]}
@@ -230,7 +231,7 @@ class AhrefsClient:
 
 
 def _units_cost(headers: dict[str, Any], payload: dict[str, Any]) -> int:
-    """Cache hits cost zero. Otherwise max(50, per-row cost × rows)."""
+    """Cache hits cost zero. Otherwise max(50, per-row cost * rows)."""
     if str(headers.get("x-api-cache", "")).upper() == "HIT":
         return 0
     rows = int(headers.get("x-api-rows", 0) or 0)

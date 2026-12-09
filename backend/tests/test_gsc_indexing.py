@@ -4,12 +4,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from app.config import get_settings
 from app.models.external import ApiSyncRun, ExternalExport
 from app.routers.gsc import router as gsc_router  # noqa: F401 -- registers routes
 from app.services.gsc_indexing import get_sitemaps, get_top_pages_indexing
 from app.services.gsc_sync import ensure_properties
+
 from tests.conftest import login
 from tests.test_gsc import SITE, enable_gsc
 

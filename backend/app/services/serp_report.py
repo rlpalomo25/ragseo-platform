@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlparse
 
-from app.services.google_drive import DriveClient, DriveFile, DriveError
+from app.services.google_drive import DriveClient, DriveError, DriveFile
 
 ANALYSIS_MARKER = "serp intelligence complete analysis"
 CACHE_TTL_SECONDS = 10 * 60

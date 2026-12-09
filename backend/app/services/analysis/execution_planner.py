@@ -23,9 +23,9 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models import (
     AnalysisKeywordSignal,
-    StrategicDirectiveBatch,
     ExecutionPlanBatch,
     ExecutionPlanItem,
+    StrategicDirectiveBatch,
 )
 from app.schemas.execution_plan import (
     ExecutionPlanBatch as ExecutionPlanBatchSchema,
@@ -34,6 +34,8 @@ from app.schemas.page_map import PageMapMatch
 from app.services.agents.llm_output import extract_json, generate_validated
 from app.services.analysis.page_map import (
     match_keywords,
+)
+from app.services.analysis.page_map import (
     normalise_keyword as normalise_page_map_keyword,
 )
 from app.services.doctrine import load_governing_docs
@@ -550,7 +552,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
         )
-    except Exception as exc:  # noqa: BLE001 - stage must degrade visibly
+    except Exception as exc:
         fallback = True
         errors = [{"message": str(exc)}] if not isinstance(exc, ValidationError) else _errors(exc)
         payload = {

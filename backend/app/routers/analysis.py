@@ -34,7 +34,7 @@ from app.schemas.page_map import (
     PageMapMatchResponse,
     PageMapSyncResult,
 )
-from app.services.analysis.full_plan import FullPlanGateError, generate_full_execution_plan
+from app.services.analysis.full_plan import FullPlanGateError, check_full_plan_gate
 from app.services.analysis.handoff import PlanHandoffError
 from app.services.analysis.metrics import coverage_period, source_periods, weighted_avg_position
 from app.services.analysis.page_map import (
@@ -47,7 +47,7 @@ from app.services.analysis.page_map import (
     normalise_keyword as normalise_page_map_keyword,
 )
 from app.services.orchestrator import create_job_from_plan
-from app.tasks import analysis_build
+from app.tasks import analysis_build, full_plan_generate
 
 logger = logging.getLogger(__name__)
 
@@ -66,7 +66,14 @@ def create_analysis_run(
 
     Dispatches the analysis.build Celery task.
     """
-    # TODO: Check if a run is already in progress
+    from app.services.analysis.overseer import active_run
+
+    running = active_run(db)
+    if running is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"An analysis run is already in progress (started {running.started_at.isoformat()}).",
+        )
     logger.info(f"Analysis run requested by admin {admin.username}")
 
     # Dispatch the Celery task
@@ -649,25 +656,51 @@ def generate_execution_plan_full(
         raise HTTPException(status_code=404, detail="Execution plan not found")
 
     try:
-        result = generate_full_execution_plan(db, plan)
+        check_full_plan_gate(plan)
     except FullPlanGateError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    db.commit()
+    # Phase 2 is one long LLM call (plus a repair retry): run it on the
+    # analysis worker instead of holding this request open for minutes.
+    task = full_plan_generate.delay(str(run_id), plan_id)
     logger.info(
-        "Execution plan %s full-plan generation: %s (by %s)",
+        "Execution plan %s full-plan generation queued as %s (by %s)",
         plan_id,
-        result["outcome"],
+        task.id,
         admin.username,
     )
     return {
         "plan_id": plan_id,
-        "outcome": result["outcome"],
+        "outcome": "queued",
+        "task_id": task.id,
         "plan_status": plan.plan_status,
         "human_approval_status": plan.human_approval_status,
-        "errors": result["errors"],
+        "errors": [],
         "full_plan_generated_at": plan.full_plan_generated_at,
     }
+
+
+@router.get("/runs/{run_id}/execution-plans/{plan_id}/full-plan-task/{task_id}")
+def full_plan_task_status(
+    run_id: UUID,
+    plan_id: str,
+    task_id: str,
+    admin: User = Depends(require_admin),
+) -> dict:
+    """Poll a queued full-plan generation (admin only)."""
+    result = full_plan_generate.AsyncResult(task_id)
+    state = result.state
+    if state == "SUCCESS":
+        payload = result.result if isinstance(result.result, dict) else {}
+        return {"state": "done", **payload}
+    if state in ("FAILURE", "REVOKED"):
+        return {
+            "state": "done",
+            "plan_id": plan_id,
+            "outcome": "unavailable",
+            "errors": [{"message": f"Full plan task {state.lower()}: {result.result}"}],
+        }
+    return {"state": "running", "plan_id": plan_id}
 
 
 @router.post("/runs/{run_id}/execution-plans/{plan_id}/approve-full")

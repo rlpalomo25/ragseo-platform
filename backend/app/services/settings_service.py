@@ -168,7 +168,7 @@ def _clean(db: DBSession, section: str, key: str, value: Any) -> Any:
     if section == "workflow":
         if key in ("job_mode", "doctrine_search", "tone") and value in allowed:
             return value
-        if key in ("target_word_count", "internal_link_target"):
+        if key in ("target_word_count", "internal_link_target"):  # noqa: SIM102
             if isinstance(value, int) and not isinstance(value, bool):
                 low, high = (300, 6000) if key == "target_word_count" else (0, 12)
                 if low <= value <= high:

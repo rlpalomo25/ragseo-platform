@@ -9,7 +9,6 @@ Perplexity/Copilot rows are traffic sources, not visibility engines.
 import csv
 import hashlib
 import io
-import json
 from datetime import UTC, date, datetime
 from urllib.parse import urlparse
 
@@ -18,12 +17,23 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models.external import ExternalExport
 from app.models.visby import (
-    VisbyBrandMention, VisbyCitation, VisbyCompetitorBenchmark, VisbyObservation,
-    VisbyProject, VisbyPrompt, VisbyPromptSetVersion, VisbyTrafficDaily,
+    VisbyBrandMention,
+    VisbyCitation,
+    VisbyCompetitorBenchmark,
+    VisbyObservation,
+    VisbyProject,
+    VisbyPrompt,
+    VisbyPromptSetVersion,
+    VisbyTrafficDaily,
 )
 from app.services.source_limits import source_lock
 from app.services.source_runs import (
-    canonical_json, fail_run, finish_run, record_observation, request_fingerprint, start_run,
+    canonical_json,
+    fail_run,
+    finish_run,
+    record_observation,
+    request_fingerprint,
+    start_run,
 )
 from app.services.visby_client import VisbyMcpClient
 from app.services.visby_oauth import visby_token_provider
@@ -141,17 +151,17 @@ def _bool_or_none(value):
 
 
 def _provenance(source_kind, methodology_version, module):
-    return dict(
-        provenance_source="visby",
-        import_method="file" if source_kind.endswith("_csv") else "api",
-        capture_method=source_kind,
-        is_estimate=True,
-        signal_family="visby_simulated_visibility" if module == "visibility" else "visby_referral_traffic",
-        data_as_of=datetime.now(UTC),
-        source_kind=source_kind,
-        methodology_version=methodology_version,
-        raw_payload={"vendor_methodology": "visby", "estimate_only": True},
-    )
+    return {
+        "provenance_source": "visby",
+        "import_method": "file" if source_kind.endswith("_csv") else "api",
+        "capture_method": source_kind,
+        "is_estimate": True,
+        "signal_family": "visby_simulated_visibility" if module == "visibility" else "visby_referral_traffic",
+        "data_as_of": datetime.now(UTC),
+        "source_kind": source_kind,
+        "methodology_version": methodology_version,
+        "raw_payload": {"vendor_methodology": "visby", "estimate_only": True},
+    }
 
 
 def _ensure_project(db, *, domain, project_id, snapshot, source_export_id, run_id, source_kind, methodology_version):

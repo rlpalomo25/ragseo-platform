@@ -4,12 +4,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-
 from app.config import get_settings
 from app.models.external import ApiSyncRun, ExternalExport
 from app.routers.ga4 import router as ga4_router  # noqa: F401 -- registers routes
 from app.services.ga4_report import Ga4ReportUnavailable, get_ga4_report, range_dates
 from app.services.ga4_sync import ensure_connections
+
 from tests.conftest import login
 from tests.test_ga4 import PROPERTY, enable_ga4
 

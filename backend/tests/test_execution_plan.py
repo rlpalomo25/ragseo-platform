@@ -4,13 +4,12 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from pydantic import ValidationError
-
 from app.models import AnalysisRun, ExecutionPlanItem
 from app.models import ExecutionPlanBatch as ExecutionPlanBatchModel
 from app.schemas.execution_plan import ExecutionPlanBatch
 from app.schemas.page_map import PageMapMatch
 from app.services.analysis.execution_planner import _fallback
+from pydantic import ValidationError
 
 
 def _skeleton() -> dict:

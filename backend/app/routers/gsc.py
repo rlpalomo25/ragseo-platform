@@ -15,7 +15,7 @@ from app.models.gsc import GscProperty
 from app.models.user import User
 from app.services.audit import log_audit
 from app.services.gsc_indexing import GscIndexingUnavailable, get_sitemaps, get_top_pages_indexing
-from app.services.gsc_report import GscReportUnavailable, RANGES, get_gsc_report
+from app.services.gsc_report import RANGES, GscReportUnavailable, get_gsc_report
 from app.services.gsc_sync import ensure_properties, get_gsc_summary
 
 router = APIRouter()

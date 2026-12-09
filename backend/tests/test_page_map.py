@@ -3,8 +3,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from app.models import PageMapEntry
-from app.models import AnalysisKeywordSignal, AnalysisRun
+from app.models import AnalysisKeywordSignal, AnalysisRun, PageMapEntry
 from app.models.external import ExternalExport, SearchConsoleDim
 from app.schemas.page_map import PageMapEntryCreate, PageMapEntryPatch
 from app.services.analysis.page_map import (

@@ -4,10 +4,9 @@ Revision ID: 0026_router_decisions
 Revises: 0025_intel_packs
 """
 
-from alembic import op
 import sqlalchemy as sa
+from alembic import op
 from sqlalchemy.dialects import postgresql
-
 
 revision = "0026_router_decisions"
 down_revision = "0025_intel_packs"

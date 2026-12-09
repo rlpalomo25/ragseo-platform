@@ -15,11 +15,19 @@ from app.models.user import User
 from app.models.visby import VisbyObservation
 from app.services.audit import log_audit
 from app.services.visby_modules import (
-    MODULES, NOTE, VisbyModuleCsvError, import_module_csv, module_rows,
+    MODULES,
+    NOTE,
+    VisbyModuleCsvError,
+    import_module_csv,
+    module_rows,
 )
 from app.services.visby_oauth import _expired, _load
 from app.services.visby_sync import (
-    VisbyEngineError, VisbyCsvError, VisbyProjectNotFound, fusion_rows, import_prompt_csv,
+    VisbyCsvError,
+    VisbyEngineError,
+    VisbyProjectNotFound,
+    fusion_rows,
+    import_prompt_csv,
 )
 
 router = APIRouter()

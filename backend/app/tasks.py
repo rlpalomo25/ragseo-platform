@@ -42,7 +42,20 @@ AGENT_FUNCTIONS = {
 }
 
 
-@celery_app.task(name="agents.run_agent_task", bind=True)
+# Writer/Auditor calls carry ~100k-token prompts and up to 32k output tokens;
+# 600/900s was too tight for one call plus a repair retry.
+AGENT_SOFT_LIMIT = 1500
+AGENT_HARD_LIMIT = 1800
+ANALYSIS_SOFT_LIMIT = 3600
+ANALYSIS_HARD_LIMIT = 3900
+
+
+@celery_app.task(
+    name="agents.run_agent_task",
+    bind=True,
+    soft_time_limit=AGENT_SOFT_LIMIT,
+    time_limit=AGENT_HARD_LIMIT,
+)
 def run_agent_task(self, task_id: str, agent_type: str, input_data: dict):
     with session_scope() as db:
         agent_fn = AGENT_FUNCTIONS.get(agent_type)
@@ -375,10 +388,35 @@ def visby_modules_weekly():
     return {"results": results}
 
 
-@celery_app.task(name="analysis.build")
+@celery_app.task(
+    name="analysis.full_plan",
+    soft_time_limit=AGENT_SOFT_LIMIT,
+    time_limit=AGENT_HARD_LIMIT,
+)
+def full_plan_generate(run_id: str, plan_id: str):
+    """Doc 153 Phase 2 for one approved skeleton, off the HTTP request."""
+    from app.services.analysis.full_plan import generate_full_plan_by_id
+
+    with session_scope() as db:
+        return generate_full_plan_by_id(db, run_id, plan_id)
+
+
+@celery_app.task(
+    name="analysis.build",
+    soft_time_limit=ANALYSIS_SOFT_LIMIT,
+    time_limit=ANALYSIS_HARD_LIMIT,
+)
 def analysis_build(started_by: str = "weekly_schedule"):
     """Run a full analysis: collect, fuse, score keywords across all domains."""
+    from app.services.analysis.overseer import active_run
+
     with session_scope() as db:
+        running = active_run(db)
+        if running is not None:
+            # A double click or the weekly beat landing mid-run: skip, don't
+            # pay for a second parallel run.
+            logger.warning("analysis.build skipped: run %s is still in progress", running.id)
+            return {"run_id": str(running.id), "status": "skipped_already_running"}
         run = run_analysis(db, started_by=started_by)
         return {
             "run_id": str(run.id),

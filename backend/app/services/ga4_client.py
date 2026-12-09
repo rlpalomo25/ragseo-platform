@@ -9,8 +9,9 @@ a Redis-backed counting semaphore shared by all workers.
 
 import os
 import time
+from collections.abc import Callable
 from datetime import date
-from typing import Any, Callable
+from typing import Any
 
 from app.config import get_settings
 from app.services.source_limits import allow_request, source_slot
@@ -116,8 +117,9 @@ class Ga4Client:
 
     def _get_service(self):
         if self._service is None:
-            from app.services.google_credentials import load_google_credentials
             from google.analytics.data_v1beta import BetaAnalyticsDataClient
+
+            from app.services.google_credentials import load_google_credentials
 
             credentials = load_google_credentials(self.credentials_path, [SCOPE])
             self._service = BetaAnalyticsDataClient(credentials=credentials)

@@ -107,7 +107,7 @@ def _save(path: Path, payload: dict) -> None:
 
 def _wait_for_code(port: int, state: str) -> str:
     class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 - stdlib callback signature
+        def do_GET(self):
             query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             self.server.code = query.get("code", [None])[0]
             self.server.bad_state = query.get("state", [None])[0] != state

@@ -17,11 +17,22 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.models.external import ExternalExport
 from app.models.visby import (
-    VisbyCitation, VisbyCompetitorBenchmark, VisbyContent, VisbyGapAnalysis,
-    VisbyObservation, VisbyProject, VisbyPrompt, VisbyReview, VisbyTask,
+    VisbyCitation,
+    VisbyCompetitorBenchmark,
+    VisbyContent,
+    VisbyGapAnalysis,
+    VisbyObservation,
+    VisbyProject,
+    VisbyPrompt,
+    VisbyReview,
+    VisbyTask,
 )
 from app.services.source_runs import (
-    canonical_json, fail_run, finish_run, request_fingerprint, start_run,
+    canonical_json,
+    fail_run,
+    finish_run,
+    request_fingerprint,
+    start_run,
 )
 from app.services.visby_sync import (
     VisbyCsvError,

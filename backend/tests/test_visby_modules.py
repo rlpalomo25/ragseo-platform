@@ -6,18 +6,25 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-
 from app.config import get_settings
 from app.models.audit import AuditLog
 from app.models.external import ApiSyncRun, ExternalExport, SourceConnection
 from app.models.visby import (
-    VisbyCitation, VisbyObservation, VisbyProject, VisbyReview, VisbyTask,
+    VisbyCitation,
+    VisbyObservation,
+    VisbyProject,
+    VisbyReview,
+    VisbyTask,
 )
 from app.services.visby_modules import (
-    CSV_HEADERS, MODULES, import_module_csv, module_rows,
+    CSV_HEADERS,
+    MODULES,
+    import_module_csv,
+    module_rows,
 )
 from app.services.visby_sync import VisbyCsvError
 from app.tasks import visby_modules_weekly
+
 from tests.conftest import login
 
 DOMAIN = "example.com"
@@ -311,7 +318,7 @@ def test_hash_dedupe_and_success_audit(client, db_session, admin_user, monkeypat
     enable(monkeypatch)
     assert login(client, "testadmin", "adminpass").status_code == 200
     payload = _csv("tasks", _task_rows())
-    args = dict(data={"domain": DOMAIN, "project_id": "prj-1", "methodology_version": "v1"})
+    args = {"data": {"domain": DOMAIN, "project_id": "prj-1", "methodology_version": "v1"}}
     first = client.post(
         "/api/visby/import/tasks", files={"file": ("tasks.csv", payload, "text/csv")}, **args
     )

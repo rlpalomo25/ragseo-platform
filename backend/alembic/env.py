@@ -7,10 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from logging.config import fileConfig
 
+import app.models  # noqa: F401  -- import every model so autogenerate sees all tables
 from alembic import context
 from app.config import get_settings
 from app.database import Base
-import app.models  # noqa: F401  -- import every model so autogenerate sees all tables
 from sqlalchemy import engine_from_config, pool
 
 config = context.config

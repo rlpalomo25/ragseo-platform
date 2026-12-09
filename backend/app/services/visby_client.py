@@ -8,7 +8,8 @@ is deliberately NOT implemented: it requires written Visby permission first.
 import json
 import time
 import uuid
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 

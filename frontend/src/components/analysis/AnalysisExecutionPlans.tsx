@@ -679,6 +679,11 @@ function FullPlanGenerationActions({ runId, plan }: { runId: string; plan: Execu
       <p className="text-sm text-muted">
         The skeleton is approved. Generate the Doc 153 Phase 2 full plan from this checkpoint.
       </p>
+      {busy && (
+        <p role="status" className="mt-2 text-sm text-muted">
+          Generating in the background. This usually takes a few minutes; you can leave this page.
+        </p>
+      )}
       {notice && (
         <p role="status" className="mt-2 text-sm text-ink">
           {notice}

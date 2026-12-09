@@ -1,11 +1,10 @@
 """Doc 300 Intel Pack validation schemas."""
 
-from datetime import date
 import re
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
 
 KeywordType = Literal["brand", "category", "feature", "cost", "mechanism"]
 ClusterRole = Literal["pillar_support", "comparison", "core", "problem"]

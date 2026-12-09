@@ -4,7 +4,6 @@ import json
 import time
 
 import pytest
-
 from app.services import visby_oauth
 from app.services.visby_oauth import VisbyOAuthError, visby_token_provider
 
@@ -68,7 +67,7 @@ def test_refreshes_expired_token(isolated_token, monkeypatch):
 
 
 def test_missing_token_is_actionable(isolated_token):
-    with pytest.raises(VisbyOAuthError, match="visby_oauth.py"):
+    with pytest.raises(VisbyOAuthError, match=r"visby_oauth\.py"):
         visby_token_provider()
 
 
