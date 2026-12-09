@@ -68,7 +68,10 @@ export interface AnalysisStats {
     data_confidence: string;
     flags: string[];
   }>;
+  /** Impressions-weighted across this run's tracked keywords, not the GSC property average. */
   avg_position: number | null;
+  avg_position_method?: string;
+  avg_position_keyword_count?: number;
   total_impressions: number;
   total_clicks: number;
   sources_present: string[];

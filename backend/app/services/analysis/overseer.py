@@ -169,8 +169,9 @@ def _try_run_summary(
             kw.gsc_impressions or 0 for kw in all_signals
         )
         total_clicks = sum(kw.gsc_clicks or 0 for kw in all_signals)
-        positions = [kw.gsc_position for kw in all_signals if kw.gsc_position]
-        avg_position = round(sum(positions) / len(positions), 1) if positions else None
+        from app.services.analysis.metrics import weighted_avg_position
+
+        avg_position, _ = weighted_avg_position(all_signals)
 
         # Domain breakdown
         domain_map: dict[str, dict] = {}

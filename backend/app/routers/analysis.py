@@ -36,6 +36,7 @@ from app.schemas.page_map import (
 )
 from app.services.analysis.full_plan import FullPlanGateError, generate_full_execution_plan
 from app.services.analysis.handoff import PlanHandoffError
+from app.services.analysis.metrics import weighted_avg_position
 from app.services.analysis.page_map import (
     match_keywords,
     sync_page_map,
@@ -165,8 +166,6 @@ def get_run_stats(
 
     total_impressions = 0
     total_clicks = 0
-    position_sum = 0.0
-    position_count = 0
 
     source_checks = {
         "gsc": False,
@@ -226,9 +225,6 @@ def get_run_stats(
             total_impressions += kw.gsc_impressions
         if kw.gsc_clicks is not None:
             total_clicks += kw.gsc_clicks
-        if kw.gsc_position is not None:
-            position_sum += kw.gsc_position
-            position_count += 1
 
         # Source presence
         if not source_checks["gsc"] and (kw.gsc_impressions is not None or kw.gsc_clicks is not None):
@@ -252,6 +248,8 @@ def get_run_stats(
         if not source_checks["calls"] and kw.calls_count is not None:
             source_checks["calls"] = True
 
+    avg_position, avg_position_keyword_count = weighted_avg_position(keywords)
+
     # Top opportunities
     top_opps = sorted(keywords, key=lambda k: k.rank_score or 0, reverse=True)[:10]
 
@@ -273,7 +271,11 @@ def get_run_stats(
             }
             for kw in top_opps
         ],
-        "avg_position": round(position_sum / position_count, 1) if position_count else None,
+        # Impressions-weighted, like GSC, but only across this run's tracked
+        # keywords. It is not the property-wide GSC average position.
+        "avg_position": avg_position,
+        "avg_position_method": "impressions_weighted_tracked_keywords",
+        "avg_position_keyword_count": avg_position_keyword_count,
         "total_impressions": total_impressions,
         "total_clicks": total_clicks,
         # Keyword-level evidence excludes domain-level GA4 data by design.
@@ -1070,14 +1072,14 @@ def get_keyword_detail(
             "position": kw.gsc_position,
             "pages": kw.gsc_pages,
             "provenance": kw.gsc_provenance,
-        } if kw.gsc_impressions or kw.gsc_clicks else None,
+        } if kw.gsc_impressions is not None or kw.gsc_clicks is not None else None,
         "ga4": {
             "sessions": kw.ga4_sessions,
             "conversions": kw.ga4_conversions,
             "conversion_rate": kw.ga4_conversion_rate,
             "landing_pages": kw.ga4_landing_pages,
             "provenance": kw.ga4_provenance,
-        } if kw.ga4_sessions or kw.ga4_conversions else None,
+        } if kw.ga4_sessions is not None or kw.ga4_conversions is not None else None,
         "serp": {
             "page_type": kw.serp_page_type,
             "ai_overview": kw.serp_ai_overview,
@@ -1086,33 +1088,33 @@ def get_keyword_detail(
             "content_gaps": kw.serp_content_gaps,
             "question_count": kw.serp_question_count,
             "provenance": kw.serp_provenance,
-        } if kw.serp_page_type or kw.serp_our_position else None,
+        } if kw.serp_page_type is not None or kw.serp_our_position is not None else None,
         "ahrefs": {
             "volume": kw.ahrefs_volume,
             "difficulty": kw.ahrefs_difficulty,
             "traffic_potential": kw.ahrefs_traffic_potential,
             "trend": kw.ahrefs_trend,
             "provenance": kw.ahrefs_provenance,
-        } if kw.ahrefs_volume or kw.ahrefs_difficulty else None,
+        } if kw.ahrefs_volume is not None or kw.ahrefs_difficulty is not None else None,
         "ubersuggest": {
             "volume": kw.ubersuggest_volume,
             "difficulty": kw.ubersuggest_difficulty,
             "trend": kw.ubersuggest_trend,
             "provenance": kw.ubersuggest_provenance,
-        } if kw.ubersuggest_volume or kw.ubersuggest_difficulty else None,
+        } if kw.ubersuggest_volume is not None or kw.ubersuggest_difficulty is not None else None,
         "visby": {
             "ai_visibility": kw.visby_ai_visibility,
             "citation_count": kw.visby_citation_count,
             "provenance": kw.visby_provenance,
-        } if kw.visby_ai_visibility or kw.visby_citation_count else None,
+        } if kw.visby_ai_visibility is not None or kw.visby_citation_count is not None else None,
         "leads": {
             "count": kw.leads_count,
             "provenance": kw.leads_provenance,
-        } if kw.leads_count else None,
+        } if kw.leads_count is not None else None,
         "calls": {
             "count": kw.calls_count,
             "provenance": kw.calls_provenance,
-        } if kw.calls_count else None,
+        } if kw.calls_count is not None else None,
         "revenue_signal": kw.revenue_signal,
         "revenue_signal_reason": kw.revenue_signal_reason,
         "data_confidence": kw.data_confidence,

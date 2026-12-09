@@ -66,27 +66,50 @@ function TrendStrip({ rows }: { rows: GscReportMetric[] }) {
   if (rows.length === 0) {
     return <p className="text-sm text-muted">No daily rows were returned for this range.</p>;
   }
-  const values = rows.map((row) => row.clicks ?? 0);
-  const max = Math.max(...values, 1);
+  // Only measured days set the scale. A missing day is not a zero-click day.
+  const measured = rows
+    .map((row) => row.clicks)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  const max = Math.max(...measured, 1);
+  const missingCount = rows.length - measured.length;
   return (
     <section aria-labelledby="gsc-trend-heading">
       <h2 id="gsc-trend-heading" className="mb-1 text-base font-semibold text-ink">Daily clicks trend</h2>
       <p className="mb-3 text-xs text-muted">
         Multimodal · final data only. Bar height reflects clicks; full values are listed for screen readers.
+        {missingCount > 0 && (
+          <>
+            {" "}
+            Dashed outlines mark {missingCount} {missingCount === 1 ? "day" : "days"} with no clicks data,
+            which is not the same as zero clicks.
+          </>
+        )}
       </p>
       <ol className="scroll-region flex min-h-28 items-end gap-1 overflow-x-auto pb-1">
         {rows.map((row, index) => (
           <li key={`${row.key ?? "day"}-${index}`} className="flex min-w-7 flex-1 flex-col items-center gap-1">
             <span className="sr-only">
-              {row.key ?? "Unknown day"}: {display(row.clicks, "count")} clicks,{" "}
+              {row.key ?? "Unknown day"}:{" "}
+              {typeof row.clicks === "number" && Number.isFinite(row.clicks)
+                ? `${display(row.clicks, "count")} clicks`
+                : "no clicks data"}
+              ,{" "}
               {display(row.impressions, "count")} impressions, {display(row.ctr, "percent")} CTR,
               position {display(row.position, "position")}
             </span>
-            <div
-              aria-hidden="true"
-              className="w-full rounded-sm bg-accent"
-              style={{ height: `${Math.max(2, ((row.clicks ?? 0) / max) * 72)}px` }}
-            />
+            {typeof row.clicks === "number" && Number.isFinite(row.clicks) ? (
+              <div
+                aria-hidden="true"
+                className="w-full rounded-sm bg-accent"
+                style={{ height: `${Math.max(2, (row.clicks / max) * 72)}px` }}
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                title="No data"
+                className="h-[72px] w-full rounded-sm border border-dashed border-muted"
+              />
+            )}
             <span aria-hidden="true" className="text-[10px] text-muted">
               {(row.key ?? "").slice(5)}
             </span>

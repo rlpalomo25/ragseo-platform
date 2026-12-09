@@ -174,6 +174,13 @@ export function AnalysisCharts({ stats }: { stats: AnalysisStats }) {
           <p className="mt-1 text-xl font-semibold text-ink tabular-nums">
             {stats.avg_position !== null ? stats.avg_position.toFixed(1) : "—"}
           </p>
+          <p className="mt-1 text-[11px] text-muted">
+            Impression-weighted across{" "}
+            {stats.avg_position_keyword_count !== undefined
+              ? `${stats.avg_position_keyword_count.toLocaleString()} tracked keywords`
+              : "tracked keywords"}
+            , not the site-wide GSC average
+          </p>
         </div>
         <div className="panel px-4 py-3">
           <p className="text-xs font-medium uppercase tracking-wide text-muted">Sources with data</p>

@@ -350,7 +350,7 @@ def generate_run_summary(
 - Needs human review: {stats.get('requires_review_count', 0)}
 - Total GSC impressions: {stats.get('total_impressions', 0)}
 - Total GSC clicks: {stats.get('total_clicks', 0)}
-- Average position: {stats.get('avg_position', 'N/A')}
+- Average position (impressions-weighted across tracked keywords): {stats.get('avg_position', 'N/A')}
 
 ## Domain Breakdown
 {json.dumps(domain_breakdown, indent=2)}
