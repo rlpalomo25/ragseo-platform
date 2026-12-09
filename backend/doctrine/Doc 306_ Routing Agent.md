@@ -1,8 +1,8 @@
 # Doc 306: Routing Agent
 
-**Version:** 3.0 | **Last Updated:** May 23, 2026 | **Series:** 300 (Production Pipeline Agents)
+**Version:** 3.1 | **Last Updated:** October 24, 2026 | **Series:** 300 (Production Pipeline Agents)
 
-**PREDECESSOR:** This document replaces Doc 306 v2.1 with corrected routing logic for reader state, evaluation state, category-entry pages, and comparison gating.
+**PREDECESSOR:** This document replaces Doc 306 v2.1 with corrected routing logic for reader state, evaluation state, category-entry pages, and comparison gating. v3.1 adds one clarifying sentence to STEP 7 (Round 7, October 24, 2026, Karen/Luther) establishing three-brand deployment as the production default per the owner's keyword-bundle model; no other routing logic changed.
 
 ---
 
@@ -45,6 +45,8 @@ You MUST receive from Doc 300:
 | **win_vector** | The competitive gap for alignment check |
 | **revenue_signal** | high \| medium \| low |
 | **priority_rank** | 1 or 2 |
+| **requires_human_review** (NEW, Phase 1, Oct 31 2026, Karen) | true \| false — previously received but never passed through; closes the propagation gap found in the Final Installation Handoff |
+| **human_review_reason** (NEW, Phase 1) | Required if `requires_human_review: true` |
 
 ---
 
@@ -316,6 +318,8 @@ IF page_type = local AND dealer coverage unknown:
 ---
 
 ## STEP 7: MULTI-BRAND APPROVAL AND SHARED DEPLOYMENT
+
+**Per the owner's October 24, 2026 production model (Round 7), three-brand deployment is the default outcome for an approved keyword bundle — this step validates the (now rare) case for narrowing to fewer brands, not the case for expanding to three.**
 
 **Approve multi-brand when:**
 - recommended by Doc 300
@@ -593,6 +597,8 @@ Router output feeds directly into **Doc 304 (Strategist)** as structured input:
 - cannibalization_status
 - multi_brand_approved
 - routing_rationale
+- requires_human_review (NEW, Phase 1, Oct 31 2026, Karen — passthrough from Doc 300, previously dropped here)
+- human_review_reason (NEW, Phase 1 — passthrough from Doc 300)
 
 Doc 304 uses these fields to build Strategic Directive.
 

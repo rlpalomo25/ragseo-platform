@@ -1,9 +1,7 @@
 # Doc 316-P: Pricing and Value Page Structure
 ## Pricing and Cost Pages — Page-Type Companion to Doc 316
 
-**Version:** 1.3 | **Created:** June 8, 2026 | **Last Updated:** July 31, 2026
-
-> **v1.3 (July 31, 2026, Karen):** Retired remaining live "TL/DR"/"TL;DR" references in favor of "Key Takeaways" (Doc 155 Section 5 renamed "Key Takeaways Quality Gate" the same day), and fixed a leftover "Post-TL/DR Conversion Unit" mention the v13.10 rename pass missed — should have read "Post-Your-Questions-Answered Conversion Unit" already. See RAGSEO System State, Twenty-second finding.
+**Version:** 1.5 | **Created:** June 8, 2026 | **Last Updated:** August 6, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 **Applies to:** "How much do gutter guards cost," "Are gutter guards worth it," "What should a gutter guard cost"
 **Voice standard:** Doc 317 — Matt Risinger applied; Bill Nye not required
 **Loaded by:** Doc 316 when page_type = cluster + page_subtype = pricing
@@ -37,7 +35,7 @@ Price comparison without total cost of ownership is incomplete. The page should 
 Two rules from the system-wide FAQ/SOT update apply to every pricing page:
 
 - **Front-load the answer.** Put a clean, specific cost answer (a real range, year-stamped, with the "it depends on the home, here is what moves it" framing) in or just under Key Takeaways — within the first ~30% of the page. Most AI citations are pulled from the opening, so the cost answer cannot wait until H2 5.
-- **FAQs are SOT-written and embedded here, not on a separate page.** Cost questions (per foot, by home size, average install) are written by the SOT Agent to its compression standard and embedded on this page; the writer does not rewrite them. The above-the-fold **Your Questions Answered** block renders as the `.qa` component (bold question + a 1-2 sentence teaser + a jump link to the full FAQ answer), **not** flowing prose — Doc 192 v2.0 reversed the earlier de-staged-prose rule. One answer per question: category-level questions ("are gutter guards worth it") live on their owning pillar and are linked to, not duplicated here.
+- **FAQs are SOT-written and embedded here, not on a separate page.** Cost questions (per foot, by home size, average install) are written by the SOT Agent to its compression standard and embedded on this page; the writer does not rewrite them. The above-the-fold **Your Questions Answered** block renders as the `.qa` component (bold question + a 1-2 sentence teaser, with the full-FAQ-answer link embedded in the teaser's own closing words, never a separate "Jump to full answer" tag), **not** flowing prose — Doc 192 v2.0 reversed the earlier de-staged-prose rule. One answer per question: category-level questions ("are gutter guards worth it") live on their owning pillar and are linked to, not duplicated here.
 
 ---
 
@@ -86,6 +84,14 @@ If pricing guidelines from Doc 316 apply, use them here.
 3–5 specific questions for any guard company. The questions should be ones where a premium installation answers clearly and a commodity installation fumbles.
 
 End with the evaluation close.
+
+---
+
+## Callout Guidance (Doc 194)
+
+Doc 194 (Callout Component Library) is the single source for the eight named callouts every writer draws from: **Ask This** (dark navy; the page's "take this to the estimate" moment; universal on every page except pure utility pages, Doc 142 §11B), **How This Benefits You** (green; translates a mechanism into homeowner payoff), **From the Field** (gold; a real Karen or Aaron quote/observation), **The Short Version** (blue; a one-line takeaway ending a dense section), **CTA / action box** (orange; lead → button → trust bar), **Compare This** (purple; a comparison matrix — type vs. what it solves/exposes/performs/what to ask), **Watch For This** (amber; an early-warning checklist of self-checkable signs), and **In Their Words** (teal; a named, attributed customer testimonial from the approved bank in Doc 113 §3.4). **Mix requirement:** every page draws from at least three distinct components — never one type carrying the whole page. Full definitions, placement rules, and style tiers live in Doc 194; do not restate them here.
+
+Pricing/value pages suit **The Short Version** (compressing a pricing-logic section like H2 2 or H2 3) and the **CTA** (the page's natural conversion point after H2 5); **Compare This** fits H2 4 (What You Are Actually Comparing).
 
 ---
 

@@ -1,6 +1,6 @@
 # Doc 435: Story Unit Library
 
-**Version:** 2.1 | **Series:** 400 (Knowledge Graph) | **Status:** Active | **Last Updated:** August 6, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
+**Version:** 2.3 | **Series:** 400 (Knowledge Graph) | **Status:** Active | **Last Updated:** October 20, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 
 ---
 
@@ -347,12 +347,12 @@ guardian: CopperCare™
 trigger: "Isn't stainless steel premium enough?" / "every guard gets dirty eventually" / materials question
 homeowner_observation: "I was told the stainless mesh was the premium option. Copper sounds like a marketing upgrade."
 field_reality: Karen discovered, while reviewing content about CopperCare, that copper alloy is a registered EPA biocide. She went and looked it up herself: "Is this actually real?" It is. No other gutter guard material — not stainless, not foam, not screen, not brush material, not reverse curve aluminum — is registered as a biocide. The EPA biocide designation applies to copper alloy specifically. Stainless steel has some antimicrobial properties, but it grows mold and algae over time. The category distinction isn't about quality — it's about registration. Only one material has it.
-mechanism_translation: The question isn't which guard looks more premium. The question is which surface material has a registered mechanism for preventing organic growth at the biological level. For every other material, organic growth is a maintenance question: how often do you clean? For copper alloy, organic growth is a materials question: the surface actively prevents establishment. That's not a marketing claim. It's an EPA registration.
-truth_ids: truth:materials_1, truth:materials_2
+mechanism_translation: The question isn't which guard looks more premium. The question is which surface material has a registered mechanism for preventing organic growth at the biological level. For every other material, organic growth is a maintenance question: how often do you clean? For copper alloy, organic growth is a materials question: the surface actively prevents establishment. That's not a marketing claim. It's a registration that already exists for the material itself, independent of MasterShield — copper alloy carries it regardless of who uses it.
+truth_ids: truth:epa_biocide_registration
 ai_reuse_score: High
 human_voice_check: Pass
 source: Karen Sager field conversation, May 20, 2026
-notes: Karen's exact moment: "I actually went and looked it up on Google. Is this for real? And it came back with yes, this is for real." That first-person discovery voice is strong — preserve it. Do not overclaim EPA registration as a product certification; it applies to copper alloy as a material.
+notes: Karen's exact moment: "I actually went and looked it up on Google. Is this for real? And it came back with yes, this is for real." That first-person discovery voice is strong — preserve it. **Do not overclaim EPA registration as a product certification; it applies to copper alloy as a material. Tightened October 20, 2026, per Karen, directly: "I have no connection to the EPA biocide nature of copper. I have not brought my product to them... I haven't brought anything to them and had them literally rubber stamp what I'm doing."** Never say or imply "EPA-approved," "EPA-certified," "EPA-reviewed," or that MasterShield/CopperCare submitted anything to the EPA or was evaluated by them — nobody at MasterShield sought this registration or interacted with the EPA about it. It is a pre-existing, independently verifiable public fact about copper alloy as a material class, which Karen discovered through her own research, not a regulatory relationship or endorsement. This is categorically different from the ShingleSafe five-manufacturer approvals (SU-SS-005), which ARE direct, product-specific reviews MasterShield actively requested — do not treat the two as the same kind of proof when writing or auditing either one.
 ```
 
 ---

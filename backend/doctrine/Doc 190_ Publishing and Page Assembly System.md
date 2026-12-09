@@ -1,13 +1,8 @@
 # Doc 190: Publishing and Page Assembly System
 
-**Version 6.7** | **Last Updated:** July 31, 2026
-
-> **v6.7 (July 31, 2026, Karen):** Retired remaining live "TL/DR"/"TL;DR" references in favor of "Key Takeaways," part of the system-wide sweep triggered by Karen renaming Doc 155 Section 5 to "Key Takeaways Quality Gate." See RAGSEO System State, Twenty-second finding. This also closes a real contradiction with Doc 192's binding "never label it TL;DR" rule — this doc's own prose was still calling for a "TL;DR summary," which is exactly the wrong signal to a writer. (Schema field names `structure.tldr.bullets` / `structure.tldr.above_fold_faqs` are unchanged — those are Doc 153/193 data fields, not display labels.)
+**Version 6.8** | **Last Updated:** October 25, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 
 > **Purpose:** This document closes the critical "last mile" gap between a finished draft and a live, fully optimized published asset. It provides the rules and systems for page assembly, visual optimization, and technical publishing to ensure that the strategic and narrative work done in the writing phase translates into maximum performance.
-
-> **v6.6 (July 31, 2026, Karen):** Added a Placeholder Completeness Standard to Section 4 — Karen's direct ruling that a complete placeholder (correct placement + one-line caption + alt-text direction on record) is the correct, complete deliverable at this stage, never a note or a fail. Written here as the source doc so Doc 328/329's own image gates can point at one place instead of re-deciding it per audit. Direct response to placeholder-pending-production repeatedly surfacing as a "PASS WITH NOTES" note across multiple audit reports when it was never a real defect.
-> **v6.5 (July 26, 2026, Karen):** Image policy reset, decided after team feedback (Gaby, Christine, Robert). **Kept unchanged and deliberately:** the competitor-matching image count formula (Section 3) — this exists to serve ranking competitiveness, not just to manage workload, and none of the three feedback responses weighed that tradeoff, so the count itself stays. **What changed:** (1) a table or calculator now satisfies the mechanism-diagram requirement when it shows the same relationship clearly — a custom diagram is only required when the concept is genuinely visual/spatial; (2) stock photos are no longer forbidden — allowed with credit; (3) a new fill-order preference for image slots (existing photo → new photo → labeled AI illustration → composite), cheapest/fastest first; (4) AI-generated images get one universal caption line, not a split by mechanism/process/technique (the split proved ambiguous in practice — two reviewers independently hit the same wall); (5) stock photo credit goes in a caption line or footer section, never alt text — alt text stays accessibility/content-description only, per its actual function for screen readers and image search, and per most stock licenses' expectation that attribution be human-visible. See Section 3, Section 4, and the Final Assembly Checklist (Section 11).
 
 ---
 
@@ -185,7 +180,7 @@ Images are not decoration; they are ranking and citation assets. They must be op
 *   **Local Page Image Optimization:** For local pages, image filenames, alt text, and schema must be localized.
     *   *Filename Example:* `gutter-guard-installation-charlotte-nc.jpg`
     *   *Alt Text Example:* `"A MasterShield certified installer fitting a gutter guard on a home in the Dilworth neighborhood of Charlotte, NC."`
-*   **Placeholder Completeness Standard (added July 31, 2026, per Karen — governs every audit that checks images, not just this doc).** At the draft/pre-production stage, a placeholder image is **not** a deficiency, a gap, or a "pending" note — it is the correct, complete deliverable for this step, exactly as Doc 192 §3 specifies (`<figure><div class="ph">📷 [one-line caption]</div></figure>`). A placeholder is **complete** when it has: (1) correct placement in the body per the placement/cadence rules above, (2) a one-line caption describing what the image will show, and (3) an alt-text direction recorded in the Media Assets table. **An audit gate must never downgrade a result, add a note, or flag anything for a placeholder that has all three.** "Photo/asset not yet produced" is not itself a Non-Critical issue and must never be listed as one. The only thing that is a real defect is an *incomplete* placeholder — missing its caption, missing its alt-text direction, or missing its Media Assets table row entirely. Stock credit and AI-image labeling (above) are the only things that genuinely wait for a produced asset — flag those as N/A at placeholder stage, not as open notes.
+*   **Placeholder Completeness Standard (added July 31, 2026, per Karen — governs every audit that checks images, not just this doc).** At the draft/pre-production stage, a placeholder image is **not** a deficiency, a gap, or a "pending" note — it is the correct, complete deliverable for this step, exactly as Doc 192 §3 specifies (`<figure><div class="ph">📷 [one-line caption]</div></figure>`). A placeholder is **complete** when it has: (1) correct placement in the body per the placement/cadence rules above, (2) a one-line caption describing what the image will show, and (3) an alt-text direction recorded in complete, auditable image notes. **Stage split (added October 25, 2026, Karen/Luther):** at the Stage 1 Markdown draft, those auditable image notes are themselves the complete, correct deliverable — the alt-text direction does not yet need to live specifically in a Media Assets table row. Stage 2 HTML additionally requires that same alt-text direction to be carried into the Media Assets table itself. **An audit gate must never downgrade a result, add a note, or flag anything for a placeholder that has all three at the stage it is being audited.** "Photo/asset not yet produced" is not itself a Non-Critical issue and must never be listed as one. The only thing that is a real defect is an *incomplete* placeholder — missing its caption, missing its alt-text direction, or, from Stage 2 onward, missing its Media Assets table row entirely. Stock credit and AI-image labeling (above) are the only things that genuinely wait for a produced asset — flag those as N/A at placeholder stage, not as open notes.
 
 ---
 
@@ -193,7 +188,7 @@ Images are not decoration; they are ranking and citation assets. They must be op
 
 Visuals must be placed strategically to break up text and reinforce key points.
 
-*   **Image Placement (Doc 144):** roughly one relevant image per major section within the image budget — placed at paragraph boundaries (never mid-paragraph), never stacked, no images in the above-the-fold block, and none in the paragraph immediately before a section-end CTA. The hero is page-appropriate (beauty or problem) and thumbnail-legible.
+*   **Image Placement (Doc 144):** roughly one relevant image per major section within the image budget — placed at paragraph boundaries (never mid-paragraph), never stacked, no images in the above-the-fold block, and none in the paragraph immediately before a section-end CTA. The hero is page-appropriate (beauty or problem) and thumbnail-legible — and **none inside or after the FAQ section, About the Author, Technical Sources, or the Appendix (Doc 144, added October 25, 2026) — images are a body-only element. This reaches reader-facing, rendered images only — it does not reach the Media Assets table or other non-rendered production records (filenames, image briefs, asset inventories, production instructions) that properly live in the Appendix.**
 *   **Table Placement:** A comparison table must be inserted immediately following any section that introduces multiple options or categories.
 *   **Diagram Placement:** A mechanism diagram must be placed directly beside or below the first explanation of that mechanism.
 
@@ -203,7 +198,7 @@ Visuals must be placed strategically to break up text and reinforce key points.
 
 Calls-to-action must be placed systematically to guide the user down the funnel.
 
-*   **CTA Placement (Doc 144):** CTAs are placed by structural milestone — a soft CTA after the above-the-fold block, a hard CTA before the FAQ, a hard CTA at the bottom, and middle CTAs only at the end of a tension-resolving H2 section — not on a word-count cadence. Never two back-to-back; never a ~3,000-word stretch with none.
+*   **CTA Placement (Doc 144; final consolidated text, added October 25, 2026, Karen/Luther):** a soft CTA where the opening content naturally supports it, ordinarily right after the above-the-fold block (anchor 1 — never collapses); a contextual middle CTA at the end of a tension-resolving H2 section — or at a qualifying H3 boundary inside a very long H2 section — following substantive connecting prose (anchor 2 — a permitted opportunity, not a required slot); and a final hard CTA immediately before the FAQ, following substantive connecting prose (anchor 3) — never after the FAQ or as the page's final element. A ~3,000-word stretch with no CTA, and two adjacent anchors within ~600 words of each other, are review signals for the Auditor (Doc 328) — not automatic requirements or automatic collapses; a confirmed failure of the three-condition review (narrative milestone, connecting prose, visual crowding) is the only thing that turns a ~600-word proximity into a Critical Fail. Never two CTAs back-to-back. Anchors 2 and 3 are not a default collapse pair (Doc 144).
 *   **Contextual Offers:** CTAs must be contextual. Do not repeat the same generic CTA. The offer should align with the reader's current stage of awareness based on their position in the article.
 
 ---
@@ -269,6 +264,8 @@ Before hitting "Publish," the assembler must verify every item on this checklist
 | **Placement:** Images and CTAs are placed according to the specified cadence. | ☐ |
 | **Schema:** All relevant schema types have been correctly applied and validated. | ☐ |
 | **Internal Links:** All internal links are correct and functional. | ☐ |
+| **Order Preservation (added October 25, 2026, Karen/Luther):** The component order in the page preview (text, images, tables, callouts, CTAs) matches the approved editorial Markdown exactly — no component was moved, removed, or reordered during assembly without a recorded owner decision. | ☐ |
+| **Preview Rendered Layout, desktop + mobile (added October 25, 2026, Karen/Luther):** Using the WordPress/Bricks page preview, confirm component order and adjacency hold at both a standard desktop width and a mobile width — before publishing. | ☐ |
 
 ---
 
@@ -283,7 +280,8 @@ Publishing is not the final step. A live page that cannot be crawled or indexed 
    - Page is not blocked by `robots.txt`
    - Page does not contain a `noindex` tag (often accidentally carried over from staging)
 5. **Request Indexing:** Click the "Request Indexing" button. This raises our hand to Google's crawlers rather than waiting weeks for passive discovery.
-6. **Log Verification:** Check off the final verification box below.
+6. **Verify Rendered Layout, Live (desktop and mobile) (added October 25, 2026, Karen/Luther):** Load the live URL at both a standard desktop width and a mobile width. Confirm the on-page component order and adjacency still match what §11's Preview Rendered Layout check already confirmed before publishing. A mismatch is a publishing-stage defect, not a drafting defect — fix the assembly or re-publish, do not re-run the editorial audit.
+7. **Log Verification:** Check off the final verification box below.
 
 | Task | ✅ Done |
 |---|:---:|

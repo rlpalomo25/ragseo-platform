@@ -1,5 +1,5 @@
 # Doc 142: AEGIS 5X Mechanism Authority
-**Version:** 11.8 | **Last Updated:** August 5, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 5, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name). Structural-only edit — no doctrine content touched.
+**Version:** 11.15 | **Last Updated:** October 23, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 5, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 
 **Status:** Active - Locked Doctrine
 
@@ -42,7 +42,7 @@ AEGIS 5X represents a systems-based response to recurring historical failure pat
 
 AEGIS 5X earns belief because the five failure modes are real and demonstrable — not because of who wrote them down. Content should never lean on authorship ("Karen created this standard," "our own framework") as the reason a reader should trust or care about AEGIS 5X. The Historical Context above is the correct model: these are failures the category has had since Roman drainage systems, and AEGIS 5X is the first architecture to address all five at once. That claim stands on its own.
 
-**Where authorship belongs:** patent attribution and inventor credit (Doc 114) are legitimate, real facts that belong in bylines, author bios, and patent-proof/trust-bar content — the same way "17+ patents insured by IPISC" functions as a trust signal. They do not belong in the mechanism-justification narrative. If a sentence's job is to explain why a guardian matters, its authority should come from the failure mode and the mechanism, not from Karen's name. See Doc 100 §11.0, the Doug Allen lens (truth over tactics) — sounding self-serving is exactly the tactic-over-truth problem that lens exists to catch.
+**Where authorship belongs:** real patent attribution and inventor credit (Doc 114) — Karen's CopperCare™ patent and Klean HydroVortex™ patent, Alex Higginbotham's MasterShield patents — are legitimate facts that belong in bylines, author bios, and patent-proof/trust-bar content, the same way "17+ patents insured by IPISC" functions as a trust signal. **"Creator of AEGIS 5X" is not one of those facts, and does not get the same carve-out (tightened September 19, 2026, Karen — this is stricter than the original August 2, 2026 version of this section, which allowed it in bylines).** AEGIS 5X is MicroMeshGutterGuards.com's engineering standard, not a patented invention credited to any one person. **Never say "Karen created/is the creator of AEGIS 5X" (or the equivalent for Alex) anywhere at all** — not in a byline, not in an author bio, not in body copy. Karen's and Alex's real, individual patents are unaffected by this and still belong wherever they always have. If a sentence's job is to explain why a guardian matters, its authority should come from the failure mode and the mechanism, not from anyone's name. See Doc 100 §11.0, the Doug Allen lens (truth over tactics) — sounding self-serving is exactly the tactic-over-truth problem that lens exists to catch.
 
 ---
 
@@ -56,7 +56,7 @@ AEGIS 5X earns belief because the five failure modes are real and demonstrable �
 | 2 | **ShingleSafe™** | Edge and fascia protection | Installation damage, shingle creep |
 | 3 | **CopperCare™** | Organic/oil resistance | Biological growth, pine sap, pollen |
 | 4 | **HydroVortex™** | Inflow capture under heavy rain | Heavy rain overshoot |
-| 5 | **SelfClean Mesh™** | Two-mechanism self-cleaning: (1) geometry — roofline angle + HydroVortex redirection keeps water and wind clearing the surface; (2) surface — Teflon-like adhesion resistance + right-sized aperture prevents bonding | Fine debris accumulation and spore adhesion |
+| 5 | **SelfClean Mesh™** | Three-mechanism self-cleaning — Conveyor Belt Effect (lateral water momentum sweeps debris toward the eave), Storm Scrub (inertial impaction + turbulent flow separation scrub the apertures), and Wash Cycle (continuous flow rinses an oxidizing oil/dust/silt film before it cures) — supported by a Teflon-like, right-sized-aperture mesh structure that resists bonding and spore foothold | Fine debris accumulation, oily-film buildup, and spore adhesion |
 
 *Table shows ™ (standard mark — unregistered). AEGIS 5X and all components are ™ (filing), not ®. Use ™ on first mention, plain text thereafter. Do not use ®.*
 
@@ -137,20 +137,25 @@ ShingleSafe sections must explain roof-edge vulnerability as a structural proble
 
 ### SelfClean Mesh — Canonical Narrative Rule
 
-SelfClean Mesh sections must describe two distinct mechanisms — not a single debris-movement concept:
+SelfClean Mesh sections must describe three distinct, named mechanisms — not a single debris-movement concept, and not the prior two-mechanism framing, which undercounted its own three-item list and predates the governing explanation below:
 
-1. **Surface Shedding (Geometry)** — Roofline angle plus continuous water momentum carries debris laterally off the surface before it can settle and mat. Wind does work on an angled surface it cannot do on a flat one.
-2. **Aperture Scrubbing (Flow)** *(external/homeowner phrasing: "the moving water rubs the mesh clean between the threads" — do not write "aperture scrubbing" in consumer copy)* — As water enters the upward-facing apertures, the sharp change in direction creates turbulence that scrubs fine particles out of the mesh openings. Heavy rain cleans the filter rather than stressing it.
-3. **Surface Resistance** — Teflon-like adhesion resistance and right-sized apertures prevent hooking. CopperCare overlap: the surface resists moss spore adhesion, extending growth resistance into the mesh itself.
+1. **Conveyor Belt Effect (Surface Shedding)** — Water crossing the pitched surface gains lateral (sideways) velocity before reaching the mesh, sweeping fine debris toward the eave before it can settle and mat. A flat guard lets water drop straight through with no lateral momentum — pitch is the prerequisite, not an enhancement (see the PitchPerfect co-dependency, below).
+2. **Storm Scrub (Aperture Scrubbing)** *(external/homeowner phrasing: "the moving water rubs the mesh clean between the threads" — do not write "Storm Scrub," "aperture scrubbing," "inertial impaction," or "turbulent flow separation" in consumer copy; these are the source page's own technical labels, not terms cited to an external study)* — At each opening, water makes a sharp directional change. Two actions scrub the mesh: **inertial impaction**, where particles already lodged in an opening carry momentum into the opening's wall and knock loose; and **turbulent flow separation**, where water separates from the wall and the eddy at the opening's edge scrubs the wire. Both intensify with water velocity, itself a function of pitch — heavier rain cleans the mesh rather than stressing it.
+3. **Wash Cycle** — Roof oils, dust, silt, and fine particulates form a film that oxidizes into a tacky, adhesive base over time. Continuous water flow rinses this film before it cures, and — as the same continuous-flow action, not a separate fourth mechanism — also limits new film from fully forming.
+
+**Prerequisite — pitch above the angle of repose:** All three mechanisms depend on the guard being installed steep enough for debris to move at all; a flat guard fails regardless of mesh quality. Pitch itself is supplied by PitchPerfect™, not SelfClean Mesh — a co-dependency between the two guardians, not an overlapping claim.
+
+**Separate from the three mechanisms — mesh structure (do not conflate with Wash Cycle, and do not present as a fourth mechanism):** The mesh's fine thread size and packing density give it a Teflon-like resistance to adhesion, with a right-sized aperture that resists hooking and spore foothold. This is a structural/material property of the mesh itself, not one of the three working mechanisms — the source page keeps it separate from its own three-mechanism explanation (covered instead in its mesh-construction section and its comparison table). CopperCare overlap: the mesh's resistance to spore adhesion complements CopperCare's growth resistance, extending it into the mesh surface itself.
 
 **Default extraction point:**
-"The problem is not that debris lands. The problem starts when fine debris sits long enough to stick, bond, and change how the next rain moves."
+"The problem is not that debris lands. The problem starts when fine debris — or an oily film — sits long enough to stick, bond, and change how the next rain moves."
 
 **Do NOT collapse into:**
-- A single "debris movement" concept — SelfClean is two mechanisms working together
-- A surface-only claim — the geometry (angle + redirection) is as important as the surface
+- A single "debris movement" concept — these are three distinct, named mechanisms plus a separate structural property
+- Treating the mesh's Teflon-like structural resistance as a fourth working mechanism, or as the same thing as Wash Cycle — the source page treats them as different kinds of claims (a standing material/geometry property vs. a dynamic, water-driven process)
+- Any numeric pitch angle, aperture size, wire gauge, or flow-velocity figure — the source page gives none for these mechanisms
 
-**Source:** Doc 434 EC-28 (Temporary Presence vs. Stabilization), Doc 430 truth:physics_5
+**Source:** mastershield.com, "How Self-Cleaning Gutter Guards Actually Stay Clean" (SelfClean Mesh page) — the governing technical doctrine for SelfClean Mesh's mechanism explanation. The source page does not cite inertial impaction or turbulent flow separation to any external study, and uses "Teflon-like" as a qualitative comparison, not a measured value.
 
 ---
 
@@ -196,7 +201,7 @@ For source-of-truth pages, each guardian section body must include — in the fi
 | **PitchPerfect™** | A design requirement that the guard follow the roofline angle rather than lie flat across the gutter opening. | Keeps debris in motion by maintaining the slope that allows gravity and wind to clear the guard surface. | A guard installed flat creates a horizontal collection surface; debris settles, compacts, and rebuilds the maintenance burden the guard was purchased to eliminate. |
 | **HydroVortex™** | An active momentum-interception system that captures water over the trough using upward-facing apertures. | Uses the water's own forward kinetic energy to drive filtration, scooping fast-moving water into the drain rather than letting it skip over. | Passive, gravity-dependent guards create a puddle dynamic; when rainfall intensity rises, they become hydraulically saturated and water overshoots the front lip. |
 | **CopperCare™** | Stainless steel mesh with 99.9%-pure copper threads woven in — never all-copper — running as strips whose visible stripe is by design, a trust feature, not a byproduct. | Produces oxidation conditions that inhibit the establishment of moss, lichen, and algae — before growth is visible — reaching throughout the filter (above and below), because the copper threads run through the material itself, not just across one face. | Guards without growth resistance allow roof runoff to deposit biological material that builds in damp zones, restricting mesh performance within 2–4 seasons. |
-| **SelfClean Mesh™** | A multi-mechanism debris clearance design combining surface shedding, aperture scrubbing, and low-adhesion material. | Uses continuous water momentum to shed debris laterally, while turbulent flow at the apertures actively scrubs fine particles out of the mesh during heavy rain. | Passive or flat guards allow debris to settle, mat, and compact through wet-dry cycles, progressively restricting flow without a single dramatic failure event. |
+| **SelfClean Mesh™** | A multi-mechanism debris clearance design combining surface shedding (Conveyor Belt Effect), aperture scrubbing (Storm Scrub), and continuous-flow film rinsing (Wash Cycle), supported by a low-adhesion mesh structure. | Uses continuous water momentum to shed debris laterally (Conveyor Belt Effect), while turbulent flow at the apertures actively scrubs fine particles out of the mesh during heavy rain (Storm Scrub), and ongoing flow rinses an oxidizing oil/dust/silt film before it cures (Wash Cycle). | Passive or flat guards allow debris to settle and mat, and allow oily film to cure into a tacky, adhesive base, progressively restricting flow without a single dramatic failure event. |
 | **ShingleSafe™** | A guard profile that makes deliberate contact with the shingle edge at the gutter line rather than attaching only to the fascia. | Controls water at the roof-to-gutter transition zone while protecting the most exposed and least supported shingles on the roof. | Guards that fasten only to the fascia leave the shingle edge unengaged — creating an unmanaged transition zone where water control depends on gravity alone and edge shingles receive no protection. |
 
 #### Additional Source-of-Truth Requirements
@@ -217,6 +222,8 @@ For source-of-truth pages, each guardian section body must include — in the fi
 
 Variations are permitted. The function — naming the unified design trap that all five guardians reverse — is the requirement, not the exact phrasing.
 
+**Stay category-wide all the way to the Ask This bridge, not just in this opening sentence (added September 19, 2026, Karen).** The abstract enemy statement above is written correctly — generic, category-wide, no product type named. The problem shows up after it: the concrete pain-point story that carries the reader from this statement down to the "Ask This Before You Buy" bridge routinely narrows into mesh-specific language partway through, even when it opened wide. **Found on a live draft:** the story opens fairly ("you buy a screen or foam guard... you're back on the ladder, just with mesh in the way"), then the moment it reaches "you upgrade to a finer micro-mesh," every failure described after that point is told in mesh-specific words — "the surface of that fine mesh," "moss working its way into the mesh from below" — for the rest of the section, right up to the bridge. A reader who's never owned a mesh guard stops seeing their own experience in the story exactly where the real pain points get named. **The fix:** once the opening names the unified trap abstractly, the concrete examples and failure descriptions that follow — all the way through to the Ask This bridge — must keep drawing from more than one guard type (screen, foam, brush, reverse-curve/hood-style, one-piece, DIY/no guard), not settle into one type's vocabulary just because the story needs a specific example to be concrete. This is a narrative-continuity requirement, not just a single-sentence one — it does not get satisfied by having a broad Compare This table later in the page if the pain-point narrative itself has already narrowed.
+
 #### "Why Now" Framing (REQUIRED — obsoletes old buying criteria)
 
 Conversion pages must include language that makes the reader's existing evaluation framework insufficient. This is not educational context. It is a frame that makes the criteria they would have used to shop — does it block leaves, does it look solid, does the company have good reviews — feel like they measure the wrong thing. The reader must leave feeling that the standards they came in with were incomplete.
@@ -230,7 +237,7 @@ For conversion pages, each guardian section must establish — explicitly or imp
 | **PitchPerfect™** | Keep debris moving off the guard surface by following the roofline angle. | The flat surface — any guard that interrupts the slope rather than continuing it. | Debris settles, compacts, and the homeowner rebuilds the maintenance cycle they paid to eliminate — one wet-dry cycle at a time. |
 | **HydroVortex™** | Actively intercept water momentum over the trough using upward-facing apertures. | Front-lip dependency — a passive design that waits until the last possible moment to catch something already moving fast. | The front lip fails in heavy rain as gravity-dependent filtration is overwhelmed, and the homeowner watches water sheet over the edge. |
 | **CopperCare™** | Prevent the conditions where moss, lichen, and algae get their start. | Reactive treatment — addressing growth after it's visible rather than preventing it before it establishes. | Biological growth develops invisibly in the damp zones at the gutter line, degrading mesh performance before the homeowner knows anything is wrong. |
-| **SelfClean Mesh™** | Ensure that debris landing on the mesh doesn't stay there. | Passive surface reliance — assuming the gutter line environment will cooperate enough for debris to clear on its own. | Fine debris accumulates through wet-dry cycles and compounds slowly, restricting performance without a single dramatic event to blame. |
+| **SelfClean Mesh™** | Ensure that debris landing on the mesh doesn't stay there, and that oily film never gets the chance to cure. | Passive surface reliance — assuming the gutter line environment, and whatever film forms on it, will cooperate enough to clear on its own. | Fine debris accumulates through wet-dry cycles, and oily film cures into a tacky base, compounding slowly and restricting performance without a single dramatic event to blame. |
 | **ShingleSafe™** | Control water and protect shingles at the roof-to-gutter transition zone. | Fascia-only attachment — a design that stops at the gutter edge and leaves the roof edge entirely unengaged. | Water control at the most critical transition point depends on gravity alone; the most exposed shingles on the roof receive no protection from a guard designed to stop short of them. |
 
 #### Contrast Moment Requirement (REQUIRED per guardian section)
@@ -325,7 +332,7 @@ These are not the same. A technical failure mode tells an agent what to write. A
 | **PitchPerfect™** | Debris settles and compacts on flat surface | Black streaks down the fascia, wet wood behind the gutter, overflow at downspout entry during moderate rain, debris sitting on guard after dry weather when wind should have moved it |
 | **HydroVortex™** | Front lip fails in heavy rain, water overshoots | Water sheeting over the guard edge in heavy rain, water audible pooling before reaching downspout, overflow at corners and valleys |
 | **CopperCare™** | Biological growth degrades mesh performance | Visible green or black discoloration on guard surface or fascia, darkening at gutter line, guard looking "dirty" within 2–3 seasons |
-| **SelfClean Mesh™** | Fine debris accumulates through wet-dry cycles | Guard looks clean from the ground while drainage is slowing; clogging without an obvious debris event |
+| **SelfClean Mesh™** | Fine debris accumulates through wet-dry cycles, and oily film cures into a tacky base | Guard looks clean from the ground while drainage is slowing — from either fine debris or an oily film — without an obvious debris event |
 | **ShingleSafe™** | Unmanaged transition zone at roof-to-gutter handoff | Premature shingle-edge deterioration, dark staining at the shingle line, water marks on fascia below the shingle edge |
 
 ---
@@ -384,7 +391,8 @@ Truth units for extraction. All three parts required:
 | Scenario | Cause | Mechanism | Outcome |
 |----------|-------|----------|----------|
 | Heavy rain | Water volume increases | HydroVortex captures across surface | Flow maintained |
-| Fine debris | Debris is small/sticky | SelfClean Mesh — two mechanisms: (1) geometry keeps water/wind clearing surface, (2) Teflon-like surface resists adhesion + right-sized aperture prevents hooking | No buildup |
+| Fine debris | Debris is small/sticky | SelfClean Mesh — Conveyor Belt Effect (lateral water momentum sweeps debris toward the eave) and Storm Scrub (inertial impaction + turbulent flow separation scrub the apertures), supported by a Teflon-like, right-sized-aperture mesh structure that resists hooking | No buildup |
+| Oily/organic film (oils, dust, silt) | Film oxidizes into a tacky, adhesive base over time | SelfClean Mesh — Wash Cycle: continuous water flow rinses the film before it cures and limits new film from forming | No film buildup; mesh stays clean-surfaced |
 | Organic growth | Moisture + shade | CopperCare resists | No biological clog |
 | Edge damage | Shingle extension/shrink | ShingleSafe protects | No fascia damage |
 | Low pitch | Slope insufficient | PitchPerfect aligns; can add pitch where roof lacks it | No overflow |
@@ -436,6 +444,19 @@ Truth units for extraction. All three parts required:
 | Self-cleaning claim | Debris shedding demonstration |
 | Organic resistance | CopperCare formulation reference |
 | Install safety | ShingleSafe design documentation |
+| Flat-mesh rear-profile shingle lift (Section 11, Edge and shingle protection row) | Paired field photography at publication, or editorial-review flag — see note below |
+| Reverse-curve shingle lift (Section 11, Edge and shingle protection row) | Paired field photography at publication, or editorial-review flag — see note below |
+| Reverse-curve debris accumulation, flat upper section (Section 11, Debris settling row) | Paired field photography at publication, or editorial-review flag — see note below |
+
+### Media/Evidence Pairing — Specific Competitor-Failure Claims (added October 23, 2026, Karen)
+
+The three claims above describe specific, observed physical conditions — not claims that apply universally to every unit of the named competitor category. They are documented conditions the owner has observed and photographed in particular instances, not an assertion that every flat-mesh or reverse-curve product exhibits this condition in every installation.
+
+**Rule:** When published content makes any of these three claims, the publishing workflow must pair the claim with relevant, authentic field photography documenting the condition. If supporting visual evidence is not available for that specific page, the claim must be flagged for editorial review before that page publishes — the claim is not blocked outright, but it does not go out unreviewed without its supporting image.
+
+**Evidence status:** The owner has identified photographs documenting all three conditions. These are owner-identified evidence assets only — not yet reviewed, selected, or verified for production use. Nothing about their accuracy, representativeness, or publication-readiness should be assumed until that review happens at production time.
+
+**Scope note:** This rule governs what the publishing workflow must do when these three claims are used. It is not itself a photography project, a cataloging effort, or a field-evidence packaging initiative, and none of that is being initiated by this rule.
 
 ---
 
@@ -457,7 +478,7 @@ Truth units for extraction. All three parts required:
 
 - Validates: Mechanism naming against 142
 - Check: "AEGIS 5X" exact spelling
-- Check: ® on first component mention
+- Check: ™ on first component mention
 
 ---
 
@@ -528,19 +549,36 @@ This is the universal 6-question evaluation framework that shifts the conversati
 
 **Scope, stated explicitly (added July 29, 2026, Karen — this was being read too narrowly).** "Across all brands" means across every page, not just comparison/buying pages, and not just pages with no guardian anchor. On a guardian-anchored page (a CopperCare page, a rainwater-harvesting page built around CopperCare, etc.), this framework is **additive** — it runs alongside the full guardian mechanism treatment, with one page-specific bonus question tied to that specific page's own topic, never a substitute for the guardian content and never replaced by it. The only pages exempt are pure utility pages (Contact, Terms, Privacy, About, warranty routing) where there is no "choosing a guard" decision being framed at all. See Doc 316/320/324 §Guardian-vs-Non-Guardian and Doc 361-MS/KG/MMGG Instructions Step 3 for the corrected either/or-to-both-where-applicable fix, and Doc 329 C10 for the matching gate broadening.
 
-**Introductory Framing (Universal):**
-"Flat guards become debris shelves. Hood-style guards let water overshoot. Do not ask 'Does it work?' — ask *how* it solves the failure points that matter."
-
-**The 6 Canonical Questions (Universal):**
-1. How does debris keep moving instead of settling?
-2. How does heavy rain get into the gutter?
-3. How does the surface stay open over time?
-4. How does it help resist moss, algae, lichen, and bio-growth?
-5. How does the installation protect vulnerable roof-edge shingles?
-6. What materials are doing the work — and why?
+**The intro framing and the six canonical questions are owned exclusively by Doc 146 ("Before You Buy, Ask This") and are not restated here.** Load Doc 146 directly for the exact intro copy and the six questions, rendered as-is via the Ask This callout (Doc 194) — the same canonical source Section 11C already defers to. This section governs only the scope-and-applicability rules above and the brand-specific closings below; it does not define, reword, or duplicate the questions themselves.
 
 **Brand-Specific Closing Statements:**
 *See Docs 130, 131, and 132 for the specific closing statements that must follow these questions for each respective brand.*
+
+---
+
+## SECTION 11C: The Compound Challenge (Comparison Pages) (LOCKED)
+
+**Added September 19, 2026, Karen.** This section defines a required escalation that *follows* the Section 11B six-question block on comparison-structured pages. It does not change, replace, or reword that block. Doc 146 remains the single source of truth for the six questions themselves, rendered as-is via the Ask This callout (Doc 194) — this section governs only what comes immediately after it on comparison pages.
+
+**Scope.** "Comparison-structured" means any page whose structure sets up two or more things to be weighed against each other — this is not limited to product-vs-product content. It includes, without limitation: brand-vs-brand or product-vs-product pages (Doc 316-C's Head-to-Head Pages), type-vs-type pages (mesh vs. screen vs. foam vs. brush), method-vs-method pages (DIY vs. professional install), and guard-vs-no-guard pages (Doc 316-C's Category Evaluation Pages, and any equivalent structure elsewhere). If the page's job is to help the reader weigh option A against option B, this section applies, regardless of what A and B are.
+
+**The problem this solves.** Each of the six Section 11B questions asks about one failure point in isolation. A single-point question is easy to answer with an unverifiable "yes, we do that" — there's nothing on the spot to check it against, and a confident answer closes the question. Section 11's Competitive Comparison Table already documents, failure point by failure point, that most competing designs solve one thing by trading off another (flat mesh manages debris settling with a flat surface that then overshoots in heavy rain; screen guards shed debris with wide-open holes that then let grit and pollen build up silently). A compound question — one that requires two of the six failure points to be solved *at the same time*, not one after the other — is much harder to answer with a blanket yes, because it asks about the trade-off directly instead of about either side of it alone.
+
+**The rule.** On any comparison-structured page, the six-question block is followed by one additional prompt that asks the reader to pose a compound version of the questions to whatever they're comparing against — a competitor, a different guard type, or a different approach entirely (DIY, no guard). The compound question combines exactly two of the six canonical failure points (three only where the page's own comparison is genuinely a three-way trade-off — never stack more than three, it stops reading like a question a homeowner would actually ask). Pick whichever two failure points are most relevant to what the page is actually comparing; don't default to the same pairing on every page.
+
+**Format.** State it as one question, not two questions joined by "and also." Match the plain, homeowner-level voice of the six-question block. Close with a line naming *why* it's the harder question — both requirements matter, and the competing design has to address both at once, not just one — so the reader understands the point of asking it, not just that they should.
+
+**Example compound questions (illustrative — write to the page; do not clone verbatim across pages, see Doc 328's Non-Plagiarism check):**
+- "How do you keep debris moving *and* keep moss and algae from taking hold, at the same time?" (Q1 debris settling + Q4 bio-growth resistance.)
+- "How does the system let heavy rain in *and* stay clear enough that it isn't clogged by next season?" (Q2 heavy rain intake + Q3 surface staying open.)
+- "How do you protect the shingle edge *and* still shed debris on a low-slope section?" (Q5 edge/shingle protection + Q1 debris settling.)
+- "How do you resist heavy rain overshoot *and* resist bio-growth, without one making the other worse?" (Q2 heavy rain overshoot + Q4 bio-growth.)
+
+**Close line principle (added November 13, 2026, Karen — replaces the prior fixed close-line template):** The compound challenge should ask buyers to evaluate two important performance requirements together. Explain why both matter and require the competing design to address both. Do not assume or assert that other designs necessarily sacrifice one requirement to satisfy the other. Tailor the wording to the article's specific failure mechanisms and buyer questions.
+
+**Relationship to the page-specific bonus question (Doc 316/320/324).** This is additive to, not a replacement for, the one page-specific bonus question required on every page. On a comparison-structured page, a writer may use the compound challenge *as* that page's bonus question, or add it alongside a separate bonus question tied to the page's own topic — writer's judgment, so long as the six-question block, the bonus question, and (on comparison pages) the compound challenge all appear.
+
+**Exempt.** Non-comparison-structured pages (a guardian mechanism page with no "this vs. that" structure) do not need a compound challenge — only the standard six-question block plus its bonus question. Pure utility pages remain exempt from all of it per Section 11B.
 
 ---
 
@@ -552,9 +590,9 @@ Use this table in all comparison content. Competitor types only — never brand 
 
 | Failure Point | AEGIS 5X | As-Seen-on-TV One-Piece Systems | As-Seen-on-TV Vinyl/uPVC Filter Systems | Standard Flat Mesh | Screen Guards | Foam Guards | Brush Guards |
 |---|---|---|---|---|---|---|---|
-| Debris settling | PitchPerfect matches the guard to the roofline angle | Flat surface creates a debris shelf | Debris loads onto the filter surface | Debris builds up on the flat top | Flat installation creates the same debris shelf; larger holes catch less but still collect over time | Flat installation creates the same debris shelf; foam's texture also snags fine debris a flat surface alone wouldn't | Flat installation creates the same debris shelf; bristle rows trap debris that would otherwise blow or wash off |
+| Debris settling | PitchPerfect matches the guard to the roofline angle | Flat upper section (above the curved nose) creates a debris shelf; the curve itself is a separate zone | Debris loads onto the filter surface | Debris builds up on the flat top | Flat installation creates the same debris shelf; larger holes catch less but still collect over time | Flat installation creates the same debris shelf; foam's texture also snags fine debris a flat surface alone wouldn't | Flat installation creates the same debris shelf; bristle rows trap debris that would otherwise blow or wash off |
 | Heavy rain overshoot | HydroVortex — MOST capture over the trough, not at the front lip; reverses the typical intake zone | Surface tension fails in heavy rain; water overshoots | Filter gets overwhelmed when covered with buildup | Overflows at the gutter edge when the filter is covered | Hole size becomes the limiting factor; heavy rain intensity can exceed what the perforations pass through | Foam saturates under sustained or heavy rain, and a saturated filter restricts flow instead of passing it | Dense bristle rows restrict flow in heavy rain, the same front-lip-dependent puddle dynamic as other passive designs |
-| Surface staying open | SelfClean Mesh: (1) roofline angle + HydroVortex keeps water and wind clearing the surface; (2) Teflon-like adhesion resistance + right-sized aperture prevents bonding and spore foothold | Clogs gradually; not visible until flow is restricted | Fine debris and pollen load the filter over time | Grit and pollen build up silently | Debris lodges in and over the holes; grit and pollen build up silently over seasons | Fine debris and pollen load into the foam's pores over time, and pores are harder to clear than an open surface | Fine debris works into the bristle matrix and is difficult to dislodge without removing the guard |
+| Surface staying open | SelfClean Mesh — three working mechanisms keep the surface itself from loading: Conveyor Belt Effect (lateral water momentum sweeps debris toward the eave), Storm Scrub (inertial impaction + turbulent flow separation scrub the apertures), and Wash Cycle (continuous flow rinses an oxidizing oil/dust/silt film before it cures); separately, the mesh's Teflon-like, right-sized-aperture structure resists bonding and spore foothold — a structural property, not a fourth mechanism | Clogs gradually; not visible until flow is restricted | Fine debris and pollen load the filter over time | Grit and pollen build up silently | Debris lodges in and over the holes; grit and pollen build up silently over seasons | Fine debris and pollen load into the foam's pores over time, and pores are harder to clear than an open surface | Fine debris works into the bristle matrix and is difficult to dislodge without removing the guard |
 | Organic and bio growth | CopperCare: copper threads woven into stainless steel mesh; inhibits growth above and below the filter, and breaks down shingle oils | No resistance; moss, algae, and oils accumulate | No resistance; vinyl, uPVC, and plastic have no organic defense and break down under UV — plasticized versions also embrittle rapidly as asphalt shingle oils extract their plasticizers; uPVC lacks plasticizers but still suffers the same UV and thermal degradation, regardless of how the material is marketed | No growth resistance built in | No growth resistance built in; screen's open holes and damp shade at the gutter line make it a ready surface for moss and algae | No growth resistance built in; foam's texture and moisture retention make it a planter for organic growth | No growth resistance built in; biological matter accumulates directly in the bristle matrix, the same damp environment as any other guard |
 | Edge and shingle protection | ShingleSafe: thin, flexible profile; formally approved by GAF, CertainTeed, Owens Corning, IKO, and Malarkey | Require a custom drip edge installed under edge shingles, not mounted to the roof; can disturb shingles at the roof edge | Forcing vinyl, uPVC, or plastic under the shingle edge creates a destructive chemical reaction: asphalt oils extract plasticizers from any plasticized material, causing the guard to embrittle, warp, and shatter — in addition to expanding and contracting at different rates than metal, so installation stress increases over time regardless of how the plastic component is labeled | Thick rear profiles increase the degree of shingle lift at installation | Fascia-mounted like most guard types; the shingle edge itself receives no engagement or support | Insert-style, fascia- or gutter-mounted; the shingle edge itself receives no engagement or support | Gutter-insert mounted; the shingle edge itself receives no engagement or support, left to gravity alone at the most exposed part of the roof |
 

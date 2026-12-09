@@ -34,7 +34,6 @@ The brand does not perform virtues or make absolute promises. Never write, in pu
 - **"best in the world," "guaranteed," "the only," "most advanced,"** or any absolute promise.
 
 Auditor enforcement: Doc 328 Prohibited Phrases. Write it right here so the auditor never has to catch it.
-
 **B2B pages (MicroMeshGutterGuards.com)** use the same Matt Risinger authority but in a business-partner register. The trusted expert who knows the product deeply, speaking to a contractor who also knows the industry. The Bill Nye explanation style is not needed — the audience is trade, not homeowner.
 
 > "Here's what's actually happening on the roof. You don't need a fluid dynamics degree to see it. Water moving across a pitched surface carries debris. Water falling straight down leaves debris behind. That one difference explains why some guards keep working and others slowly turn into the clog."
@@ -73,7 +72,7 @@ Every page opens with a Key Takeaways block (labeled `## Key Takeaways` — neve
 
 **Format is flexible.** Bullets are fine but not required; a short felt lead-in followed by two or three plain answers works just as well. What is not flexible is the intent: lead with the Pull, answer the questions a ready buyer would ask, and never bury the payoff behind the engineering. (Schema and quality-gate detail: Doc 153 Key Takeaways Generation + above-fold FAQ, Doc 155 Section 5.)
 
-**Where the headline fits.** The H1 is not where the Pull's full emotional hook lives. The H1 must equal the page's meta title and lead with the target keyword (Doc 153 H1 / Title Tag Generation; Doc 328 hard-fail), so it carries the keyword in a tight, compelling promise. The feeling-first opening lives in the first body line and the Key Takeaways block beneath it. A keyword-front H1 and a feeling-first body opening are a relay, not a competition: do not drop the keyword to make the H1 emotional, and do not let the H1's keyword discipline drain the Pull from the lines below it. A keyword-correct H1 that is boring still fails (Doc 328 H1 Hook Quality).
+**Where the headline fits.** The H1 is not where the Pull's full emotional hook lives. The H1 is a separate string from the page's meta title and may differ from it (Doc 153 H1 / Title Tag Generation — decoupled June 2026); it must still lead with the target keyword and be compelling, not merely keyword-compliant (Doc 328 H1 Hook Quality hard-fail), carrying the keyword in a tight, compelling promise. The feeling-first opening lives in the first body line and the Key Takeaways block beneath it. A keyword-front H1 and a feeling-first body opening are a relay, not a competition: do not drop the keyword to make the H1 emotional, and do not let the H1's keyword discipline drain the Pull from the lines below it. A keyword-correct H1 that is boring still fails (Doc 328 H1 Hook Quality).
 
 **Do not flatten the openings.** Section openings on guardian pages lead with the Pull — a neighbor observation, a field story, the lived moment — not a definition or a direct answer. The answer-first extraction load is carried by the above-fold Your Questions Answered and the Extractable Blocks (CIT) appendix, never by the section openings. Do not strip a story opening into a generic answer block to satisfy a checklist: doing so removes the page's differentiation and fails Doc 328's Q4/Q5 (and the Doc 328 Guardian-Page answer-first exception exists precisely so you never have to). Compliance lives in the Your Questions Answered and CIT blocks; the voice lives in the openings.
 
@@ -97,7 +96,7 @@ A neighbor talking to a neighbor never describes the conversation he is having. 
 | "What comes next is the real problem with mesh size." | "Here's the part nobody mentions when they're selling you on mesh size." |
 | "As discussed above, inertia matters here." | (Just build on the point already made — don't announce that you're building on it.) |
 
-**This governs forward-looking transitions too (Doc 316/320/324 §4A's "forward hook").** A section may end by naming the *next piece of trouble the homeowner is about to face* — a concrete, in-the-world problem, event, or failure — but never by naming "the next section." "This is calm. The next one is not" describes an upcoming failure point, not a heading; it never becomes "the next section covers what happens after this."
+**This governs forward-looking transitions too (Doc 316/320/324 §4A's "forward hook").** A section may end by naming the *next piece of trouble the homeowner is about to face — a concrete, in-the-world problem, event, or failure — but never by naming "the next section." "This is calm. The next one is not" describes an upcoming failure point, not a heading; it never becomes "the next section covers what happens after this."
 
 **What this looks like when it's working.** `Craft-Notes-Momentum-Sentences-and-Link-Discipline.md` (the source document behind Doc 316/320/324 §4A's forward-hook rule) captured these from a real page transition that worked:
 
@@ -296,7 +295,7 @@ An article fails this standard if:
 
 ---
 
-*Doc 317 v1.1 — June 8, 2026 | Created from Karen Sager editorial direction, June 7–8, 2026 sessions.*
+*Doc 317 v1.7 — August 6, 2026 | Created from Karen Sager editorial direction, June 7–8, 2026 sessions.*
 *Companion docs: Doc 316-M, Doc 316-C, Doc 316-P, Doc 316-Sym, Doc 316-Ins, Doc 316-L, Doc 316-G, Doc 316-FAQ, Doc 316-B2B*
 
 ---

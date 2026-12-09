@@ -1,15 +1,15 @@
 # Doc 1710: Pre-Publish Quality Assurance Checklist
 
-**Version 8.1** | **Last Updated: July 31, 2026**
-
-> **v8.1 (July 31, 2026, Karen):** Retired remaining live "TL/DR"/"TL;DR" references in favor of "Key Takeaways," part of the system-wide sweep triggered by Karen renaming Doc 155 Section 5 to "Key Takeaways Quality Gate." See RAGSEO System State, Twenty-second finding.
+**Version 8.8** | **Last Updated: August 6, 2026** | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 **Status:** Tier 1 Governance | **Owns:** Final human sanity check AFTER Auditor (Doc 328) PASS
 
-> **Purpose:** This is the final human validation layer. It runs AFTER Doc 328 (Auditor) passes the content. Doc 1710 validates outcomes, not compliance re-checks. Let Doc 328 do heavy lifting; this is a sanity check.
+> **Purpose:** This is the human companion checklist for final review -- a playbook a person follows while doing the last read of a page before it publishes. It runs AFTER Doc 328/329 (Auditor) has passed the content AND Doc 195 (Packaging Audit) has confirmed the file's shape/format. Doc 1710 validates outcomes and judgment calls a machine can't make (does this read naturally, is the Win Vector dominant, would a reader choose this brand) -- it does not re-check anything Doc 328/329 or Doc 195 already checked mechanically.
 >
-> **Pipeline Position:** Writer → Doc 328 (Auditor) → [PASS] → Doc 1710 (Human Check) → Publish
+> **Fixed August 1, 2026 (Karen).** This doc previously called itself "the final sanity check" with zero mention of Doc 195 anywhere in the file, while Doc 195 separately called itself "the final gate" with zero mention of this doc -- two documents each claiming to be the last stop before publish, no stated order between them. Resolved: Doc 195 runs first (it's mechanically checkable, cheap, and catches obvious defects before anyone spends human time reading the page); this doc runs last, immediately before Publish, as the human judgment layer nothing upstream can substitute for. (Doc 260 already assumed this exact order in its own steps -- Purpose note references Doc 195, Step 2 references this doc -- the two source docs just never said so themselves.)
 >
-> **MANDATORY PRE-CHECK:** Before starting this checklist, open **Doc 900 (Validation Reference)** and **Doc 317 (Premium Builder / Simple Science Voice Standard)**. Doc 900 is the master quick-reference for page-type specs and common failure patterns; Doc 317 is the voice standard this checklist sanity-checks against. Note the page's `page_type` / `page_subtype` (Doc 153) so you know which page kind you are validating.
+> **Pipeline Position:** Writer → Doc 328/329 (Auditor, content) → Doc 195 (Packaging Audit, format/shape) → **Doc 1710 (this doc -- human playbook & final judgment checklist)** → Publish (Doc 260).
+>
+> **MANDATORY PRE-CHECK:** Before starting this checklist, open **Doc 900 (Validation Reference)** and **Doc 317 (Premium Builder / Simple Science Voice Standard)**. Doc 900 is the master quick-reference for page-type specs and common failure patterns; Doc 317 is the voice standard this checklist sanity-checks against. Note the page's `page_type` / `page_subtype` (Doc 153) so you know which page kind you are validating. **Confirm a passing Doc 328/329 report AND a passing Doc 195 report both already exist for this exact slug/version before starting** -- if either is missing, stop and send the page back; this checklist is not a substitute for either.
 
 ---
 
@@ -21,7 +21,7 @@
 | **PASS WITH NOTES** | Minor issues - fix before publish | Fix and republish |
 | **FAIL** | Critical issues - return to Writer | Do not publish |
 
-**No scoring percentages. Matches Doc 328 logic.**
+**No scoring percentages — this is a human judgment gate, not a numeric replica of Doc 328's 10-question rubric (fixed August 1, 2026, Karen: the old line claimed to "match Doc 328 logic," but Doc 328 scores fractionally — 8/10 minimum — while this checklist has never scored that way and a person reviewing by eye can't reliably reproduce a percentage anyway).** A CRITICAL ITEM failure, or an overall human judgment of FAIL, sends the page back to the Writer with the specific issue flagged — the same return-to-Writer outcome Doc 328 reaches by point count, reached here by read instead.**
 
 ---
 
@@ -37,18 +37,16 @@ If ANY of these fail, automatic **FAIL** regardless of anything else:
 
 ---
 
-## Section 1: STRUCTURED OUTPUT VALIDATION (NEW - Must Pass)
+## Section 1: STRUCTURED OUTPUT VALIDATION — now owned by Doc 195/328 (fixed August 1, 2026)
 
-This validates the Writer Output Schema, not re-checking compliance.
+This section used to re-check the same YAML/schema fields Doc 195's PKG2 and Doc 328's Section 0 already check mechanically -- a duplicate of a spec that lives authoritatively elsewhere, and exactly the kind of restated fact that has gone stale here before (see the v8.1/v8.2 fixes below, and Section 15f's "2 vs 3" fix in this same pass). Removed the checkbox duplicate. Confirm instead:
 
 | What to Check | ✅ Done |
 |---|:---:|
-| **Schema Fields Present** — Does output include: plan_id, version, writer_id, meta, article_body, extractable_blocks, cta_blocks, internal_links, entity_usage, execution_plan_alignment? | ☐ |
-| **Traceability** — plan_id, version, writer_id all present? | ☐ |
-| **Extractable Blocks** — Do blocks match citation_intent_map from Execution Plan? | ☐ |
-| **CTA Blocks** — Do CTA types (soft/medium/hard) match Execution Plan? | ☐ |
-| **Internal Links** — Do links follow Execution Plan intent (not writer discretion)? | ☐ |
-| **Alignment Flags** — Are execution_plan_alignment flags accurate? | ☐ |
+| **Doc 195 report on file, PASS** — packaging/shape (plan_id, version, writer_id, extractable_blocks, cta_blocks, internal_links, entity_usage, execution_plan_alignment, and their Doc 192 v2.15 shapes) already verified? | ☐ |
+| **Doc 328/329 report on file, PASS** — content/traceability already verified? | ☐ |
+
+If either is missing or FAIL, stop here -- do not re-derive these checks by hand, and do not proceed past this section.
 
 ---
 
@@ -105,6 +103,9 @@ This validates the Writer Output Schema, not re-checking compliance.
 | **Prohibited Phrases** — No "best in world", "guaranteed", etc.? | ☐ |
 | **Klean Gutter Clarity** — For KG: Does it simplify decisions, not sound like MasterShield? | ☐ |
 | **MMGG Business Outcomes** — For B2B: Does each section state business outcome? | ☐ |
+| **Brand vs. Dealer Responsibility** — Design/materials/engineering/warranty/standards stay with the brand; selling/pricing/financing/installing stay with the local independent dealer — never swapped either direction? (Doc 110 Constraint 15, added August 1, 2026, Karen; not applicable to MMGG) | ☐ |
+| **Dignity / No Manufactured Fear** — A replacement buyer's earlier purchase is never framed as a mistake, and no fear is manufactured for the sake of conversion? (Doc 100 §11.0, the Grace lens, added August 1, 2026, Karen) | ☐ |
+| **Named Callout Mix (Doc 194)** — At least 3 distinct named callouts used (of the 8: Ask This, How This Benefits You, From the Field, The Short Version, Compare This, Watch For This, In Their Words, CTA), each with its own `.callout` modifier class/color -- not the same one or two repeated? (Added August 1, 2026 -- no check for this existed anywhere in this doc before.) | ☐ |
 
 ---
 
@@ -148,11 +149,11 @@ This validates the Writer Output Schema, not re-checking compliance.
 
 | What to Check | ✅ Done |
 |---|:---:|
-| **FAQ answers (SOT-sourced)** — embedded FAQ answers present, count driven by the question set (not a fixed 20); above-the-fold **Your Questions Answered** renders as the `.qa` component (bold question + 1-2 sentence teaser + jump link), NOT flowing prose (Doc 192 v2.0 reversed the earlier de-staged-prose rule) | ☐ |
+| **FAQ answers (SOT-sourced)** — embedded FAQ answers present, count driven by the question set (not a fixed 20); above-the-fold **Your Questions Answered** renders as the `.qa` component (bold question + 1-2 sentence teaser, full-answer link embedded in the teaser's own closing words, never a separate "Jump to full answer" tag), NOT flowing prose (Doc 192 v2.0 reversed the earlier de-staged-prose rule) | ☐ |
 | **FAQ Schema Markup** — FAQPage schema present where the page has real FAQ content (AI-extraction only; FAQ rich results deprecated May 7 2026) | ☐ |
 | **PAA Mapping** — Questions match actual search intent? | ☐ |
 | **Breadcrumbs** — Navigation breadcrumbs present? | ☐ |
-| **Product Schema** — MasterShield specs/pricing in schema? | ☐ |
+| **Product Schema** — Does the page's product schema markup reflect this brand's actual specs/pricing (MasterShield, Klean Gutter, or MMGG — whichever brand this page belongs to), not a hardcoded assumption of one brand? (Generalized August 1, 2026, Karen: this row previously named MasterShield specifically in an otherwise brand-agnostic checklist; the reviewer's job is simply to confirm the schema is present and correct for the brand in front of them.) | ☐ |
 | **Review Schema** — Star ratings or review blocks? | ☐ |
 
 ---
@@ -164,6 +165,7 @@ This validates the Writer Output Schema, not re-checking compliance.
 | What to Check | ✅ Done |
 |---|:---:|
 | **"Matt Risinger" Test** — Does this sound like a trusted expert neighbor talking, not a brochure? | ☐ |
+| **No Meta-Narration** — Does the copy ever refer to itself ("this section," "this page," "as discussed above," "what comes next," "what this means for you is") instead of talking directly about the homeowner's problem? (Doc 317 §1.6, added August 1, 2026, Karen) | ☐ |
 | **Bill Nye accessibility (B2C only)** — Is the science made accessible: an everyday analogy before any technical term, a reading level anyone can follow, engaging but not goofy? Reader should finish thinking "I get exactly why that works, and that was kind of interesting." (Skip for B2B/MMGG.) | ☐ |
 | **B2B register (MMGG only)** — On MMGG, is it the business-partner voice (trade audience), with the Bill Nye accessible-science layer OFF? | ☐ |
 | **Teach-then-prove** — Is each mechanism explained in plain language BEFORE it is named? No jargon leading a paragraph. | ☐ |
@@ -203,6 +205,7 @@ This validates the Writer Output Schema, not re-checking compliance.
 | **Anchor Text** — Keyword-rich anchor text (not "click here")? | ☐ |
 | **Local Page Link** — Link to installer directory? | ☐ |
 | **Next Step Routing** — Bottom of page routes to next logical step? | ☐ |
+| **Navigational Intent Fit (added August 1, 2026, Karen — Doc 144)** — Does each standalone "Learn more about X →" link route toward something its section actually raised, not an unrelated destination bolted on because a link slot was open? Are any two stacked with nothing between them? | ☐ |
 
 ---
 
@@ -274,7 +277,7 @@ Validates the article follows the narrative strategy fields from the Execution P
 | **Lived homeowner behavior** — Do Key Takeaways bullets describe specific homeowner frustrations, not abstract mechanism benefits? | ☐ |
 | **Not jargon-heavy** — Do bullets avoid internal mechanism language? | ☐ |
 | **Curiosity hooks** — Would Key Takeaways make a skimming reader think "That's exactly why I'm here"? | ☐ |
-| **Above-fold FAQ answers** — Are the 2 above_fold_faq answers direct and self-contained (not requiring paragraph context)? | ☐ |
+| **Above-fold Your Questions Answered teasers** — Are all **3** teasers present (Doc 192 §3 -- the 3 broadest reader questions), each a truncated 1-2 sentence teaser with the full-answer link embedded in the teaser's own closing words, never a full standalone answer and never a separate "Jump to full answer" tag? (Fixed August 1, 2026 -- this line previously said "2," stale against Doc 192's long-standing "3" requirement -- the specific bug Karen caught.) | ☐ |
 
 ---
 
@@ -323,34 +326,10 @@ Examples:
 ## NOTE ON REDUNDANCY
 
 This checklist does NOT re-check:
-- AEO formatting (checked by Doc 328)
-- Technical specs (checked by Doc 328)
-- Structure compliance (checked by Doc 328)
-- Page type specs (checked by Doc 328)
+- AEO formatting (checked by Doc 328/329)
+- Technical specs (checked by Doc 328/329)
+- Structure compliance (checked by Doc 328/329)
+- Page type specs (checked by Doc 328/329)
+- YAML/schema field presence and shape, block order, JSON-LD, cross-page format parity (checked by Doc 195 -- fixed August 1, 2026; this note previously didn't mention Doc 195 at all, which is how Section 1 above ended up quietly re-checking exactly this)
 
-Doc 1710 is the FINAL sanity check - validates outcomes and makes the human go/no-go decision.
-
----
-
-**Version 8.1 (June 30, 2026):**
-- Section 12: Added CTA Thinning (Human Judgment Gate) — human reviewer has explicit authority to remove a middle body CTA if spacing feels crowded after reading the page. The three fixed anchors are protected; thinning applies to middle CTAs only.
-
-**Version 8.0 (June 8, 2026):**
-- Aligned with Doc 317 (Premium Builder / Simple Science Voice Standard) and the new page_type/page_subtype routing.
-- Pre-check now also opens Doc 317 and notes the page's page_type/page_subtype.
-- Section 9 (E-E-A-T): added Aaron Kapfer as field authority alongside Karen Sager (technical); citations updated to the 3–5 superscript standard with no source names in prose.
-- Section 11 (Voice Check): expanded to the Doc 317 model — Bill Nye accessibility (B2C), B2B register (MMGG, Bill Nye off), teach-then-prove, Karen + Aaron presence, no source-led prose, ~4-sentence paragraph feel. Kept as a human sanity check; hard enforcement stays in Doc 328 Section 2B.
-
-**Version 7.0 (May 16, 2026):**
-- Added Section 15: Narrative Strategy Alignment (15a-15f) — buyer_state, narrative_attack, language_translation, field_story, proof_entity_ownership, Key Takeaways quality gate
-- Added narrative strategy failure to CRITICAL ITEMS auto-fail list
-- Added narrative strategy failure to Prioritization Critical list
-- Added minor narrative strategy gaps to Non-Critical list
-
-**Version 6.0 (April 22, 2026):**
-- Added Section 9: E-E-A-T & Authority (author bio, dates, citations, patents)
-- Added Section 10: Schema Readiness (20 PAA questions, FAQ schema, breadcrumbs)
-- Added Section 11: Voice Check ("Matt Risinger" test, first person, direct)
-- Added Section 12: CTA Placement (per Doc 180 - 4 positions)
-- Added Section 13: Internal Links (cluster links, anchor text, routing)
-- Added Section 14: Tension Gradient (7 layers per Doc 104)
+Doc 1710 is the final HUMAN judgment layer -- it validates outcomes and makes the human go/no-go decision, after both Doc 328/329 and Doc 195 have already passed the page.

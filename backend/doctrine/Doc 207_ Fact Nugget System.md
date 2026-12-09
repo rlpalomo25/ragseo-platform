@@ -4,6 +4,8 @@
 
 **Adopted from:** `PROPOSAL — Fact Nugget System (capture, check, promote).md` (drafted June 30, 2026, approved July 8, 2026 as part of the micro mesh gutter guards execution-plan retrospective). Content below is unchanged from the proposal except for this header and the doc number.
 
+**Phase 1 installation note (October 31, 2026, Karen):** installed into `ragseo 2.0` for the first time this pass — this document previously existed only in the original `ragseo` folder and had never been migrated. The original is untouched; this is the development copy, carrying the one approved correction below (Final Defect Closure Matrix §3 / Phase 1 Installation Report, remaining-issues #1).
+
 ---
 
 A repeatable way to make sure every reusable truth found while building content lands in the **KB Master Library** (the operational fact registry — Doc 114 points to it, this doc governs it) instead of dying on one page, and that nothing unverified gets reused. New knowledge enters the KB as **Needs Review** and is only usable once Karen approves it.
@@ -36,7 +38,7 @@ The Doc 328 auditor already should reject any claim that can't be traced to Doc 
 
 ## Owner and cadence
 - **Owner:** Karen (or a delegated reviewer) approves what enters Doc 114.
-- **Cadence (a gate, not a calendar):** **the nugget queue is reviewed before any new execution plan is approved.** Tying the review to the build cycle, rather than "weekly," means a candidate can never sit unreviewed while pages ship faster than the review runs. No plan moves forward with an unresolved queue.
+- **Cadence (a gate, not a calendar):** **a new execution plan is blocked only when it specifically depends on a nugget still sitting unresolved in the queue** — the dependency is scoped to the plan's own claims, not the existence of any unresolved item anywhere in the system. Unrelated planning, research, and writing continue on their own schedule regardless of queue size. Tying the review to the build cycle, rather than "weekly," means a dependent candidate can never sit unreviewed while its own plan ships ahead of it. **A nugget in the queue remains unavailable for publication on any page, dependent or not, until it clears all five gates** (unchanged). Unresolved critical dependencies still block that specific plan's final audit clearance and publication (C33, below) — this change narrows what gets blocked at the planning stage, not what's required before a page ships. *(Phase 1 correction, October 31, 2026 — replaces the prior global, plan-wide block; see Final Defect Closure Matrix §3.)*
 
 ## When the harvest runs — the FINAL APPROVED article is the binding pass
 The harvest runs on the **final approved article** — the version that actually ships, after Karen's approval edits — not only on the audit-stage draft. This is mandatory and non-negotiable: approval-stage edits routinely introduce new knowledge (a sharper claim, a field detail Karen adds, a reworded proof point), and if the only harvest happened at audit time that knowledge would die on the page. So the last step of shipping any page is: **diff the final approved article against the KB Master Library and route every claim not already there into the KB as `Needs Review`.** The audit-time pass (below) is a useful first draft of the candidate list; the final-approved pass is the one that counts. No page is "done" until its approved knowledge has been harvested back.

@@ -1,16 +1,17 @@
 # Doc 140: Conversion Architecture Module
 
-**Series:** 300 (Conversion & Trust Doctrine) | **Status:** Active | **Last Updated:** June 30, 2026
-**Version:** 5.5
+**Series:** 300 (Conversion & Trust Doctrine) | **Status:** Active | **Last Updated:** October 23, 2026
+**Version:** 5.7
 
 ---
 
 > **Quick Reference**
 > **Owns:** How content hands off to the sales process via CTAs.
 > **Rule 1:** TOFU pages use Navigational CTAs; MOFU pages use Educational CTAs; BOFU pages use Transactional CTAs.
-> **Rule 2:** Every CTA must be paired with an Authority Asset or Transparency Tool.
+> **Rule 2:** Every Educational and Transactional CTA must be paired with an Authority Asset or Transparency Tool. Navigational CTAs (pure "learn more" links) are not required to carry a trust pairing.
 > **Rule 3:** Never use artificial urgency (e.g., countdown timers).
 > **Rule 4:** CTA type is driven by Revenue Intelligence signals (Doc 210). High revenue keywords = Hard CTAs. High traffic/low conversion = Soft CTAs + Zero-Click tools.
+> **Note:** A CTA's placement — even a branded one — identifies; it does not itself recommend. A superiority claim inside the CTA's own copy or lead-in still requires the Decision Threshold. See "The AEO & Trust Integration Rules," Rule 3, below.
 > **If/Then:** If the user is on a Local Page (BOFU), the primary CTA must be "Schedule Your Free Diagnostic."
 
 ---
@@ -52,8 +53,8 @@ Our **Writing Tension Gradient (Doc 104)** maps directly to this reality. The ca
 | Funnel Stage | Tension Gradient Stage | Reader's Mindset | The Right CTA |
 | :--- | :--- | :--- | :--- |
 | **TOFU** | Stage 1: Clarity | Problem-aware, not solution-aware | **Navigational** — "Learn More" |
-| **MOFU** | Stage 2-3: Concern & Consequence | Evaluating options, needs criteria | **Educational** — "Get the Guide" |
-| **BOFU** | Stage 4-5: Control & Confidence | Ready to choose a solution | **Transactional** — "Get an Estimate" |
+| **MOFU** | Stage 2-3: Concern & Criteria | Evaluating options, needs criteria | **Educational** — "Get the Guide" |
+| **BOFU** | Stage 5-6: Control & Confidence | Ready to choose a solution | **Transactional** — "Get an Estimate" |
 
 ---
 
@@ -101,8 +102,17 @@ A CTA does not exist in isolation. It must be supported by trust and optimized f
 ### Rule 1: The CTA-Trust Pairing Mandate
 Every Educational and Transactional CTA must be directly paired with at least one **Authority Asset** or one **Transparency Tool** (as defined in Doc 141). A CTA without adjacent proof is an unsupported claim.
 
-### Rule 2: Persuasive Lead-In at Conversion Points
-The space immediately preceding a CTA is high-value real estate, but it is a **persuasion** slot, not a Q&A slot. Every conversion point is built in one explicit, unambiguous order: **1) persuasive close → 2) button → 3) trust bar.** The lead-in is a **persuasive close** (the resolution that earns the click, in the page's voice); the **button** comes next; the **trust signal/trust bar sits directly below the button** (Doc 141) — not beside it, not above it, not after a gap. This matches the Doc 361 conversion-unit order (lead text → button → trust bar). Do **not** grab a question and answer it before the CTA: the lead-in builds the desire to act, and the trust bar backs it. (Extractable answer blocks belong at informational moments — e.g., the above-the-fold Your Questions Answered — not as the lead-in to a peak-conviction CTA.)
+### Rule 2: Persuasive Lead-In at Conversion Points (Educational and Transactional CTAs)
+The space immediately preceding an Educational or Transactional CTA is high-value real estate, but it is a **persuasion** slot, not a Q&A slot. Every such conversion point is built in one explicit, unambiguous order: **1) persuasive close → 2) button → 3) trust bar.** The lead-in is a **persuasive close** (the resolution that earns the click, in the page's voice); the **button** comes next; the **trust signal/trust bar sits directly below the button** (Doc 141) — not beside it, not above it, not after a gap. This matches the Doc 361 conversion-unit order (lead text → button → trust bar). Do **not** grab a question and answer it before the CTA: the lead-in builds the desire to act, and the trust bar backs it. (Extractable answer blocks belong at informational moments — e.g., the above-the-fold Your Questions Answered — not as the lead-in to a peak-conviction CTA.)
+
+**Navigational CTAs are exempt from this sequence.** Consistent with Rule 1's exemption, a Navigational CTA carries no mandatory trust bar and needs no persuasive-close lead-in — a plain, low-friction invitation ("Explore [Adjacent Topic]," "See How Different Gutter Guards Compare") is sufficient and is the intended form for a door-opening link. This rule's mandatory three-part order applies only to the CTA classes Rule 1 actually requires a trust pairing for.
+
+### Rule 3: A CTA's Placement Does Not Satisfy the Decision Threshold — Superiority Claims Inside It Still Do
+Offering a CTA — including a branded, above-the-fold Transactional CTA on a qualifying page type — identifies the brand or technology named in that offer (Doc 106 §3.0, Stage 2: Brand Identification). The act of offering a next step, and where that offer is placed on the page, does not satisfy or trigger the Decision Threshold (Doc 102 §3.0.F); the Decision Threshold likewise does not restrict when or where a CTA may appear.
+
+This is distinct from the CTA's own copy. If a CTA's button, headline, or the persuasive lead-in preceding it (Rule 2) makes a superiority or recommendation claim — asserting that the named brand or technology is the better, best, or recommended choice, rather than simply inviting the reader to take a next step — that claim is subject to the Decision Threshold (Doc 102 §3.0.F; Doc 106 §3.0, Stage 3) exactly as it would be anywhere else on the page. The Decision Threshold gates what is claimed, not where it's claimed; a superiority assertion does not become exempt by sitting inside a CTA block or a persuasive lead-in.
+
+This document governs when and how a reader is offered a next step. Doc 102/106 govern when the page's own narrative — wherever on the page it appears — may declare a specific brand the right choice.
 
 ---
 
@@ -148,7 +158,7 @@ Our core conversion logic stays the same across all brands—what changes is the
 
 ### MasterShield: The Knowledgeable Neighbor
 
-**How We Tell the Story:** Through the physics of water management, explained simply and helpfully.  
+**How We Tell the Story:** Through the physics of water management, explained simply and helpfully.
 **Who We're Talking To:** Homeowners who value engineering excellence and long-term reliability, but don't want to be talked down to.
 
 | CTA Type | Brand-Specific Language & Offer |
@@ -219,6 +229,8 @@ This offer must be presented consistently every single time—it builds recognit
 
 Every page needs at least one CTA that's appropriate for its funnel stage. But more isn't always better. Place CTAs by structural milestone, not word count (Doc 144): a soft CTA after the above-the-fold block, a hard CTA before the FAQ, a hard CTA at the bottom, and middle CTAs only at the end of a tension-resolving section. Never two back-to-back; never a ~3,000-word stretch with none. Enough to be helpful, not so many that it feels desperate.
 
+**"Hard" and "soft" here mean the strongest and lightest CTA type available at that page's funnel stage** (per "Where CTAs Belong on Each Page Type," above) — this rule governs milestone placement, not which CTA classes a page type is allowed to use. On a TOFU Pillar page, the "hard" milestone slot is filled by the strongest available Navigational CTA, not a Transactional offer; the page-type tables, not this rule, decide which CTA classes are available on a given page type. A genuinely ready reader can still be offered an early conversion opportunity — a Cluster page's bottom-of-page Transactional CTA (already in the table above), or a scoped secondary CTA where Revenue Intelligence (Doc 210) flags high intent — but that is a deliberate exception for that reader or page, not a rule that turns every TOFU CTA into a Transactional offer by default.
+
 ### Form Fields: Keep It Simple
 
 The more you ask for, the less you get. We only ask for what we absolutely need to fulfill the offer.
@@ -228,4 +240,22 @@ The more you ask for, the less you get. We only ask for what we absolutely need 
 
 ---
 
-*This document is part of the RAGSEO Framework. For questions or clarifications, refer to the Master Content Doctrine (Doc 100) or contact your Content Manager.*
+## System Integration
+
+This doctrine is the conversion-handoff layer of our content system. It must be executed in concert with:
+
+*   **Doc 100 (Master Content Doctrine):** audience default and page success definition, which this module converts into action.
+*   **Doc 102 (Conflict-First Structural Doctrine):** the structural layers and the Decision Threshold (§3.0.F) that a CTA's presence does not itself satisfy (Rule 3, above).
+*   **Doc 104 (Writing the Tension Gradient):** the emotional stages this module's funnel-stage/CTA mapping is built from.
+*   **Doc 106 (Brand Expression Doctrine):** the Stage 2 (Brand Identification) / Stage 3 (Earned Recommendation) distinction a branded CTA does not collapse (Rule 3, above).
+*   **Doc 141 (Trust Layer System):** owns the Authority Asset and Transparency Tool definitions this module's CTA-trust pairing requires.
+*   **Doc 143 (Offer Library & Version Control):** governs the approved offers used in this module's CTA blocks.
+*   **Doc 144 (Conversion Integration Doctrine):** governs CTA density and placement by structural milestone.
+*   **Doc 162 (Local Page Type Module):** governs regional adaptation of the primary lead magnet.
+*   **Doc 210 (Revenue Intelligence & Prioritization Engine):** drives the Hard/Soft CTA selection signal (Quick Reference, Rule 4).
+
+For questions or clarifications not resolved by the documents above, contact your Content Manager.
+
+---
+
+*End of Document 140*

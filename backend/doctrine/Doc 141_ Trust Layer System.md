@@ -1,14 +1,14 @@
 # Doc 141: Trust Layer System
 
-**Last Updated:** April 2, 2026  
-**Version:** 5.3  
+**Last Updated:** October 23, 2026  
+**Version:** 5.6  
 **For Use By:** AI Writer Agent, Content Managers, and Web Developers
 
 ---
 
 ## Why Trust Is an Engineering Problem
 
-Homeowners don't convert because a CTA button is compelling. They convert because they trust the source. 
+Homeowners don't convert because a CTA button is compelling. They convert because they trust the source.
 
 That's why we don't treat trust as a marketing tactic. We treat it as an engineering problem—one that requires the same deliberate, systematic approach we'd use when designing a physical product. Every trust signal needs to be placed with the same precision and intentionality as a load-bearing component in one of our gutter protection systems.
 
@@ -16,7 +16,7 @@ This module works hand-in-hand with the **Conversion Architecture Module (Doc 14
 
 ---
 
-## The AEO & Trust Integration Rules
+## The Proof Extractability Rules
 
 Trust is not just for humans. For our content to be selected by AI answer engines, our proof must be as extractable as it is credible.
 
@@ -94,7 +94,7 @@ Pillar pages need to establish broad, unimpeachable authority for the entire cat
 | Where | Trust Asset Class | How to Implement It |
 | :--- | :--- | :--- |
 | **Above the Fold** | Authority Asset | Reference a key patent or major engineering principle. Example: *"Built on 20+ years of patented micro-mesh technology."* |
-| **Mid-Page (Intro to Framework)** | Transparency Tool | Introduce the **Engineering Evaluation Framework (Doc 100)** as the core logic behind the page. |
+| **Mid-Page (Intro to Framework)** | Transparency Tool | Introduce the **Engineering Evaluation Framework** as the core logic behind the page. |
 | **Bottom of Page** | Authority Asset | Display logos of the 5 major shingle manufacturers who have approved the installation method. |
 
 ### Cluster Pages (Middle of Funnel — Winning the Comparison)
@@ -104,7 +104,7 @@ Cluster pages are where you win the head-to-head battle with superior evidence a
 | Where | Trust Asset Class | How to Implement It |
 | :--- | :--- | :--- |
 | **Above the Fold** | Social Proof | Mention total installations. Example: *"Trusted on over 100,000 homes."* |
-| **Comparison Section** | Authority Asset | Cite independent lab tests or field studies (e.g., *GutterGuardsDirect.com 3-year test*) for each relevant mechanism, and apply the **Proof Differentiation Rule**. |
+| **Comparison Section** | Authority Asset | Cite lab tests or field studies (e.g., *GutterGuardsDirect.com 3-year test*) for each relevant mechanism, and apply the **Proof Differentiation Rule**. Confirm the source's Verification Status in the Master Trust Asset Inventory below before describing it as independent third-party testing. |
 | **Bottom of Page (Near CTA)** | Transparency Tool | Reiterate the promise: *"No pressure. No contracts. Just clarity."* |
 
 ### Local Pages (Bottom of Funnel — Closing with Hyper-Local Credibility)
@@ -115,7 +115,11 @@ Local pages must prove we're the right choice *for this specific homeowner, in t
 | :--- | :--- | :--- |
 | **Above the Fold** | Social Proof | **Required:** Use a specific, verifiable local signal. Example: *"X installations in Y County"* or *"Serving [City] since [Year]."* |
 | **Mid-Page (Local Trust Block)** | Authority + Social Proof | **Required:** Combine shingle manufacturer approvals with the name and photo of the local certified dealer. |
-| **Bottom of Page (Final CTA)** | Social Proof | **Required:** Include at least one full testimonial from a customer in the same city or a directly adjacent one. Must include their first name and city, and the testimonial must be evidence-backed (tied to a specific problem solved). |
+| **Bottom of Page (Final CTA)** | Social Proof **+** Authority Asset or Transparency Tool | **Required:** Pair at least one full, evidence-backed testimonial (first name and city, same city or a directly adjacent one, tied to a specific problem solved) *with* an Authority Asset or Transparency Tool, per the CTA-Trust Pairing Mandate (Doc 140, Rule 1). Both elements are required at this CTA — neither substitutes for the other. See below if a qualifying local testimonial isn't available. |
+
+#### When No Verified Local Testimonial Is Available
+
+Do not fabricate a testimonial, and do not present an unrelated market's testimonial as though it were local. First, widen the search to the nearest verified, evidence-backed testimonial within the same service region before treating the slot as unfillable. If no qualifying testimonial can be sourced at all, the Social Proof element is omitted from the final CTA for that publishing cycle — the Authority Asset or Transparency Tool pairing required by Doc 140's Rule 1 still applies and must remain in place, so the CTA stays compliant with the baseline mandate even without local Social Proof. This omission is not a silent waiver: flag the page for the Content Manager to source a qualifying local testimonial, and revisit the page once one exists.
 
 ---
 
@@ -127,7 +131,7 @@ Every trust signal we deploy should be grounded in engineering reality. When we 
 | :--- | :--- |
 | **1. Alignment & Flow Control** | Lab test data (flow rates, pitch performance), CAD diagrams, slow-motion video evidence. |
 | **2. Edge & Roofline Protection** | Shingle manufacturer approvals, installation guides, cross-section diagrams showing material layers. |
-| **3. Organic & Oil Resistance** | Material data sheets (e.g., copper content), long-term field test results (e.g., GutterGuardsDirect 3-year test), microscopic surface imagery. |
+| **3. Organic & Oil Resistance** | Material data sheets (e.g., copper content), long-term field test results (e.g., GutterGuardsDirect 3-year test — Verification Status: Pending, see Master Trust Asset Inventory), microscopic surface imagery. |
 | **4. Debris Shedding & Self-Cleaning** | Wind tunnel test data, time-lapse videos of debris shedding, comparative performance data vs. other mechanisms. |
 | **5. Structural Durability** | Material stress/load test data, thermal cycling test results, warranty documentation, fastener specifications. |
 
@@ -148,19 +152,23 @@ Objections aren't sales problems. They're unresolved trust gaps. We neutralize o
 
 ## Master Trust Asset Inventory
 
-This is your central repository of approved trust assets. Nothing goes on a page that isn't in this inventory.
+This is your central repository of approved trust assets. **Inclusion in this inventory is not itself authorization to publish a claim.** It means the asset is recognized and scoped for use — not that every claim level attached to it is cleared for publication. Nothing goes on a page that isn't in this inventory, and nothing in this inventory goes on a page at a claim strength its Verification Status doesn't support.
 
-| Asset Name | Class | Brands | Approved Usage & Placement |
-| :--- | :--- | :--- | :--- |
-| **5 Major Shingle Manufacturer Approvals** | Authority | MS, KG, MMGG | Logos displayed on Pillar (bottom), Cluster (mid), and Local (mid) pages. |
-| **AEGIS 5X™ Patents** | Authority | MS, KG | Mentioned in Pillar page introductions and MasterShield/Klean Gutter brand sections. |
-| **100,000+ Installations** | Social Proof | MS, KG | Used above-the-fold on Cluster pages and in brand-level copy. |
-| **GutterGuardsDirect.com 3-Year Field Test** | Authority | MS, KG, MMGG | Cited as evidence in comparison tables on Cluster pages. |
-| **Quantified Failure Chains** | Transparency | MS, KG, MMGG | Used in "Consequence" sections to show the timeline and cost of failure. |
-| **"No Pressure" Diagnostic Offer** | Transparency | MS, KG | Language used in all transactional CTA sections. |
-| **Engineering Evaluation Framework** | Transparency | MS, KG, MMGG | The core of all Pillar and Cluster page body content. |
-| **Dealer Testimonials** | Social Proof | MMGG | Used on B2B landing pages and in dealer recruitment materials. |
-| **Callback/Margin Data** | Authority | MMGG | Used in B2B educational content to prove business value to potential dealers. |
+### Distinguishing Evidence We Possess from Evidence We've Validated
+
+Having data about an asset is not the same as having confirmed its claimed status. An asset earns the **Authority** class — and supports a Level 4 "Proven" claim in the Claim Strength Hierarchy — only once its third-party, independent status has actually been established. Until that confirmation exists, the asset may still be used, but only at the claim-strength level its *actual*, confirmed status supports, and its row below carries a **Verification Status** of "Pending" rather than being presented as settled. A **Pending** Authority classification and any Level 4 claim attached to it remain provisional — not approved for publication at that strength — until the supporting qualification (independence, accreditation, or whatever the specific "Pending" note names) is actually verified. This applies in particular to any source described elsewhere in this document as "independent" or "third-party" evidence — that description must be accurate, not assumed.
+
+| Asset Name | Class | Brands | Verification Status | Approved Usage & Placement |
+| :--- | :--- | :--- | :--- | :--- |
+| **5 Major Shingle Manufacturer Approvals** | Authority | MS, KG, MMGG | No open verification concern | Logos displayed on Pillar (bottom), Cluster (mid), and Local (mid) pages. |
+| **AEGIS 5X™ Patents** | Authority | MS, KG | Pending — shared MS/KG brand scope not yet confirmed | Mentioned in Pillar page introductions and MasterShield/Klean Gutter brand sections. |
+| **100,000+ Installations** | Social Proof | MS, KG | Pending — combined MS/KG figure not yet confirmed | Used above-the-fold on Cluster pages and in brand-level copy. |
+| **GutterGuardsDirect.com 3-Year Field Test** | Authority | MS, KG, MMGG | **Pending — independent/third-party status not yet established. Do not describe as independent third-party testing until confirmed.** | Cited as evidence in comparison tables on Cluster pages. |
+| **Quantified Failure Chains** | Transparency | MS, KG, MMGG | No open verification concern | Used in "Consequence" sections to show the timeline and cost of failure. |
+| **"No Pressure" Diagnostic Offer** | Transparency | MS, KG | No open verification concern | Language used in all transactional CTA sections. |
+| **Engineering Evaluation Framework** | Transparency | MS, KG, MMGG | No open verification concern | The core of all Pillar and Cluster page body content. |
+| **Dealer Testimonials** | Social Proof | MMGG | No open verification concern | Used on B2B landing pages and in dealer recruitment materials. |
+| **Callback/Margin Data** | Authority | MMGG | No open verification concern | Used in B2B educational content to prove business value to potential dealers. |
 
 ### Keeping the Inventory Lean: Asset Scope Guardrail
 
@@ -177,9 +185,9 @@ To prevent the inventory from getting bloated, every new trust asset proposed fo
 1.  **Router Mandate:** The **Routing Agent (Doc 306)** must be updated to load this module alongside the Conversion Architecture Module for all page builds.
 2.  **Execution Contract Mandate:** The **Execution Contract** must include fields for `Required_Trust_Assets`, `Trust_Asset_Placement`, and `Claim_Strength_Level`, populated by the Router.
 3.  **QA Enforcement:** The **Pre-Publish QA Checklist (Doc 1710)** must validate trust asset density, placement, class, and claim strength against the Execution Contract.
-4.  **Module Hierarchy:** This module governs the **implementation** of trust signals. The **Master Content Doctrine (Doc 100)** governs the **principle** of objection handling. The **Data Source Guardrails (Doc 112)** govern the **sourcing** of evidence.
+4.  **Module Hierarchy:** This module governs the **implementation** of trust signals — asset classes, placement density, and claim strength. The **Data Source Guardrails (Doc 112)** govern the **sourcing** of the evidence behind those assets.
 5.  **No Generic Testimonials:** Vague testimonials like *"They did a great job!"* are prohibited. Every testimonial must be specific, attributed (first name and city), and evidence-backed.
 
 ---
 
-*This document is part of the RAGSEO Framework. For questions or clarifications, refer to the Master Content Doctrine (Doc 100) or contact your Content Manager.*
+*This document is part of the RAGSEO Framework. For questions or clarifications, refer to the Conversion Architecture Module (Doc 140) or the Master Content Doctrine (Doc 100), or contact your Content Manager.*

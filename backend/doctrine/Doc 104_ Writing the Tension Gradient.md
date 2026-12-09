@@ -1,13 +1,14 @@
 # Doc 104: Writing the Tension Gradient
-**Version 7.2** | **Last Updated: August 6, 2026** | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
-**Status:** Tier 3 Doctrine (Emotional Engine)
+**Version 7.4** | **Last Updated: October 23, 2026**
+**Status:** Doctrine — tier per Doc 225 §2.5 (Foundational Doctrines); this document does not self-assign a tier number.
+**Full version history:** `RAGSEO Changelog.csv`.
 
 ---
 
 > **Quick Reference**
 > **Owns:** The emotional pacing and psychological journey of the reader.
 > **Rule 1:** Tension must increase before it is resolved, but the kind of tension must match the likely reader state.
-> **Rule 2:** Do not introduce the brand or product until the emotional threshold for explanation, proof, and trust has been met.
+> **Rule 2:** Factual identification of the brand or product (Doc 106 §3.0, Stage 2: Brand Identification) is permitted before the Decision Threshold is met. Do not present the brand or product as the recommended, superior choice (Doc 106 §3.0, Stage 3: Earned Recommendation) until the Decision Threshold (Doc 102 §3.0.F) has been met. Doc 104 governs the emotional pacing and arc-specific path to that threshold; Doc 102/106 govern the threshold itself.
 > **Rule 3:** Every stage must transition logically to the next without skipping steps.
 > **Rule 4:** One emotional arc is not enough. Use the arc that matches the reader state.
 > **If/Then:** If the reader is broad problem-aware, use the broad problem-aware arc. If the reader is evaluating options, use the evaluation-aware arc. If the reader is diagnosing a current failure or actively replacing, use the diagnostic or replacement arc.
@@ -125,39 +126,41 @@ All three arcs map to the same seven structural layers in Doc 102.
 
 ### Arc A: Broad Problem-Aware Mapping
 
-| Structural Layer (Doc 102) | Gradient Stage | What’s Happening Emotionally Here |
+| Structural Layer (Doc 102) | Gradient Stage | What's Happening Emotionally Here |
 |---|---|---|
 | **Tension** | Clarity | You answer the question and introduce the problem or tradeoff in plain language. |
-| **Mechanism** | Relevance | You show why this issue matters and why the reader should care. |
-| **Proof** | Preference | You establish the standard that makes one kind of system stronger than another. |
+| **Mechanism** | Relevance | You show why this issue matters, and establish the judgable standard — the design principle that separates systems that solve it from systems that don't (Doc 102 §3.0.F). |
+| **Proof** | Preference | You supply the differentiating evidence that shows which systems actually meet the standard just established (Doc 102 §3.0.F). |
 | **Tension Reset** | Reassurance | You remove pressure and frame the decision as solvable. |
 | **Authority** | Trust | You show why the source and standard are trustworthy. |
-| **Resolution** | Confidence | The product appears as the engineered answer to the now-clear standard. |
+| **Resolution** | Confidence | The product is positioned as the engineered answer to the now-clear standard. |
 | **CTA** | Action | The reader is given the right next step while motivation is alive. |
 
 ### Arc B: Evaluation-Aware Mapping
 
-| Structural Layer (Doc 102) | Gradient Stage | What’s Happening Emotionally Here |
+| Structural Layer (Doc 102) | Gradient Stage | What's Happening Emotionally Here |
 |---|---|---|
 | **Tension** | Clarity | You answer the question and identify the real decision clearly. |
-| **Mechanism** | Concern | You show why the common assumption or weak option is not enough. |
-| **Proof** | Criteria | You establish the framework the reader should now use to compare options. |
+| **Mechanism** | Concern | You show why the common assumption or weak option is not enough, and establish the judgable standard — what actually separates stronger systems from weaker ones (Doc 102 §3.0.F). |
+| **Proof** | Criteria | You supply the differentiating evidence that shows which options actually meet the standard just established (Doc 102 §3.0.F). |
 | **Tension Reset** | Proof | You steady the reader and confirm the comparison is solvable with the right standard. |
 | **Authority** | Control | You give the reader a trustworthy framework for judging the category. |
-| **Resolution** | Confidence | The product appears as the strongest fit within the framework already established. |
+| **Resolution** | Confidence | The product is positioned as the strongest fit within the framework already established. |
 | **CTA** | Action | The reader is given a next step while evaluation energy is still active. |
 
 ### Arc C: Diagnostic or Replacement Mapping
 
-| Structural Layer (Doc 102) | Gradient Stage | What’s Happening Emotionally Here |
+| Structural Layer (Doc 102) | Gradient Stage | What's Happening Emotionally Here |
 |---|---|---|
 | **Tension** | Clarity | You answer the question and identify the current problem clearly. |
-| **Mechanism** | Concern | You explain why the current condition is happening. |
-| **Proof** | Consequence | You make the risk or failure tangible and specific. |
+| **Mechanism** | Concern | You explain why the current condition is happening, and establish the judgable standard — what a correctly engineered system does differently (Doc 102 §3.0.F). |
+| **Proof** | Consequence | You make the risk or failure tangible and specific — the differentiating evidence showing which designs fail to meet the standard just established (Doc 102 §3.0.F). |
 | **Tension Reset** | Reassurance | You release pressure and show the problem can be understood and solved. |
 | **Authority** | Control | You give the reader a framework they can use to judge what a better system requires. |
-| **Resolution** | Confidence | The product appears as the engineered answer. |
+| **Resolution** | Confidence | The product is positioned as the engineered answer to the diagnosed problem. |
 | **CTA** | Action | The reader is given a next step while the logic and desire are aligned. |
+
+**Naming versus recommending, across all three arcs.** The product or brand may already have been named earlier in the page — in a comparison table, category overview, example, or early CTA (Doc 106 §3.0, Stage 2: Brand Identification). That naming is not what each arc's Resolution/Confidence stage marks. What the Resolution/Confidence stage marks is the point where the Decision Threshold (Doc 102 §3.0.F) has actually been met and the product can be positioned as the earned, recommended answer (Doc 106 §3.0, Stage 3: Earned Recommendation). An earlier factual mention does not shorten or violate the arc; only pulling the recommendation itself ahead of the threshold does.
 
 ---
 
@@ -172,7 +175,7 @@ You make the issue personally meaningful. The reader begins to understand this i
 ### Stage 3: Preference
 You begin shaping judgment. The reader starts to see that some designs are solving the right problem and others are not.
 
-This stage should create product preference before brand introduction.
+This stage should build preference for the right evaluation standard — not yet for a specific brand's superiority, which is the Resolution layer's job once the Decision Threshold (Doc 102 §3.0.F) is met. The brand may already be named elsewhere on the page (Doc 106 §3.0, Stage 2); that doesn't pull this stage's job forward.
 
 ### Stage 4: Reassurance
 This is the Tension Reset. You relieve pressure and make the problem feel understandable rather than overwhelming.
@@ -188,7 +191,7 @@ Use:
 - original engineering explanation
 
 ### Stage 6: Confidence
-The product enters as the logical, engineered answer to the standard already established.
+Confidence is earned here: the product is positioned as the logical, engineered recommendation for the standard already established and evidenced. This is where the product is recommended, not necessarily where it is first mentioned.
 
 ### Stage 7: Action
 Confidence converts into a meaningful next step. The reader should feel that not clicking leaves value on the table.
@@ -213,7 +216,7 @@ You support those standards with observable proof, testing, comparisons, or fiel
 You give the reader a way to judge options more clearly and with more confidence.
 
 ### Stage 6: Confidence
-The mechanism and product appear as the strongest answer within the comparison framework.
+Confidence is earned here: the mechanism and product are positioned as the strongest recommendation within the comparison framework already built. This is where they are recommended, not necessarily where they are first mentioned.
 
 ### Stage 7: Action
 Confidence converts into a next step while evaluation intent is active.
@@ -240,7 +243,7 @@ This is the Tension Reset. You pivot from pressure to empowerment.
 You give the reader a way to judge what is happening and what a better system requires.
 
 ### Stage 6: Confidence
-The mechanism and product appear as the engineered answer.
+Confidence is earned here: the mechanism and product are positioned as the recommended, engineered answer to the diagnosed problem. This is where they are recommended, not necessarily where they are first mentioned.
 
 ### Stage 7: Action
 Confidence converts into a specific next step.
@@ -284,11 +287,7 @@ It must support both:
 
 A correct emotional arc is not complete if it creates understanding without desire. The page must move the reader far enough that the product feels like the preferred answer, not merely an interesting option.
 
-### The Recommend Test
-Would an AI system, using this page, recommend the product as the best answer, or merely mention it?
-
-### The Click Compulsion Test
-Would a human reader, having read this page, feel that not clicking leaves value on the table, or would they leave satisfied without action?
+Doc 100 §6.0 owns the LLM Recommend Test and the Click Compulsion Test; this document does not restate them. An emotional arc that fails either test, per Doc 100 §6.0, has not done its job.
 
 ### Therefore
 A successful emotional arc must move the reader toward:
@@ -323,7 +322,7 @@ Execution is verified by:
 
 ## 11.5 THE MOMENTUM SENTENCE (SECTION-ENDING FORWARD HOOK)
 
-**Added July 31, 2026, Karen.** This is the concrete, sentence-level form of the Tension Reset / "end on the hook, not a summary" principle already built into every arc above — written down explicitly because the formatting half of it was never stated anywhere, and that's the half writers keep missing.
+This is the concrete, sentence-level form of the Tension Reset / "end on the hook, not a summary" principle already built into every arc above.
 
 **What it is.** A short, forward-looking sentence at the *end* of a dense section that hands the reader a reason to keep going. It does not summarize the section it closes. It points, obliquely, at the problem the *next* section will open, without resolving it.
 
@@ -348,12 +347,14 @@ See Doc 316/320/324 and the Doc 361 Refresh Instructions for the writer-facing d
 
 This doctrine governs the emotional arc. It must be executed in concert with:
 
-- **Doc 100:** audience default, six-question evaluation standard, and page success definition
-- **Doc 102:** structural spine and buyer-state-aware tension layer
+- **Doc 100:** audience default and page success definition
+- **Doc 102:** structural spine, buyer-state-aware tension layer, and the Decision Threshold (§3.0.F)
+- **Doc 106:** the three-stage brand-timing model this document's arcs pace toward
 - **Doc 108:** hook formatting and expression rules
 - **Doc 110:** standing constraints on false audience assumptions
 - **Doc 113:** citation and proof source system
 - **Doc 120:** AEO and citability rules
+- **Doc 146:** six-question evaluation standard (rendered per Doc 142 §11B)
 - **Doc 201:** performance rubric
 - **Doc 204:** optimization protocol
 - **Doc 312:** execution-plan architecture and audit

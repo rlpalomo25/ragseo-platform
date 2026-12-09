@@ -43,12 +43,13 @@ trust_chip: <string>                 # the page-relevant 5th proof for the trust
 redirects: [ ]                        # old-url -> this-url, for refresh/consolidation only; otherwise empty
 target_body_words: <number>          # drives the image budget
 image_budget: <number>               # = max(ceil(target_body_words/500), ceil(competitor_avg*1.2), page_type_floor) — Doc 153 Step 14 / Doc 190
+image_budget_type: <minimum | ceiling> # default minimum; governs IMAGE slots only — tables are never counted against this field, in either direction; set 'ceiling' only on an explicit owner ruling (Doc 328 §4B) — added [October 25, 2026], Karen/Luther
 cta_count: <number>                  # by structural milestone (Doc 144): 3 fixed anchors + each tension-resolving section end — NOT a word-count formula
 status: <Draft | Review | Approved>
 ---
 ```
 
-`image_budget` and `target_body_words` are mandatory — they are the contract the page deliverable and the Doc 328 media-budget gate are checked against.
+`image_budget` and `target_body_words` are mandatory — they are the contract the page deliverable and the Doc 328 media-budget gate are checked against; `image_budget_type` defaults to `minimum` when omitted.
 
 ---
 
@@ -129,7 +130,7 @@ This format applies to **every** page type, including pricing/cost pages. A cost
 
 - Pre-H1 YAML front matter present with all required fields, including `meta_title`, `meta_description`, `author`, `trust_chip`, `target_body_words`, `image_budget`, `cta_count`.
 - The **reviewer path leads** (The Argument → H1 → Key Takeaways + above-fold questions → Outline → FAQ Questions → Open Questions & Decisions Needed) with **no reference or production material above `## The Argument`**; all other sections in the Appendix, reached by inline pointers. Revision Log never at the top.
-- `## Outline` present, with **every heading carrying its detail inline** — never titles-only with the substance in a separate section — and including the **keyword→heading map** (H1 = primary keyword; highest-traffic bundle terms in the top H2s; every one of the up-to-20 bundle terms placed or routed), plus `pays_off` / `opens` per heading.
-- Media Plan rows ≥ `image_budget`; a diagram on every mechanism section.
+- `## Outline` present, with **every heading carrying its detail inline** — never titles-only with the substance in a separate section — and including the **keyword→heading map** (H1 = primary keyword; highest-traffic bundle terms in the top H2s; every one of the up-to-20 bundle terms placed or routed), plus `pays_off` / `opens` per heading. **Any H2 changed from this Outline after plan approval requires a recorded owner decision (date, old heading, new heading) in the page's changelog (added [October 25, 2026], Karen/Luther) — the writer does not retitle an H2 unilaterally, regardless of whether the change affects the keyword or argument. This rule does not extend to H3 headings — an H3 retitle inside an approved H2 section follows the writer's existing discretion and is not separately gated. Extending this to H3 would need its own, separate owner approval.**
+- Media Plan **image** rows ≥ `image_budget` (or ≤, when `image_budget_type: ceiling` is set) — **counting images/INSERT slots only, never tables**; a diagram on every mechanism section; table rows tracked separately and never counted toward `image_budget`.
 - CTA Placement Plan places CTAs by structural milestone (Doc 144: the 3 fixed anchors + tension-resolving section ends), each with a trust signal, and lists every internal link (anchor / target / placement).
 - A plan missing any of the above is **incomplete** — the writer stops and returns it (Doc 153 / writer skills).

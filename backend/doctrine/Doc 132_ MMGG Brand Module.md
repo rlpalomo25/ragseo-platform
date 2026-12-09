@@ -1,6 +1,6 @@
 # Doc 132: MicroMeshGutterGuards.com (MMGG) Brand Module
 
-**Version:** 6.3 | **Last Updated:** August 6, 2026 | **Status:** Active Build Phase | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
+**Version:** 6.4 | **Last Updated:** September 19, 2026 | **Status:** Active Build Phase | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 
 ## Overview
 
@@ -141,7 +141,13 @@ Since MMGG is B2B, pricing discussions should focus on:
 - Installation efficiency (time is money)
 - The cost of callbacks (inferior products)
 
-### 4.2 CTAs
+**Full-section carve-out (added September 19, 2026, Karen):** MMGG doesn't route homeowner-style pricing to one dedicated Cost Pillar the way MasterShield/Klean do, but the same underlying discipline applies — if a dedicated Pricing/ROI cluster page (Doc 222) already owns this reasoning for a given decision, don't rewrite the case as a full body section on another page. Route with a link embedded naturally in a sentence instead. A self-contained FAQ-format answer to a pricing/margin question is fine either way and stays in place, per Doc 163 §12B — this carve-out is about full non-FAQ sections, not FAQ entries.
+
+### 4.2 Comparison Routing Rule (added September 19, 2026, Karen)
+
+All head-to-head or category-wide comparison content routes to the dedicated **Comparison**-archetype cluster page for that decision (Doc 222 Cluster Architecture Map; row 4 of the archetype table above). No other MMGG page should carry a full body section or comparison table reasoning through the same head-to-head — that duplicates the cluster page's job. A self-contained FAQ-format answer to a comparison question is correct and stays in place, per Doc 163 §12B; the rule targets full sections, not FAQ entries.
+
+### 4.3 CTAs
 
 MMGG CTAs must remain professional and business-focused:
 

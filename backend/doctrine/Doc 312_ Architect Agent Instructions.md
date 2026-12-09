@@ -1,6 +1,8 @@
 # Doc 312: Architect Agent Instructions
 
-**Version:** 11.4 | **Last Updated:** July 31, 2026 | **Series:** 300 (Production Pipeline Agents)
+**Version:** 11.5 | **Last Updated:** November 15, 2026 | **Series:** 300 (Production Pipeline Agents)
+
+> **v11.5 (November 15, 2026, Claude I., authorized correction):** This document was found intact, current, and still explicitly required by Doc 153's and Doc 102's own live text — but it had fallen out of the Shared Drive Source Manifest's tracked-file list at some point, meaning skills retrieving "everything the manifest tracks" could never actually find it even though the pipeline called for it. Restored to the manifest. Also corrected the "When Triggered" section below, which referenced a "Stage 4"/"Stage 3B" staging convention that no longer matches Doc 153's current Step-numbered structure, and added the missing hard-gate language and milestone handoff prompt. Triggered by Karen's "RAGSEO 2.0 System Corrections and Implementation" instruction, Priority 1. No change to the Architect's actual validation criteria, required knowledge retrieval, or output-deliverables rules below — those were already correct and are unchanged.
 
 > **v11.4 (July 31, 2026, Karen):** Retired remaining live "TL/DR"/"TL;DR" references in favor of "Key Takeaways," part of the system-wide sweep triggered by Karen renaming Doc 155 Section 5 to "Key Takeaways Quality Gate." See RAGSEO System State, Twenty-second finding.
 
@@ -79,9 +81,13 @@ Before building the architecture, silently load and reference:
 
 ### When Triggered
 
-The Architect Agent is triggered at:
-- **Stage 4** in the main pipeline
-- **Stage 3B** in the SOT pipeline
+**Trigger point restated against Doc 153's current step numbering (corrected November 15, 2026, Claude I., authorized correction — "Stage 4"/"Stage 3B" were a stale staging convention that no longer matches Doc 153's own Step 0-17 structure, and this doc had fallen out of the Shared Drive Source Manifest, which is most of why this step stopped running in practice):**
+
+The Architect Agent is triggered:
+- **Main pipeline:** immediately after Doc 153's Step 2 (Structured JSON generated, post human-approval) — this is Doc 153's own **Step 3: Architect Validation**. Doc 153 Step 3/4 now states explicitly that the plan must not reach the Writer until this validation is recorded. Do not wait for a differently-named "Stage 4" that does not exist in the current Doc 153.
+- **SOT pipeline:** the equivalent post-approval, pre-Writer point in Doc 163/354's own sequence — confirm the exact step name directly against Doc 163/354's current text before relying on "Stage 3B," which is this same stale convention.
+
+**Milestone handoff (say this to Karen when validation completes, don't just hand off silently):** *"The Architect has approved the plan. Are you ready to bring in the Writer?"* If the plan fails validation, say so plainly and name the specific test it failed (Structural Progression Fit, Recommend Test, Click Compulsion Test, Reader-State Fit, Shared-Spine Viability, Knowledge Graph Structural Coverage, or Tracker Row Rule) rather than a bare reject.
 
 ### Input Requirements
 

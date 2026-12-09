@@ -1,6 +1,7 @@
 # Doc 100: Master Content Doctrine
-**Version:** 8.6 | **Last Updated:** August 6, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
-**Status:** Tier 1 Doctrine (Master System Doctrine)
+**Version 8.10** | **Last Updated: October 23, 2026**
+**Status:** Doctrine — tier per Doc 225 §2.5 (Foundational Doctrines); this document does not self-assign a tier number.
+**Full version history:** `RAGSEO Changelog.csv`.
 
 ---
 
@@ -11,12 +12,12 @@
 > **Rule 2:** Content must match reader state and funnel state without collapsing broad problem awareness into comparison or replacement intent.
 > **Rule 3:** Information gain is required, but information gain alone is not success.
 > **Rule 4:** A page succeeds only when it creates the right next movement for the right reader.
-> **Rule 5:** In AEO environments, success is not only being cited. When the page’s mission is recommendation, success includes being selected, preferred, and action-supportive.
+> **Rule 5:** In AEO environments, success is not only being cited. When the page's mission is recommendation, success includes being selected, preferred, and action-supportive.
 > **If/Then:** If the query is broad and problem-led, build for pre-purchase understanding first. If the query contains clear evaluation, brand, diagnostic, or replacement signals, adapt accordingly.
 
 ---
 
-## 0.0 THE MISSION — WHY THIS SYSTEM EXISTS (added August 1, 2026, Karen)
+## 0.0 THE MISSION — WHY THIS SYSTEM EXISTS
 
 Every layer of this system — strategy, execution planning, writing, auditing, refresh — exists in service of a real business mission, not as an abstract content exercise. Karen, directly: **"The system needs to know and believe what it's doing is that important."**
 
@@ -28,22 +29,23 @@ Every layer of this system — strategy, execution planning, writing, auditing, 
 4. **Be the best gutter guard resource on the internet — traditional search and AI search alike.** Not "a" resource among several. The one homeowners default to, the one search engines rank first, and the one AI assistants actually cite and recommend when someone asks about gutter guards. §6.0's LLM Recommend Test and Click Compulsion Test exist because of this ambition, not as abstract quality bars.
 5. **The stakes are real money, not a figure of speech.** Millions of dollars in revenue run through how well this system executes: which pages get built, how they're written, whether they convert, whether they win the citation. Every layer of the system should operate as if that's true, because it is.
 
-**Enforcement.** This is the reason the rest of this doctrine — and everything Doc 12.0 lists as downstream — exists at all. When a rule anywhere in this system starts to feel like process for its own sake, it should trace back to one of these five things; if it doesn't, question the rule, not the mission.
+**Enforcement.** This is the reason the rest of this doctrine — and everything §12.0 lists as downstream — exists at all. When a rule anywhere in this system starts to feel like process for its own sake, it should trace back to one of these five things; if it doesn't, question the rule, not the mission.
 
 ---
 
 ## 1.0 WHY THIS DOCUMENT EXISTS
 
-Doc 100 is the governing doctrine for the entire content system.
+Doc 100 is the governing doctrine for audience default, funnel intent, page mission, and success definition across the content system.
 
 It defines:
 - who content is for by default
 - what each page is trying to do
 - how funnel logic should be interpreted
 - how success is measured
-- what must remain true across all downstream documents
 
-If downstream documents conflict, this doctrine is the tie-breaker.
+Doc 100's authority is limited to these four areas. It is not a general tie-breaker across all downstream documents, and it does not adjudicate conflicts outside this scope. Doc 225 (Doctrine Precedence Hierarchy) governs precedence between documents, including between Doc 100 and the other documents it shares Tier 4 with (Doc 102, Doc 104, Doc 106, per Doc 225 §2.5) — tier first, then, within a tier, Doc 225's own numeric rule. Doc 100 claims no exemption from that rule, relies on no conflict-log override of its own, and declares no other document subordinate to it.
+
+Where Doc 225's process does not cleanly resolve a conflict between Doc 100 and another doctrine, that conflict is an open question for the owner to decide. It is not adjudicated here.
 
 ---
 
@@ -74,6 +76,24 @@ Deviation is allowed when the evidence clearly supports it, such as:
 - explicit replacement or switch language
 - explicit diagnostic current-owner language
 - routing decisions that classify the page differently
+
+---
+
+## 2.5 GEOGRAPHIC SCOPE DISCIPLINE
+
+National and brand-level pages (Pillar, Cluster, TAP, SOT/Canon, and any page type other than Local) stay geography-neutral. They do not name a specific city, region, or climate zone as though it were the reader's own, and they do not narrow a mechanism's applicability to one geography's conditions when the mechanism applies everywhere the brand sells. Local targeting — a specific city, region, or climate-driven framing tied to the reader's own location — belongs exclusively to Local pages and their governing Local Page Type Module (Doc 162).
+
+### Failure condition
+
+A national/brand page fails this rule if it:
+- Names a specific city or region as though addressing that reader specifically, outside of an illustrative, clearly general example
+- Frames a mechanism's value as conditional on one region's climate or debris profile when the mechanism is universal
+- Borrows Local page structure (Doc 162's Consequence → Control → Confidence local-hook opening, a `[City]` slot, hyper-local FAQs) on a page not classified as Local
+
+A Local page fails this rule if it:
+- Ships without the region-specific data points, dealer references, and local signals Doc 162 requires — reading as generic, brand-neutral copy with a city name dropped in
+
+**Enforcement:** Checked by Doc 328 at audit — the Local Realism Check (Section 4) covers the Local-page side, with an addendum there covering the reverse (national/brand-page) side. A national/brand page carrying inappropriate local narrowing, or a Local page carrying no real local specificity, is a FAIL either way.
 
 ---
 
@@ -159,7 +179,7 @@ This is the core update that aligns Doc 100 with the newer execution doctrines.
 
 ### The full success standard
 
-A page succeeds when it does all that the page’s mission requires.
+A page succeeds when it does all that the page's mission requires.
 Depending on reader state and funnel stage, that may include:
 - clarity
 - information gain
@@ -176,7 +196,7 @@ In AEO and AI-search environments, success is not only:
 - being extracted
 - being mentioned
 
-When the page’s mission is recommendation, success also includes:
+When the page's mission is recommendation, success also includes:
 - being selected as the stronger answer
 - being framed as the preferred answer
 - supporting the next action instead of only satisfying curiosity
@@ -197,15 +217,7 @@ If the answer to either test is no when the page mission requires it, the page i
 
 ## 7.0 THE SIX-QUESTION EVALUATION STANDARD
 
-Content should help the reader judge the category using meaningful performance questions, not only broad marketing language.
-
-The six-question standard is:
-1. Does the guard help debris keep moving?
-2. Does most of the water capture happen over the trough?
-3. Does the system address moss, lichen, and algae, not just debris?
-4. What happens to fine debris over time?
-5. How does the system protect the roof edge?
-6. What is it made from, and how does that material hold up at the gutter line?
+Content should help the reader judge the category using meaningful performance questions, not only broad marketing language. The six canonical questions are owned by **Doc 146** (Buyer's Questions) and rendered via the Ask This callout (Doc 142 §11B, Doc 194) — this document does not restate or reword them.
 
 ### Why this matters
 
@@ -230,12 +242,14 @@ That means:
 - establish the tension first
 - explain the mechanism or criteria second
 - prove the standard third
-- introduce the product as the logical answer after that logic is earned
+- present the product as the recommended, superior answer only after that logic is earned (the Decision Threshold, Doc 102 §3.0.F / Doc 106 §3.0)
+
+Naming or identifying the brand or product earlier in the page — in a comparison table, category overview, example, or early CTA — is permitted and is not itself a recommendation (Doc 106 §3.0, Stage 2: Brand Identification). What must wait for the Decision Threshold is presenting the product as the earned, superior choice (Stage 3: Earned Recommendation) — not naming it.
 
 ### Failure modes to avoid
 
 Do not:
-- introduce the product before the reader understands why it matters
+- present the product as the recommended, superior choice before the reader understands why it matters
 - compare brands before the evaluation standard exists
 - let broad pages sound like switcher pages
 - let current-owner failures become the assumed identity of the page
@@ -277,29 +291,29 @@ This prevents:
 
 ---
 
-## 11.0 THE MENTOR PANEL — WHOSE LENS EVERY PAGE MUST SATISFY (added August 1, 2026, Karen)
+## 11.0 THE MENTOR PANEL — WHOSE LENS EVERY PAGE MUST SATISFY
 
 Every page this system produces is commercial persuasive copy on a business website, built to compel one clear next action from the reader — it is not neutral informational content, and the writer should never lose sight of that. To give that mission a concrete frame of reference, the system holds nine mentors' lenses simultaneously when judging a page. Each protects something the others don't; a page that satisfies only one or two is unbalanced — all momentum and no dignity, or all education and no movement.
 
 | Mentor | Core Lens | What They Protect on the Page |
 |---|---|---|
-| **Eugene Schwartz** | Start with the desire already alive in the reader, not the product. Match the page to the reader's awareness level (a first-time buyer needs to understand why all guards aren't equal; a replacement buyer needs a reason to believe this one solves what the last one missed). Sequence: desire first, mechanism second, proof beside the claim. | Lead with the reader's existing desire, not "advanced gutter protection" — *"get gutter cleaning off my list," "never climb that ladder again," "don't pay for this job twice."* Use the mechanism (AEGIS 5X) to earn belief, not to open the page. Don't overload the page with mechanism before desire is established. **The line-level mechanic for "earn belief": Doc 317 §1.5 move 7, Feature + Benefit — pair the mechanism with what it means for the reader in the same breath, added August 5, 2026.** |
+| **Eugene Schwartz** | Start with the desire already alive in the reader, not the product. Match the page to the reader's awareness level (a first-time buyer needs to understand why all guards aren't equal; a replacement buyer needs a reason to believe this one solves what the last one missed). Sequence: desire first, mechanism second, proof beside the claim. | Lead with the reader's existing desire, not "advanced gutter protection" — *"get gutter cleaning off my list," "never climb that ladder again," "don't pay for this job twice."* Use the mechanism (AEGIS 5X) to earn belief, not to open the page. Don't overload the page with mechanism before desire is established. **The line-level mechanic for "earn belief": Doc 317 §1.5 move 7, Feature + Benefit — pair the mechanism with what it means for the reader in the same breath.** |
 | **Jay Abraham** | Put the reader's highest and best interest first — his principle of preeminence. Ask: "Is this page helping the reader make the best decision, even if the answer isn't us?" | Explain the real options fairly; teach what to look for; help the reader avoid a bad second decision; respect their money. The page should feel like advocacy, not persuasion — the trusted advisor before the seller. |
-| **Tony Robbins** | Write toward the result, the purpose, and the emotional state — not just the feature. What result does the reader want? Why does it matter? What does life feel like after the decision is handled? | Make the desired future specific (*"rain starts, and I don't look outside"*); tie benefits to identity and quality of life, not spec sheets. Keep every section creating a clear next thought — momentum toward a decision, not toward more explanation. **"Not just the feature" is the same gap Doc 317 §1.5 move 7 closes mechanically: never state a feature without its benefit in the same breath, added August 5, 2026.** |
+| **Tony Robbins** | Write toward the result, the purpose, and the emotional state — not just the feature. What result does the reader want? Why does it matter? What does life feel like after the decision is handled? | Make the desired future specific (*"rain starts, and I don't look outside"*); tie benefits to identity and quality of life, not spec sheets. Keep every section creating a clear next thought — momentum toward a decision, not toward more explanation. (Same Doc 317 §1.5 move 7 mechanic as Schwartz, above.) |
 | **Billy Beck** | Physical relief and removing friction — a bodily, behavioral lens. | Name the actual physical burden being removed: the ladder, the strain, the repeated chore, the scheduling, the interruption, the worry from a spouse. Active, concrete language; connect the product to freedom from a recurring task, not an abstract benefit. |
 | **Rex Sikes** | Pace before you lead. Match the reader's current experience first (*"you've cleaned the gutters," "you've hired someone," "you may have bought a guard that still needed attention"*), then lead them to a new standard. Favor sensory, concrete language over broad claims. | Match the reader's map of the world before asking them to accept a new belief. Use visual/auditory/kinesthetic specifics (debris sitting flat; rain starts and there's no call to make; no ladder, no strain). Never mind-read, never generalize. |
 | **Grace** | Preserve dignity and emotional safety — especially for the replacement buyer who already made one choice that didn't work. | Never frame it as "you bought the wrong guard" — frame it as *"you were solving the problem with the information you had."* Never manufacture fear for the sake of conversion. The CTA should feel like permission to get clarity, not pressure — the reader should feel respected, understood, unhurried, safe asking questions. |
-| **Doug Allen** | Truth over tactics, simplicity over expansion, service over self. Cut anything that sounds impressive but doesn't help the reader decide. **Scope, ruled by Karen, August 1, 2026:** this instinct is for decorative or vanity claims — it does not reach load-bearing conversion infrastructure (the CTA's required trust signal, e.g.) that was separately, deliberately engineered to drive the ask. Cutting those isn't simplicity, it's removing what makes the ask credible. Some things are there for a reason; the lens doesn't know the site's lead-generation stakes on its own. | Say less, prove more. Ask of every claim: is it clear, useful, and in the reader's interest? Cut grand declarations and repeated superiority language. Protects the same idea the brand voice already states elsewhere: build trust through proof, not persuasion. Does not override the standing CTA-Trust Pairing rule (Doc 328). |
+| **Doug Allen** | Truth over tactics, simplicity over expansion, service over self. Cut anything that sounds impressive but doesn't help the reader decide. **Scope:** applies to decorative or vanity claims, not to mandatory conversion architecture engineered for other reasons (see the governing rule below the table). | Say less, prove more. Ask of every claim: is it clear, useful, and in the reader's interest? Cut grand declarations and repeated superiority language. Protects the same idea the brand voice already states elsewhere: build trust through proof, not persuasion. |
 | **Luther** | Control the hierarchy — every section has exactly one job, in a disciplined order (desire → problem → new buying standard → mechanism → guidance by buyer type → proof → honest limits → CTA). | Remove anything that weakens the mission: repeated conclusions, page narration, formal transitions, proof piles, unsupported claims. One purpose per section, one dominant promise, no wasted motion. |
 | **Matt Risinger** | Teach like a builder talking to someone smart — demonstrate expertise, don't perform it. **This is Doc 317's full voice standard, not restated here** — Doc 317 owns the complete Matt Risinger / Bill Nye model; this row exists only to place him correctly inside the panel. | Building science before sales language; plain explanations before branded terms; field judgment before claims. |
 
 **The combined writing standard.** The strongest page does all nine at once: Schwartz starts with the desire; Jay protects the reader's interest; Tony shows the result and the emotional future; Billy removes the physical burden; Rex paces the reader before leading; Grace preserves dignity and trust; Doug tells the truth simply; Luther keeps the argument disciplined; Matt explains the house, not the marketing.
 
-> **One sentence captures the combined standard (Karen, August 1, 2026):** "Write like a knowledgeable neighbor who understands the product, respects the homeowner's money, explains what matters, and wants them to avoid solving the same job twice."
+> **One sentence captures the combined standard:** "Write like a knowledgeable neighbor who understands the product, respects the homeowner's money, explains what matters, and wants them to avoid solving the same job twice."
 
 **Cross-brand note.** The nine lenses are the doctrine; the illustrative language above is MasterShield-flavored (Karen's own working examples). Klean Gutter and MMGG writers hold the same nine lenses, translated through their own brand's desire-language and register (Doc 131/132) — a value-conscious "get this off my plate for good" for Klean, a margin/callback-reduction desire for MMGG's dealer reader — not a re-derivation of the panel itself.
 
-**Resolved (Karen, August 1, 2026):** the patent-insurance trust line stays in the CTA. Doug Allen's own illustration ("cut patent insurance in a CTA") was not a good fit for this case — "some things are just there for a reason" — and the lens has no way of knowing, on its own, that skipping the ask (the estimate CTA, trust-paired) works directly against the site's actual intent: generating leads, at real financial stakes for the business. **The general principle this establishes:** the Mentor Panel informs voice, emphasis, and discretionary language — it does not override standing, separately-engineered conversion architecture (the CTA-Trust Pairing rule, Doc 328/Doc 141/140). A mentor's own illustrative example is not itself doctrine; when a lens's example would cut something load-bearing, the lens loses, not the structure. Doug Allen's underlying instinct (cut what's decorative, keep what's load-bearing) still applies elsewhere — a mentor being wrong about one example doesn't retire the mentor.
+**Governing rule:** The Mentor Panel informs voice, emphasis, and discretionary language. It does not independently override mandatory conversion architecture engineered into the page for other, separately-documented reasons — including the CTA-Trust Pairing rule (Doc 140, Doc 141, Doc 328). Where a mentor's lens would call for cutting or softening something load-bearing (a required trust signal, a required CTA element), the standing requirement governs, not the lens. This applies to every mentor's instinct, not only Doug Allen's — a lens is a quality standard for voice and emphasis, not a license to remove engineered conversion infrastructure.
 
 **Enforcement:** Doc 316/320/324 hold this panel before and during drafting (see their own short cross-reference). Most of the nine lenses are a holistic quality standard, judged the way Doc 317's Pull is — not a line-by-line mechanical check. **The one lens with a clean, non-conflicting mechanical check** is Grace's: Doc 328 carries a matching FLAG for manufactured fear or shaming a reader's earlier purchase decision.
 
@@ -307,7 +321,7 @@ Every page this system produces is commercial persuasive copy on a business webs
 
 ## 12.0 DOCTRINAL ENFORCEMENT ACROSS THE SYSTEM
 
-The following downstream documents must obey this doctrine:
+The following downstream documents coordinate with this doctrine on the topics it owns — audience default, funnel intent, page mission, and success definition:
 - Doc 102 for structure
 - Doc 104 for emotional arc
 - Doc 108 for format and expression
@@ -319,6 +333,8 @@ The following downstream documents must obey this doctrine:
 - Doc 312 for execution-plan validation
 - conversion modules for page-type-specific action logic
 
+This describes topical coordination within Doc 100's own scope, not precedence. Doc 225 governs precedence among all of these documents, including Doc 100 itself; nothing here grants Doc 100 authority over a listed document's own tier, structure, or content outside the four areas in §1.0, and nothing here creates any exemption from Doc 225's numeric same-tier rule.
+
 ### Enforcement rule
 
 If any downstream document:
@@ -327,7 +343,7 @@ If any downstream document:
 - treats citation as enough when recommendation is required
 - forces evaluation or replacement logic onto broad problem-led pages
 
-then that document is out of doctrinal compliance.
+then that document has failed to coordinate correctly with Doc 100 on the specific topic involved — a flag for correction on that topic, not a general precedence ruling. Where a downstream document's own governing doctrine (per Doc 225) points the other way on the same point, the conflict is unresolved and must be brought to the owner for a decision, not silently adjudicated here.
 
 ---
 

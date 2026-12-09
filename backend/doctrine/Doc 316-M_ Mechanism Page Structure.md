@@ -1,9 +1,7 @@
 # Doc 316-M: Mechanism Page Structure
 ## Guardian Cluster Pages — Page-Type Companion to Doc 316
 
-**Version:** 1.7 | **Created:** June 8, 2026 | **Last Updated:** July 31, 2026
-
-> **v1.7 (July 31, 2026, Karen):** Retired remaining live "TL/DR"/"TL;DR" references in favor of "Key Takeaways" (Doc 155 Section 5 renamed "Key Takeaways Quality Gate" the same day), and fixed a leftover "Post-TL/DR Conversion Unit" mention the v13.10 rename pass missed — should have read "Post-Your-Questions-Answered Conversion Unit" already. See RAGSEO System State, Twenty-second finding.
+**Version:** 1.9 | **Created:** June 8, 2026 | **Last Updated:** August 6, 2026 | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 **Applies to:** SelfClean Mesh, PitchPerfect, HydroVortex, CopperCare, ShingleSafe cluster pages
 **Voice standard:** Doc 317 Section 2.0 (Five-Step Hierarchy) + full Bill Nye application
 **Loaded by:** Doc 316 when page_type = cluster + page_subtype = mechanism
@@ -64,7 +62,7 @@ A mechanism page sings when it is built around **one central claim and one inevi
 - **H1 (= meta title):** Front-load the target keyword in the first few words, keep it under ~60 characters, and make it compelling. The H1 and the meta title must be the *same string* (Doc 153 H1 / Title Tag Generation; Doc 328 hard-fail). Problem- or symptom-led framing is encouraged ONLY when the problem phrase *is* the keyword (e.g., "Why Pine Needles Cover Your Gutter Guard"). Do not write a mood headline that drops the keyword or the mechanism — that produces a headline the auditor rejects. The feeling-first hook lives in the first body line / Key Takeaways (Doc 317 §1.5.1), not in a keyword-less H1. (See Doc 317 Section 8.0 for examples.)
 - **Lane note:** Plain-language summary of what the guardian does. Max 3 sentences. Not technical. Not a teaser.
 - **Key Takeaways:** 5 bullets following the realization-moment arc (Doc 316 Section Key Takeaways Realization-Moment Rule). Last bullet must include the "evaluation close" — give the reader a specific question to ask any guard company, ending with an action ("move on," "keep looking," etc.).
-- **Your Questions Answered:** the 3 above-fold FAQ teasers (bold question + 1–2 sentence teaser with a jump link to the full FAQ below, per Doc 192 v2.0). Lead with the direct answer in sentence one.
+- **Your Questions Answered:** the 3 above-fold FAQ teasers (bold question + 1–2 sentence teaser, with the link to the full FAQ answer embedded in the teaser's own closing words, never a separate "Jump to full answer" tag, per Doc 192 item 3). Lead with the direct answer in sentence one.
 
 ### H2 1 — The Problem Section
 **Role:** Establish why this failure point matters. Indict the industry default. Do not introduce the solution yet.
@@ -141,6 +139,14 @@ Structure:
 3. Close on the action: keep looking, or move forward.
 
 **Canonized June 10, 2026.** Formerly a per-page editorial addition (first used on ShingleSafe) that tripped the Doc 328 execution-plan-alignment check. Now a required section for all guardian pages: execution plans (Doc 153) must include it. It supersedes the evaluation-question "move on" close formerly placed at the end of H2 6 — H2 6 now ends on the architecture, and the evaluation question lives here.
+
+---
+
+## Callout Guidance (Doc 194)
+
+Doc 194 (Callout Component Library) is the single source for the eight named callouts every writer draws from: **Ask This** (dark navy; the page's "take this to the estimate" moment; universal on every page except pure utility pages, Doc 142 §11B), **How This Benefits You** (green; translates a mechanism into homeowner payoff), **From the Field** (gold; a real Karen or Aaron quote/observation), **The Short Version** (blue; a one-line takeaway ending a dense section), **CTA / action box** (orange; lead → button → trust bar), **Compare This** (purple; a comparison matrix — type vs. what it solves/exposes/performs/what to ask), **Watch For This** (amber; an early-warning checklist of self-checkable signs), and **In Their Words** (teal; a named, attributed customer testimonial from the approved bank in Doc 113 §3.4). **Mix requirement:** every page draws from at least three distinct components — never one type carrying the whole page. Full definitions, placement rules, and style tiers live in Doc 194; do not restate them here.
+
+Mechanism pages suit **How This Benefits You** directly (H2 4, The Honest Expectation Section, translating the mechanism into payoff) and **From the Field** (a field observation about the mechanism in action); **Watch For This** fits where the mechanism prevents a specific observable failure.
 
 ---
 

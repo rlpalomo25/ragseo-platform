@@ -1,6 +1,6 @@
 # Doc 131: Klean Gutter® Brand Module
 
-**Version:** 6.0 | **Last Updated:** April 3, 2026 | **Status:** Active Build Phase
+**Version:** 6.1 | **Last Updated:** September 19, 2026 | **Status:** Active Build Phase
 
 ## Overview
 
@@ -115,7 +115,7 @@ The following language is not permitted in Klean Gutter content:
 
 ---
 
-## 4. Claims & Pricing
+## 4. Claims, Pricing & Routing Rules
 
 | Element | Specification |
 |---------|---------------|
@@ -124,9 +124,17 @@ The following language is not permitted in Klean Gutter content:
 | **Cost Per Foot** | $28–$33/ft (internal reference only) |
 | **Comparative Savings** (20 years) | $5,000–$15,000+ vs. gutter cleaning and potential damage risk |
 
-### Pricing Routing Rule
+### 4.1 Pricing Routing Rule
 
-All pages must route pricing-related interest to the dedicated **Cost Pillar Page** or relevant **Cost Cluster Page**. No other page may contain pricing information.
+All pages must route pricing-related interest to the dedicated **Cost Pillar Page** or relevant **Cost Cluster Page** as a full body section. No other page may contain pricing information written out as its own section.
+
+**FAQ carve-out (added September 19, 2026, Karen):** this governs full H2/H3 body sections, not FAQ entries. A self-contained FAQ-format answer to a pricing question stays exactly where it is, per Doc 163 §12B (Per-Page Relevance & Ordering Rule). When pricing is the next logical thought on a non-cost page, replace a would-be section with a link to the Cost Pillar/Cluster page, embedded naturally in a sentence per Doc 320's Link Discipline rule — not a standalone Navigational Intent link (Doc 144 excludes general-resource links like a cost page from that treatment).
+
+### 4.2 Comparison Routing Rule (added September 19, 2026, Karen)
+
+The same rule applies to head-to-head or category-wide comparison content. All comparison queries must route to the dedicated **Comparison Pillar Page** or relevant **Comparison Cluster Page** (Doc 316-C). No other page should carry a full body section or comparison table on this topic.
+
+**FAQ carve-out:** identical to 4.1 — a self-contained FAQ answer to a comparison question is correct and stays in place (Doc 163 §12B). The violation is a full section duplicating the Comparison Pillar's content instead of linking to it.
 
 ---
 

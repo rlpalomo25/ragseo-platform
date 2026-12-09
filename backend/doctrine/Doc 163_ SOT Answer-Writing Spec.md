@@ -1,7 +1,7 @@
 # Doc 163: SOT Answer-Writing Spec
 
 **The answer-writing standard for the SOT sub-pipeline — NOT a page type**
-**Version 3.0** | **Last Updated:** July 17, 2026
+**Version 3.2** | **Last Updated:** September 19, 2026 | **Full version history:** `RAGSEO Changelog.csv`.
 **Status:** Active - Enforced
 
 **Owner:** SOT Agents, Writers
@@ -16,7 +16,7 @@ This doc was formerly "SOT Page Type Module," which implied SOT output is a page
 
 **The graduation rule.** A question does not earn a URL by being important. It earns one only when it has real, independent search demand that its owning pillar cannot satisfy — and when it graduates, it becomes a **normal pillar or cluster page**, planned by Doc 153 and written by the brand writer to that page type's spec. It does not become an "SOT answer set," because there is no such thing. SOT still writes the answers; the page type is decided upstream.
 
-**Why this matters:** treating SOT as a page type produced two live failures — duplicate answers competing across URLs (the same question answered in full in two places), and thin pages built around a single question that belonged inside a pillar. One question, one home.
+**Why this matters:** treating SOT as a page type produced two live failures — a single question padded out into its own thin page that belonged embedded in a pillar instead, and (the real risk, not "any repeat") the identical answer block copy-pasted onto page after page with no attempt to fit where it landed. **Revised September 18, 2026, Karen, after outside verification against current Google guidance:** the same question can legitimately be answered, in full, on more than one page when it's genuinely relevant to each page's reader — see the Per-Page Relevance & Ordering Rule (§12B). What still fails is the thin single-question page, and a cloned answer.
 
 ---
 
@@ -174,11 +174,21 @@ Top 5 answers must:
 - Be reused across pages
 - Be slightly adapted, not rewritten
 
-### 12B. Host-Page Linking Rule (ENFORCED)
+### 12B. Per-Page Relevance & Ordering Rule (ENFORCED) — revised September 18, 2026, Karen
 
-Every SOT answer has exactly **one home**: the page that owns the question. A category-level question ("are gutter guards worth it") is answered in full on its **owning pillar**; every other page that raises it **links to that pillar and does not re-answer it**. Answering the same question in full in two places is a cannibalization fail (Doc 328 One-Home-Per-Question), regardless of whether the wording differs.
+**Superseded September 18, 2026:** the prior version of this rule (formerly "Host-Page Linking Rule") required every question to be answered in full on exactly one page, with every other page forced to link out rather than answer. That was stricter than Google's actual policy requires and created real reader friction — a visitor on a page where a question is genuinely relevant shouldn't have to click away to a different article to get it. Google has no rule against the same question being answered on more than one page of a site; what it actually penalizes is content manufactured at scale to rank for near-identical queries, not a reader-serving repeat.
 
-Before writing an answer, name its host page. If you cannot name the host, the answer has no home and the plan is incomplete — return it rather than inventing a page to hold it. **Check the Answer Ledger (`company/intel/answer-ledger.csv`) first:** if the question already has a live home, link to it and do not re-answer; if it is new, write the answer and add its row to the ledger when the page ships. The ledger is the system's memory of what has already been answered and where.
+The standard now:
+
+1. **A question may be answered, in full, on more than one page when it's genuinely relevant to that page's reader.** It is not routed away by default. The test is relevance to that page's topic, not exclusivity.
+2. **Tailor it, never clone it.** When the same underlying question appears on more than one page, write the answer fresh for that page's context — its angle, its example, or the specific mechanism it ties to should differ from how it reads elsewhere. Copy-pasting an identical answer block onto a second page is still a fail (Doc 328 Duplicate-Text Check) — that's the pattern that actually reads as manufactured, not the mere fact of covering the same question twice.
+3. **Anchor to us, not to another page (corrected September 19, 2026, Karen).** The answer does not need to link back to the question's fuller treatment on another URL — that is not a requirement. What every answer does need is to tie back to something that's ours: the relevant guardian mechanism, AEGIS 5X, or the brand itself. This isn't a new obligation — it's the existing Four-Beat Bridge (conclusion → failure → mechanism → outcome) and Mechanism Reinforcement Rule (§19) doing their job — this clause just confirms that's the anchor a page-tailored answer closes on, not a pointer to the pillar.
+4. **Same format, wherever it appears.** Every instance of an answer, on whichever page, still follows the SOT compression standard (first-sentence-conclusion, entity-first, failure-first, four-beat bridge) — a tailored answer means different wording and framing for the page's context, not a looser structure.
+5. **FAQ ordering:** within a page's FAQ section, lead with the two most commonly-asked questions for that page's topic (real search demand — GSC/PAA/Ubersuggest volume — not our own sense of importance), then the more specific or page-particular questions after.
+
+Before writing an answer, check the **Answer Ledger** (`company/intel/answer-ledger.csv`) — not for permission, but for context: see what the existing treatment says elsewhere so the new answer complements rather than contradicts it, and so it isn't accidentally reusing that exact wording. Write the answer, then add or update its row in the ledger when the page ships. The ledger is the system's memory of what's been answered and where, not a gate that blocks a second answer.
+
+This does not touch **thin-page discipline**: a single question still does not earn its own standalone page or URL just because it matters (§14, Graduation Rule, unchanged) — it still gets embedded on whichever page(s) it's actually relevant to.
 
 ### 13. SOT Priority Rule
 

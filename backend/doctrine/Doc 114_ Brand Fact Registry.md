@@ -1,6 +1,6 @@
 # Doc 114: Brand Fact Registry
 
-**Version:** 5.2 (POINTER) | **Series:** 500 (Data & Intelligence) | **Status:** Active — pointer | **Last Updated:** July 31, 2026
+**Version:** 5.3 (POINTER) | **Series:** 500 (Data & Intelligence) | **Status:** Active — pointer | **Last Updated:** September 18, 2026
 
 > ## ▶ POINTER — the operational fact registry is the KB Master Library
 > **As of July 21, 2026, the single operational source of record for MasterShield brand facts, claims, and proof points is `MasterShield_KB_Master_Library` (the Google Sheet / xlsx in the Brain Trust folder), governed by Doc 207 (Fact Nugget System).** That file holds every extracted claim with its live approval workflow (Status → Approved By → Approval Date), and it is where new facts land as *Needs Review* and are promoted on Karen's approval. Nothing is a usable fact until it is **Approved** there.
@@ -90,7 +90,7 @@ The following figures are confirmed by Karen Sager (System Governor) and approve
 
 | Claim | Verified Figure | Notes |
 | :---- | :---- | :---- |
-| Warranty claim rate | **0.00001%** | **Corrected by Karen Sager, June 9, 2026** — supersedes the prior **0.0008%**, which was wrong. MasterShield receives effectively no warranty calls. Use the figure **0.00001%** in copy. Do NOT use 0.0008% or 0.00008%. **Do NOT claim "we have never paid a claim"** — it reads as not credible, and it is not strictly accurate (free replacement pieces have been provided for act-of-god damage, e.g., a falling branch). The 0.00001% figure is the right, defensible way to express it. |
+| Warranty claim rate | **0.009%** | **Corrected by Karen Sager, September 18, 2026** — supersedes the prior **0.00001%** (itself a June 9, 2026 correction of an earlier **0.0008%**). MasterShield receives effectively no warranty calls. Use the figure **0.009%** in copy. Do NOT use 0.00001%, 0.0008%, or 0.00008% — all three are now superseded. **Do NOT claim "we have never paid a claim"** — it reads as not credible, and it is not strictly accurate (free replacement pieces have been provided for act-of-god damage, e.g., a falling branch). The 0.009% figure is the right, defensible way to express it. |
 | Years in operation | Nearly 20 years | Approximate — do not use an exact year without verification |
 | Shingle manufacturer approvals | 5 | Verified |
 | ASTM testing standard | ASTM B117-16, 1,000 hours | Salt spray / corrosion certification |
@@ -164,7 +164,7 @@ Your team should follow this process to populate this section:
 ### 6.2 Topic Categories
 
 | Topic | Description | Example Homeowner Phrasing (raw) |
-|-------|-------------|----------------------------------|
+|-------|-------------|-----------------------------------|
 | **Cost/Objection** | Price concerns, value skepticism, ROI questions | *"I'm not paying $3,000 for something I can get at Home Depot for $200"* |
 | **Moss/Algae** | Growth concerns, green stuff on roof | *"My neighbor's guards have moss growing all over them after two years"* |
 | **Pine Needles** | Needle infiltration, fine debris | *"The pine needles just poke right through the mesh, they don't stay on top"* |
@@ -233,7 +233,7 @@ For LLM citation confidence and honest sourcing, every strong or numeric claim n
 - **ASTM B117-16 salt-spray test.** We **may name the lab that performed it — Assured Testing Services** — but the test document itself **may not be published for advertising purposes** (stated on the doc). On-page: name the testing body only, in a Proof/Sources block; never in the neighbor-voice body, never link/host the doc.
 
 **3. Internal-only (present as company figures; no implied external source):**
-- **Shared corporate facts (all brands — MasterShield, Klean, MMGG):** feet installed (10M+), homes protected (75,000+), and the IPISC-insured patent portfolio (17+). These are MicroMeshGutterGuards.com company-wide figures and carry across every brand's trust bar (ruled by Karen, July 27, 2026). **MasterShield-specific (do NOT put on Klean):** the 0.00001% warranty-claim rate and the ASTM B117-16 result. All are internal figures with **no external citation and never will be** — present as company figures, **never imply an external source, never fabricate a link; add a plain methodology note only if it helps.**
+- **Shared corporate facts (all brands — MasterShield, Klean, MMGG):** feet installed (10M+), homes protected (75,000+), and the IPISC-insured patent portfolio (17+). These are MicroMeshGutterGuards.com company-wide figures and carry across every brand's trust bar (ruled by Karen, July 27, 2026). **MasterShield-specific (do NOT put on Klean):** the 0.009% warranty-claim rate and the ASTM B117-16 result. All are internal figures with **no external citation and never will be** — present as company figures, **never imply an external source, never fabricate a link; add a plain methodology note only if it helps.**
 
 **Hard rule:** never fabricate a citation, never publish a restricted document (letters, ASTM), never dress an internal stat as externally sourced. When in doubt, name the source in words rather than linking something we can't publish.
 
@@ -248,7 +248,7 @@ This is a **fixed, shared set** of anchors. A page cites **only the rows relevan
 | Corrosion / all-metal durability | ASTM B117-16 salt-spray, **tested by Assured Testing Services** (doc not published) | named-only |
 | Roof-warranty-safe install | GAF, CertainTeed, Owens Corning, IKO, Malarkey approval letters (**shown in-home**, not published) | named-only |
 | Growth resistance | **EPA-registered copper** (say "EPA-registered"; no reg number in body) | named-only |
-| Scale / reliability | 10M+ ft, 75,000+ homes, 0.00001% warranty rate, 17+ IPISC-insured patents | company figures |
+| Scale / reliability | 10M+ ft, 75,000+ homes, 0.009% warranty rate, 17+ IPISC-insured patents | company figures |
 
 **Set-up cost is one-time:** fill the USPTO/Google Patents URLs above once, and every page pulls from this table. No per-page authority work.
 

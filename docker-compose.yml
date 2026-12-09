@@ -161,7 +161,7 @@ services:
       ollama:
         condition: service_healthy
     volumes:
-      - ../:/app/doctrine:ro
+      - ./backend/doctrine:/app/doctrine:ro
       # Vendor keys, mounted read-only. Empty on a fresh clone (all sources off).
       - ./secrets:/app/secrets:ro
       # Weekly external market-data exports (GSC/GA4/Ubersuggest/calls/leads).
@@ -208,7 +208,7 @@ services:
       ollama:
         condition: service_healthy
     volumes:
-      - ../:/app/doctrine:ro
+      - ./backend/doctrine:/app/doctrine:ro
       - ./secrets:/app/secrets:ro
       - ./09042026:/app/external:ro
       - ./external_uploads:/app/uploads/external

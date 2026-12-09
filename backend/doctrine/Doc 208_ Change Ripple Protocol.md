@@ -1,6 +1,6 @@
 # Doc 208: Change Ripple Protocol
 
-**Version:** 2.19 | **Last Updated:** August 5, 2026 | **Series:** 200 (Workflow & Governance) | **Full version history:** `RAGSEO Changelog.csv`
+**Version:** 2.20 | **Last Updated:** September 18, 2026 | **Series:** 200 (Workflow & Governance) | **Full version history:** `RAGSEO Changelog.csv`
 
 ## Purpose
 
@@ -109,7 +109,7 @@ The same "Consolidate, Don't Duplicate" instinct above, applied to a different k
 
 **3B. No orphans.** Every doc must be associated with at least one other doc — a Feeds Into, a dependency, or a named consumer — recorded in the System Documentation Spreadsheet (the former Document Registry is retired). **An orphan is invisible to Step 1 and unreachable by a relationship-based ripple**, so it drifts silently until a page fails or Karen catches it by reading. When this protocol surfaces a doc that nothing points to and that points to nothing, that is itself a finding: register the relationship or retire the doc. A doc with no relationship has no owner, and a doc with no owner goes stale by default.
 
-**3C. Fact changes → sweep the Fact-bearing set.** Doc 114 (Brand Fact Registry) is the **single source of truth** for brand facts — warranty rate (0.00001%), feet installed (10M+), homes (75,000+), patents (Karen 9 / portfolio 17+), ASTM B117-16, five shingle approvals. Those numbers get *copied* into many docs, so they go stale in scattered places. On any fact change: (1) update Doc 114 first; (2) in the System Documentation Spreadsheet, filter to every doc flagged **Fact-bearing (must match Doc 114)** and reconcile each; (3) record old→new value in the changelog CSV as a ripple search key (§2B) — a stale figure hides in example lists and correction notes, not in citations. Usual stragglers: the brand modules (130/131/132), the 361 Knowledge Packs, and Doc 900.
+**3C. Fact changes → sweep the Fact-bearing set.** Doc 114 (Brand Fact Registry) is the **single source of truth** for brand facts — warranty rate (0.009%), feet installed (10M+), homes (75,000+), patents (Karen 9 / portfolio 17+), ASTM B117-16, five shingle approvals. Those numbers get *copied* into many docs, so they go stale in scattered places. On any fact change: (1) update Doc 114 first; (2) in the System Documentation Spreadsheet, filter to every doc flagged **Fact-bearing (must match Doc 114)** and reconcile each; (3) record old→new value in the changelog CSV as a ripple search key (§2B) — a stale figure hides in example lists and correction notes, not in citations. Usual stragglers: the brand modules (130/131/132), the 361 Knowledge Packs, and Doc 900.
 
 **3. Grep `skill-drafts` separately, and check by content, not just citation.** Skill-drafts often paraphrase a canon doc's rules into their own words rather than citing the doc number, so a citation grep alone will miss them. Check whether each skill-draft's own stated rules still match the doc you just changed. This is the layer that broke silently four times today; a skill-draft is a separate, cached artifact from the doc it was built from, and nothing keeps them in sync automatically.
 

@@ -388,6 +388,9 @@ Use all that apply:
 #### requires_human_review
 - Map to: true | false
 
+#### human_review_reason (NEW — Phase 1, October 31, 2026, Karen)
+- Required if `requires_human_review: true`; carries this document's own reason, or the passed-through Doc 300 reason when triggered by the new Human Review Trigger below
+
 #### success_condition
 - **MAX 1 to 2 SENTENCES**
 - Must explain why the page can win and what strategic angle gives it differentiation
@@ -423,7 +426,7 @@ If the angle explains the topic but does not create product preference, the dire
 - Must not reduce the page to a generic informational label if the strategic goal is preference-building
 
 Examples:
-- Signal the reader's core tension plus the performance standard that differentiates the page
+- Signal the reader’s core tension plus the performance standard that differentiates the page
 - Signal the comparison standard or stronger-choice frame if the page is evaluation-aware
 - Signal diagnosis plus implied better-answer framing if the page is replacement-oriented
 
@@ -598,6 +601,7 @@ Explicitly set `requires_human_review: true` when:
 - multi-brand ambiguity without clear resolution
 - strategic fit uncertain
 - SERP vs AI patterns conflict in a way that changes state assignment
+- the Intel Pack itself arrived with `requires_human_review: true` (NEW — Phase 1, October 31, 2026, Karen — closes the Doc 300→306→304 propagation gap; carry its `human_review_reason` forward unchanged, do not rephrase it)
 
 ---
 

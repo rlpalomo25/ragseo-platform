@@ -132,4 +132,4 @@ Internal expert assertions: 2–3 required. At least one should name the mechani
 
 ---
 
-*Doc 316-C v1.2 — June 8, 2026*
+*Doc 316-C v1.3 — August 6, 2026*

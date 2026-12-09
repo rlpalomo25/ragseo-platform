@@ -1,6 +1,6 @@
 # Doc 354: SOT Agent Instructions
 
-**Version:** 4.2 | **Last Updated:** July 15, 2026
+**Version:** 4.3 | **Last Updated:** July 18, 2026
 **Series:** 350 (SOT Generation)
 **Status:** Active
 
@@ -62,6 +62,21 @@ You are the **SOT Agent**. You transform PAA questions into SOT answer structure
 **Fail Path:** Route content issues back to this agent. Escalate unresolvable ambiguity to System Governor (Doc 230).
 
 **Handoff (updated v4.2):** this agent connects to the main pipeline at Doc 153 on **both ends** — intake (Doc 153 Step 6C dispatches the question set here) and return (this agent's QA'd answers populate `above_fold_faqs` and `faq_pairs` back in that same plan, per Doc 153 Step 6C.3, for the page writer to embed). SOT does not terminate in a standalone published page.
+
+---
+
+## PASS 0: REUSE / TAILOR / REBUILD PATH SELECTION (NEW — Phase 1, October 31, 2026, Karen)
+
+Before Pass 1's intake validation, determine which path this dispatch takes, using the plan's `sot_id` lookup against this agent's own existing Output Schema fields (`sot_id`, `version`, `published_version`, `parent_sot_id`):
+
+1. Does an approved `sot_id` exist for a semantically equivalent question (not merely a string match — compare meaning) at this `audience_version`? NO → **REBUILD**, `requires_fresh_fact_approval: true` (new claim, default). YES → continue.
+2. Same host page as the matched record's origin, no FAQ content changed? YES → **REUSE** (verbatim, skip Pass 2/3, proceed to Pass 4 packaging with the existing record). NO → continue.
+3. Same brand (different page, or a Dominant-5 answer per Doc 163 §12)? YES → **TAILOR** — run Pass 3's voice/structure rules against the existing record's content rather than Pass 2's full question-selection pass; apply the six TAILOR validations (deterministic + semantic): approved factual meaning preserved (Doc 328 §4C Embed-not-rewrite), claim scope/qualifications (same check), correct brand/audience (field match), no newly introduced product facts (semantic — if found, reroute to REBUILD + `requires_fresh_fact_approval: true` mid-pass), Doc 163 structure (existing gates), no clone across pages (`tools/cross_brand_similarity_check.py`). NO (different brand) → continue.
+4. Is the underlying fact flagged cross-brand-shareable (e.g., Doc 114 §5.2's own "shared" designation)? YES → **REBUILD**, written fresh per **Doc 163's Per-Brand Answer Perspective** — never via placeholder substitution (see the corrected Brand Output Rule, below), `requires_fresh_fact_approval: false` — no renewed Karen approval, since the fact is already approved for shared reuse. **A technology-wide or corporate aggregate statistic (e.g., Doc 114 §5.2's shared MicroMeshGutterGuards.com corporate figures) keeps its approved number, scope, and attribution exactly as sourced — rewrite only the brand-voice framing around it, never the figure itself, and never phrase it as though the rebuilding brand alone produced or achieved that total (added Phase 1, October 31, 2026, Karen — closes Test 17).** NO → **REBUILD**, `requires_fresh_fact_approval: true`.
+
+Record the path and the flag in the Output Schema's metadata; Pass 4's delivery checklist gains one new line: "REUSE/TAILOR/REBUILD path recorded."
+
+**The distinction this preserves:** brand changes → REBUILD (new prose, brand-as-subject, no renewed approval if the fact is already cross-brand-cleared); page changes within the same brand → TAILOR (adapted wording, same brand voice, also no renewed approval unless a new fact is introduced). Neither path re-triggers Karen's approval on its own — only an actually new or materially changed fact does.
 
 ---
 
@@ -212,13 +227,9 @@ Every SOT output must be machine-readable:
 5. **Extractable Statements** — One clear statement per section (not buried in paragraphs)
 6. **Heading Semantics** — H2s match the question being answered
 
-### Brand Output Rule
+### Brand Output Rule (CORRECTED — Phase 1, October 31, 2026, Karen; this section previously conflicted with Doc 163, the governing answer-writing standard this agent loads first)
 
-Build ONE SOT answer set:
-- Use [PRODUCT] placeholder at defined insertion points
-- Generate MasterShield and Klean Gutter versions via replacement ONLY
-- Do NOT rewrite full answers per brand
-- This ensures single source of truth, transformed not duplicated
+Build ONE SOT answer set as the source record. How it becomes brand-specific output is governed entirely by **Doc 163's Per-Brand Answer Perspective and Dealer Syndication Rule — not by a rule stated in this document**, so nothing here should restate or narrow it. In practice today that means: MasterShield answers may use the `[PRODUCT]` reference pattern directly (MasterShield is Doc 163's reference-set brand); **Klean Gutter answers are rewritten with Klean Gutter as the subject, per Doc 163 §12 — never produced by placeholder substitution alone**, which is the correction to this section's prior text (the prior text read "Generate MasterShield and Klean Gutter versions via replacement ONLY... Do NOT rewrite full answers per brand" — that directly contradicted Doc 163 §12B); **MMGG answers are reframed for a trade audience per Doc 163's Audience Adaptation Rule and Doc 324** — previously unmentioned in this section entirely, added here for completeness. This agent still produces exactly one canonical source record; the brand-specific transformation is Doc 163's rule to define and the REUSE/TAILOR/REBUILD path (Pass 0, above) to apply, not a second, conflicting rule living here.
 
 ### Local SOT Scope
 
@@ -353,6 +364,8 @@ Before sending to Doc 357, confirm:
 ---
 
 *End of Document*
+
+**Version 4.3 (July 18, 2026):** Formalizes the Locked Flow correction already described in the Pipeline Position section above (the SOT branch ends at Doc 153 Step 6C.3 hand-back — answers populate `above_fold_faqs`/`faq_pairs`; SOT never publishes at a standalone URL). The body carried this correction under a "corrected v4.3" label from this date forward; this entry and the header version bump record it in the document's own version history for the first time, closing the gap between the body's self-description and the document's stated version.
 
 **Version 4.2 (July 15, 2026):** Pipeline Position and Required Inputs now source from Doc 153 Step 6C's dispatch, not raw Doc 314 output — closes the mismatch where this agent's own trigger table skipped Doc 153 despite the Scope section saying it connects there.
 

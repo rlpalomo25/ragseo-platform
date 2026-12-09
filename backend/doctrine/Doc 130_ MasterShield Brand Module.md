@@ -1,6 +1,6 @@
 # Doc 130: MasterShield® Brand Module
 
-**Last Updated: August 6, 2026** | **Version: 5.9** | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
+**Last Updated: October 25, 2026** | **Version: 6.2** | **Full version history:** `RAGSEO Changelog.csv` (moved out of this file August 6, 2026, Karen — agent-facing docs carry no changelog bloat; see that file's rows for this document's name).
 
 ---
 
@@ -95,7 +95,7 @@ Avoid these phrases:
 
 **Primary Mechanism:** AEGIS 5X™ Micro-Mesh Filtration System
 
-**Differentiator Statement:**  
+**Differentiator Statement:**
 > "The only gutter guard engineered to protect your roofline as well as your gutters."
 
 ---
@@ -104,7 +104,7 @@ Avoid these phrases:
 
 | Metric | Value |
 |--------|-------|
-| **Warranty Claim Rate** | 0.00001% (per Doc 114, the authority; the prior 0.0008% / "1 per 125,000 ft" figure was corrected June 9, 2026) |
+| **Warranty Claim Rate** | 0.009% (per Doc 114, the authority; corrected September 18, 2026 — supersedes the prior 0.00001% figure; see Doc 114 for the full correction history) |
 | **Investment Range** (150-foot home) | $4,200 – $5,550 (one-time cost) |
 | **Cost Per Foot** | $28 – $37/ft *(internal reference only)* |
 | **20-Year Savings** | $10,000 – $30,000+ vs. gutter cleaning and potential damage |
@@ -121,19 +121,19 @@ These are the credibility builders. Each has a specific usage rule — follow it
 
 ### 5.1 Author Bios
 
-**Primary Author:** Karen Sager, President, MicroMeshGutterGuards.com  
+**Primary Author:** Karen Sager, President, MicroMeshGutterGuards.com
 **Secondary Author:** Aaron Kapfer, Success Team Leader, MicroMeshGutterGuards.com
 
 #### Karen Sager Bio Options
 
-- **Short Version (bylines):**  
-  Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection. She holds nine utility patents for gutter guard filters and components, including patents on the CopperCare cloth used in the AEGIS 5X™ system.
+- **Short Version (bylines):**
+Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection. She holds nine utility patents for gutter guard filters and components, including patents on the CopperCare cloth used in the AEGIS 5X™ system.
 
-- **Standard Version (article footers):**  
-  Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection, and has spent more than 20 years in the gutter protection industry. She started as a LeafFilter dealer before the product used stainless steel screen technology, then became a protégé of inventor Alex Higginbotham and moved with him to MasterShield. Karen now holds nine utility patents for filters and gutter guards (including the CopperCare cloth) and works closely with the national dealer network on real-world installations. When she writes about gutter guards, she draws on field experience, product development, and long-term performance data.
+- **Standard Version (article footers):**
+Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection, and has spent more than 20 years in the gutter protection industry. She started as a LeafFilter dealer before the product used stainless steel screen technology, then became a protégé of inventor Alex Higginbotham and moved with him to MasterShield. Karen now holds nine utility patents for filters and gutter guards (including the CopperCare cloth) and works closely with the national dealer network on real-world installations. When she writes about gutter guards, she draws on field experience, product development, and long-term performance data.
 
-- **Pillar Page Expert Bio (strongest E-E-A-T):**  
-  Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection, and a veteran of more than 20 years in the industry. She began as a LeafFilter dealer before stainless steel screen technology was part of the product, then became a protégé of its inventor, Alex Higginbotham, and moved with him to MasterShield. Karen holds nine utility patents for filters and gutter guards, including patents on the CopperCare cloth used in the AEGIS 5X™ system, and has been directly involved in product design, testing, and field feedback for premium gutter protection systems. She works with installers and the national dealer network on copper, slate, tile, and other high-value roof systems. Her reviews of gutter guards are grounded in real installations and long-term performance, not marketing claims.
+- **Pillar Page Expert Bio (strongest E-E-A-T):**
+Karen Sager is the President of MicroMeshGutterGuards.com, the company that manufactures MasterShield Gutter Protection, and a veteran of more than 20 years in the industry. She began as a LeafFilter dealer before stainless steel screen technology was part of the product, then became a protégé of its inventor, Alex Higginbotham, and moved with him to MasterShield. Karen holds nine utility patents for filters and gutter guards, including patents on the CopperCare cloth used in the AEGIS 5X™ system, and has been directly involved in product design, testing, and field feedback for premium gutter protection systems. She works with installers and the national dealer network on copper, slate, tile, and other high-value roof systems. Her reviews of gutter guards are grounded in real installations and long-term performance, not marketing claims.
 
 #### Aaron Kapfer Bio
 
@@ -160,7 +160,7 @@ Aaron Kapfer, Success Team Leader at MicroMeshGutterGuards.com, is a seasoned pr
 | **Test Standard** | ASTM B117-16 (Salt Spray Corrosion Resistance) |
 | **Result** | MasterShield sample remained intact at 1,000 hours of continuous salt spray exposure. White corrosion and copper corrosion noted but sample did not fail. |
 
-**Usage:** Use to substantiate durability and material longevity claims. State the result factually: "MasterShield completed 1,000 hours of salt spray testing under ASTM B117-16 with the sample intact."  
+**Usage (per Doc 114's Proof & Publishability tier — nameable but not publishable):** Name the testing body and standard, and state the result factually, only inside the article's Proof/Sources block — never in the neighbor-voice body copy. The approved factual statement: "MasterShield completed 1,000 hours of salt spray testing under ASTM B117-16 with the sample intact." **The underlying test report document itself must never be published, hosted, or linked publicly.**
 > **Note:** Don't claim a formal "pass" — no pass/fail criteria were specified by the client.
 
 ### 5.4 GutterGuardsDirect.com 3-Year Independent Field Test
@@ -172,25 +172,25 @@ Aaron Kapfer, Success Team Leader at MicroMeshGutterGuards.com, is a seasoned pr
 | **YouTube Channel** | `https://www.youtube.com/@gutterguardsdirect` |
 | **Test Type** | Real-world field installation and performance observation over 3 years across multiple climate conditions. |
 
-**Usage:** This is your most persuasive third-party proof for homeowners — because it's real installation conditions, not a lab. Reference the 3-year duration and the independent source. Link to the review page.  
+**Usage:** This is your most persuasive third-party proof for homeowners — because it's real installation conditions, not a lab. Reference the 3-year duration and the independent source. Link to the review page.
 > **Don't** summarize specific test scores or ratings without first reading the current page to confirm accuracy.
 
 ### 5.5 Roofing Shingle Manufacturer Installation Approvals
 
 **What this is:** MasterShield is the only gutter guard manufacturer to obtain formal written approval of its installation methodology from major roofing shingle manufacturers. This protects the homeowner's shingle warranty — other gutter guard installations may void it.
 
-**Approved by:** GAF, CertainTeed, Owens Corning, IKO, Malarkey
+**Approved by:** GAF, CertainTeed, Owens Corning, IKO, Malarkey (verified, Doc 114 Proof Anchor Library, "Roof-warranty-safe install" row; count confirmed Doc 114 §4.4)
 
-**Documentation:** Letters on file. (URL to be added when letters go live on website.)
+**Documentation (per Doc 114's Proof & Publishability tier — nameable but not publishable):** Letters on file and shown to the homeowner in person by the rep. **Do not publish, host, or link the letters publicly.** State on-page only that the approvals exist and are shown in person.
 
 **Usage:** This is a Tier 1 competitive differentiator — use on Pillar pages in the Engineered Resolution section and on Local pages in the trust block.
 
-**Frame it as homeowner protection:**  
+**Frame it as homeowner protection:**
 > "The only gutter guard whose installation methodology has been formally approved by the manufacturers of your shingles."
 
-> **Don't** make warranty void claims about specific competitors without legal review.
+> **Don't** make warranty void claims about specific competitors without legal review. **Don't** publish, host, or link the approval letters themselves.
 
-### 5.6 Tim Carter / Ask the Builder Endorsement
+### 5.6 Tim Carter / Ask the Builder Endorsement (see owner caution below)
 
 | Detail | Information |
 |--------|-------------|
@@ -200,9 +200,11 @@ Aaron Kapfer, Success Team Leader at MicroMeshGutterGuards.com, is a seasoned pr
 
 **Important Caveat:** This endorsement references an older version of the product. The current AEGIS 5X™ system has been advanced since this video was recorded.
 
-**Usage:** Use as a credibility and expert endorsement signal only.
+**Owner Caution (per Doc 114):** Tim Carter is not a current approved endorser for new content until Doc 114's conditions are satisfied. **Do not use this endorsement in new content** until that condition is resolved and the owner confirms it is clear to use again.
 
-**Acceptable phrasing:**  
+**Usage (pending resolution of the caution above):** Use as a credibility and expert endorsement signal only.
+
+**Acceptable phrasing:**
 > "Chosen by nationally recognized home improvement expert Tim Carter for two of his own homes."
 
 > **Don't** use this asset to make specific performance claims about the current product. Don't cite specific performance metrics from this video as current product specifications.
@@ -223,7 +225,7 @@ Aaron Kapfer, Success Team Leader at MicroMeshGutterGuards.com, is a seasoned pr
 | **Central/South Midwest** | 30-40 | 80-120 | Maple, oak, ash, sweetgum balls |
 | **Rocky Mountain** | 15-25 | 120-180 | Conifer needles, aspen leaves, heavy snowpack |
 | **Texas / South Central** | 20-55 | 5-20 | Live oak, pecan, pine straw, extreme heat |
-| **Southwest / Arid** | <15 | 0-10 | Dust, desert plants, monsoon surge events |
+| **Southwest / Arid** | \<15 | 0-10 | Dust, desert plants, monsoon surge events |
 | **Pacific NW** | 60-100+ | 20-40 | Fir needles, cedar debris, moss |
 
 ### Canadian Region Mapping

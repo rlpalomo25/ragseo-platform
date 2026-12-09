@@ -1,6 +1,6 @@
 # Doc 102: Conflict-First Structural Doctrine
-**Version 8.2** | **Last Updated: July 22, 2026**
-**Status:** Tier 3 Doctrine (Structural Foundation)
+**Version 8.3** | **Last Updated: October 22, 2026**
+**Status:** Doctrine — tier per Doc 225 §2.5 (Foundational Doctrines); this document does not self-assign a tier number.
 
 ---
 
@@ -8,9 +8,9 @@
 > **Owns:** The macro H1-H3 architecture of every page.
 > **Rule 1:** Every page must open with the conflict, tension, or unresolved roofline performance problem, not the solution.
 > **Rule 2:** The H2 structure must follow the Tension Gradient appropriate to the reader state.
-> **Rule 3:** The solution cannot be introduced until the structural threshold for explanation, proof, and trust has been met.
+> **Rule 3:** The brand may be named or identified at any point; it may only be presented as the recommended, superior solution after the Decision Threshold (§3.0.F) is met — structural completion of the preceding layers plus substantive evidence, not position alone.
 > **Rule 4:** Conflict-first does not mean replacement-buyer-first. Tension must match the likely reader state.
-> **If/Then:** If outlining a new page, the first H2 must address the reader’s relevant tension, not our product features.
+> **If/Then:** If outlining a new page, the first H2 must address the reader's relevant tension, not our product features.
 
 ---
 ## 1.0 INTRODUCTION: THE ARCHITECTURAL SPINE
@@ -28,7 +28,7 @@ This structure is powered by the emotional engine defined in **Doc 104 (Writing 
 | Physical content organization | Emotional pacing |
 | Referenced by: Writer Playbooks | Referenced by: Conversion Modules |
 
-These docs work together. Doc 102 provides the skeleton. Doc 104 provides the emotional pacing.
+Doc 102 provides the skeleton. Doc 104 provides the emotional pacing.
 
 ### The Core Structural Elements
 
@@ -42,17 +42,13 @@ Every page is built from these seven elements in this order:
 6. **Resolution Layer**
 7. **CTA Layer**
 
-The order is fixed.
-
-What changes is the kind of tension used inside Layer 1 and the pace of movement through the layers.
+The order is fixed. What changes is the kind of tension used inside Layer 1 and the pace of movement through the layers.
 
 ---
 
 ## 2.0 THE GOLDEN RULE: THE ANSWER-FIRST / TENSION-FIRST HYBRID
 
-This doctrine owns the definition of the hybrid hook that opens every page.
-
-It serves both:
+This doctrine owns the definition of the hybrid hook that opens every page. It serves both:
 - machines, through a direct answer
 - humans, through immediate tension
 
@@ -84,9 +80,7 @@ This layer uses the hybrid hook to capture attention and establish why the page 
 
 ### The governing rule
 
-The Tension Layer must be chosen based on the likely reader state.
-
-The doctrine must never assume that the most dramatic failure-based angle is always correct.
+The Tension Layer must be chosen based on the likely reader state. The doctrine must never assume that the most dramatic failure-based angle is always correct.
 
 ### Approved tension families
 
@@ -111,6 +105,8 @@ Use these tension families first:
 Do not default to:
 - hidden failure mode written as if the reader already owns a failed system
 - industry-wide flaw written as if the reader is already shopping for a replacement
+
+See §4.0 for when current-owner failure framing is allowed later in the page instead.
 
 #### Diagnostic current-owner reader
 Use these tension families first:
@@ -147,25 +143,17 @@ Incorrect:
 
 > *A flat gutter guard on a pitched roof is a shelf. Things pile up on shelves, debris, ice, organic material.*
 
-This remains an approved model because it describes a broad physical tension that both first-time buyers and current owners can understand.
-
-Use it or build from it when explaining why flat guards fail.
+This remains an approved model because it describes a broad physical tension that both first-time buyers and current owners can understand. Use it or build from it when explaining why flat guards fail.
 
 ### B. Mechanism Layer
 
-This layer explains the engineering behind the tension.
+This layer explains the engineering behind the tension. It is where the technical frame earns its place.
 
-It is where the technical frame earns its place.
-
-> **AEO Block Minimum:** This layer, between Tension and Authority, must contain a minimum of two AEO-optimized content blocks as defined in **Doc 120 (Engineering for Selection)**.
-
-This is mandatory.
+> **AEO Block Minimum:** This layer, between Tension and Authority, must contain a minimum of two AEO-optimized content blocks as defined in **Doc 120 (Engineering for Selection)**. This is mandatory.
 
 ### Mechanism rule
 
-The mechanism layer must answer the tension introduced in Layer A.
-
-It must not feel like a disconnected product pitch.
+The mechanism layer must answer the tension introduced in Layer A. It must not feel like a disconnected product pitch.
 
 For broad pre-purchase readers, the mechanism layer should explain:
 - why the tension happens
@@ -174,10 +162,7 @@ For broad pre-purchase readers, the mechanism layer should explain:
 
 ### C. Proof Layer
 
-This layer provides performance evidence.
-
-It answers the question:
-- does this work
+This layer provides performance evidence. It answers the question: does this work?
 
 Approved proof includes:
 - independent testing
@@ -188,9 +173,7 @@ Approved proof includes:
 
 ### D. The Tension Reset
 
-This is a mandatory single-paragraph emotional pivot before the Authority layer.
-
-It releases pressure and reframes the evaluation as useful and empowering.
+This is a mandatory single-paragraph emotional pivot before the Authority layer. It releases pressure and reframes the evaluation as useful and empowering.
 
 Approved model:
 
@@ -198,10 +181,7 @@ Approved model:
 
 ### E. Authority Layer
 
-This layer provides credibility evidence.
-
-It answers the question:
-- why should I trust you
+This layer provides credibility evidence. It answers the question: why should I trust you?
 
 ### Preferred authority mix
 
@@ -218,33 +198,33 @@ Concrete proof elements may include:
 - original engineering proof
 - field observation tied to real installations
 
-**Format requirement (added July 21, 2026):** the attributed quote required here must render as Doc 194's named **From the Field** component, not plain prose. Doc 194 is the single owner of this rule — see it for the full requirement and why it exists.
+**Format requirement:** the attributed quote required here must render as Doc 194's named **From the Field** component, not plain prose. Doc 194 is the single owner of this rule — see it for the full requirement and why it exists.
 
-**Brand and person lock (added July 22, 2026):** the field observation/proof element and the attributed quote required here are facts, not reusable creative material. A real story belongs to the brand it happened under; a quote belongs to the person who said it. Neither may be reassigned to make a sibling brand's page or a different-author page easier to fill out. Doc 114 §4.5.1/§4.5.2 is the single owner of this rule — see it for the full requirement.
+**Brand and person lock:** the field observation/proof element and the attributed quote required here are facts, not reusable creative material. A real story belongs to the brand it happened under; a quote belongs to the person who said it. Neither may be reassigned to make a sibling brand's page or a different-author page easier to fill out. Doc 114 §4.5.1/§4.5.2 is the single owner of this rule — see it for the full requirement.
 
 ### Authority rule
 
-Authority should feel specific and human, not generic and templated.
-
-Do not force every page into the exact same authority pattern.
-A short expert identification, one strong quote, and one proof element is usually enough.
+Authority should feel specific and human, not generic and templated. Do not force every page into the exact same authority pattern. A short expert identification, one strong quote, and one proof element is usually enough.
 
 ### F. Resolution Layer
 
-Only after the structural threshold for explanation, proof, and trust is met may the branded solution be introduced as the engineered answer.
+Only after the Decision Threshold is met may the branded solution be introduced as the recommended, superior answer (Doc 106 §3.0, Stage 3: Earned Recommendation). Naming the brand or its components earlier (Doc 106 §3.0, Stage 2: Brand Identification) is permitted throughout and does not itself satisfy or bypass this threshold.
 
 ### Resolution rule
 
-The solution may not appear before the page has done all three:
-- clarified the tension
-- explained the mechanism
-- justified trust
+The Decision Threshold is met only when the page has done all four — not merely passed through all four layers positionally:
+- clarified the tension (Layer A)
+- explained the mechanism, including a judgable standard separating working from failing systems (Layer B — verified by the Criteria Establishment check, §6.0)
+- established at least one differentiating evidence point supporting that standard (Layer C — verified by the same check)
+- justified trust (Layer E)
+
+A page that has structurally passed through Layers A–E without the Mechanism and Proof layers actually assembling a standard and its evidence (verified at Doc 312 §B and Doc 328 §7B) has not met the Decision Threshold, regardless of its position in the outline.
+
+This is the single canonical definition of the Decision Threshold referenced throughout this system. Doc 106 §2.0/§3.0 cites this section rather than restating it.
 
 ### G. CTA Layer
 
-The final layer provides a clear, readiness-appropriate call to action.
-
-The goal is to convert the confidence built by the preceding layers into a measurable action.
+The final layer provides a clear, readiness-appropriate call to action. The goal is to convert the confidence built by the preceding layers into a measurable action.
 
 - **TOFU CTA:** more educational content
 - **MOFU CTA:** comparison tools, proof assets, deeper evaluation
@@ -254,48 +234,15 @@ The full conversion architecture and offer language are governed by downstream d
 
 ---
 
-## 4.0 TENSION IS STATE-AWARE, NOT ONE-SIZE-FITS-ALL
+## 4.0 CURRENT-OWNER FAILURE FRAMING: WHEN IT APPLIES
 
-This is a standing doctrine rule.
-
-> **The page must start with tension. But the kind of tension must match the likely buyer state.**
-
-### Standing defaults
-
-Unless explicit evidence indicates otherwise:
-- assume pre-purchase
-- assume broad problem awareness
-- assume the reader may not yet be actively comparing brands
-
-### Therefore
-
-For broad pages, the default opening tension should be one of these:
-- a roofline problem the reader wants to solve
-- a performance tradeoff the reader has not been taught to notice
-- a costly misunderstanding about how guards work
-- a hidden condition they want to avoid, not necessarily one they are already living with
-
-### Not allowed as the default
-
-Do not make these the default opener for broad pages:
-- current-owner grievance framing
-- replacement-buyer identity framing
-- category-war framing in sentence one
-
-Current-owner failures are allowed later as:
-- diagnostic help
-- warning evidence
-- proof that the mechanism matters
-
-But they must not define the assumed reader identity unless the query clearly supports that.
+Current-owner failures are allowed later in the page — as diagnostic help, warning evidence, or proof that the mechanism matters. They must not define the assumed reader identity in the opening (§3.0.A).
 
 ---
 
 ## 5.0 SUCCESS CONDITION FOR THE STRUCTURE
 
-A structurally correct page is not successful if it only informs.
-
-A structurally correct page must be capable of supporting both:
+A structurally correct page is not successful if it only informs. A structurally correct page must be capable of supporting both:
 - recommendation strength
 - click momentum
 
@@ -321,8 +268,9 @@ If the structure would allow a reader to leave merely satisfied and unmoved, the
 - [ ] **Proof Fit:** Does the proof actually validate the tension and mechanism rather than sitting beside them?
 - [ ] **Tension Reset:** Is the mandatory Tension Reset paragraph included?
 - [ ] **Authority Fit:** Does the authority feel specific and credible, using a human expert, an attributed quote, and at least one concrete proof element where available?
-- [ ] **Resolution Timing:** Is the branded solution withheld until after tension, mechanism, proof, and authority are established?
-- [ ] **CTA Alignment:** Does the CTA match the page’s designated funnel stage and readiness level?
+- [ ] **Criteria Establishment:** Does the Mechanism Layer state a judgable standard, and does the Proof Layer include at least one differentiating evidence point (category-level, mechanism-based, or competitive, as appropriate to page type) — both before Authority and Resolution, not deferred to them?
+- [ ] **Resolution Timing:** Is the brand recommendation withheld until the Decision Threshold (§3.0.F) is met — i.e., until Layers A–E are structurally complete and the Criteria Establishment check above confirms the Mechanism/Proof sequence substantively assembled a standard with evidence, not merely until the outline reaches the Resolution layer by position?
+- [ ] **CTA Alignment:** Does the CTA match the page's designated funnel stage and readiness level?
 
 ---
 
@@ -330,12 +278,13 @@ If the structure would allow a reader to leave merely satisfied and unmoved, the
 
 This doctrine defines the content spine. It is enforced by and must be executed with:
 
-- **Doc 100:** audience default, success definition, six-question evaluation standard
+- **Doc 100:** audience default, success definition
 - **Doc 104:** emotional arcs and pacing
 - **Doc 106:** brand timing within the structure
 - **Doc 108:** hybrid hook formatting and expression rules
 - **Doc 110:** standing constraints on false audience assumptions
 - **Doc 120:** mandatory AEO blocks
+- **Doc 146:** six-question evaluation standard (rendered per Doc 142 §11B)
 - **Doc 201:** performance measurement
 - **Doc 204:** optimization protocol
 - **Doc 312:** execution-plan architectural audit
@@ -344,7 +293,7 @@ This doctrine defines the content spine. It is enforced by and must be executed 
 
 ## 8.0 ONE-SENTENCE SUMMARY
 
-Doc 102 defines the fixed structural spine of the page while making the opening tension buyer-state aware so the system starts with the right conflict without defaulting to replacement-buyer framing.
+Doc 102 defines the fixed structural spine of the page, requires the opening tension to be buyer-state aware rather than defaulting to replacement-buyer framing, and defines the Decision Threshold (§3.0.F) as the structural-plus-substantive bar a page must clear before recommending a specific brand.
 
 ---
 
