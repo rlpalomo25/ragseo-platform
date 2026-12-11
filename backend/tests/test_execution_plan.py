@@ -65,6 +65,34 @@ def _plan() -> dict:
     }
 
 
+def test_execution_plan_prompt_uses_nested_skeleton_shape():
+    from app.services.analysis.execution_planner import _prompt
+
+    directive = SimpleNamespace(
+        id=uuid4(),
+        keyword="gutter guard cost",
+        directive_type="create_new_page",
+        priority=1,
+        business_objective="Win the cost query.",
+        content_angle="Cost-focused failure analysis.",
+        target_audience="Homeowners comparing quotes.",
+        recommended_asset="cluster",
+        evidence_requirements=["GSC impressions"],
+        prohibited_claims=["fixed installed price"],
+        handoff_agent="architect",
+        confidence=0.8,
+        requires_human_review=False,
+    )
+
+    prompt = _prompt("doctrine", [directive], {}, {})
+
+    assert '"execution_plan_schema_version":"1.0"' in prompt
+    assert '"skeleton":{' in prompt
+    assert '"plan_status":"skeleton"' in prompt
+    assert '"brand_deployment_mode":"multi-brand|single-brand"' in prompt
+    assert "belong inside \"skeleton\"" in prompt
+
+
 def test_execution_plan_batch_accepts_valid_plan():
     batch = ExecutionPlanBatch.model_validate({
         "execution_plan_schema_version": "1.0",

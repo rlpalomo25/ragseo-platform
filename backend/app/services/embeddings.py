@@ -28,8 +28,20 @@ _TASK_PREFIXES = {"document": "search_document: ", "query": "search_query: "}
 _MAX_RETRIES = 3
 _RETRY_BACKOFF = 1.0
 
-# nomic-embed-text reports context overflow with this body substring.
-_OVERFLOW_ERROR = "exceeds the context length"
+# Ollama reports two different input ceilings. The context ceiling is the
+# documented one; the physical-batch ceiling surfaces on token-dense content
+# (tables, numbers) that fits the context in characters but not in tokens.
+# Both are non-transient: shrinking the input is the only remedy.
+_OVERFLOW_ERRORS = (
+    "exceeds the context length",
+    "too large to process",
+)
+
+
+def _is_overflow(text: str | None) -> bool:
+    return any(marker in (text or "") for marker in _OVERFLOW_ERRORS)
+
+
 # Progressive windows to retry with when ollama reports an overflow; the token
 # budget of dense table/number content varies (measured ~2.9 chars/token), so a
 # single char-based cap is not reliable.
@@ -62,7 +74,7 @@ def _post_json(url: str, headers: dict, payload: dict) -> dict:
             if (
                 e.response is not None
                 and e.response.status_code == 500
-                and _OVERFLOW_ERROR in e.response.text
+                and _is_overflow(e.response.text)
             ):
                 raise  # Ollama input overflow: not transient, caller shrinks the prompt
             last_error = e
@@ -147,7 +159,7 @@ def _embed_ollama(text: str, input_type: str) -> list[float]:
             embedding = data.get("embedding")
             break
         except httpx.HTTPStatusError as e:
-            if _OVERFLOW_ERROR in (e.response.text or ""):
+            if _is_overflow(e.response.text):
                 if candidate is not candidates[-1]:
                     logger.info("Embedding overflow (%d chars); shrinking window", len(candidate))
                     continue

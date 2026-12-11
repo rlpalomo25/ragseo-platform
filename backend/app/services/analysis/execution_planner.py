@@ -458,16 +458,46 @@ Page Map resolution is attached per directive where available (Doc 153 Step 0 / 
 
     return f"""Apply Doc 153 Execution Plan Generator to these validated Doc 304 Strategic Directives.
 
-Return JSON only:
-{{"execution_plan_schema_version":"1.0","plans":[one plan per directive]}}
+Return JSON only, using exactly this wrapper and field shape:
+{{"execution_plan_schema_version":"1.0","plans":[
+  {{
+    "strategic_directive_id":"<id copied from the directive>",
+    "execution_plan_id":"ep-<first 12 characters of that id>",
+    "keyword":"<the directive keyword, lowercased>",
+    "plan_status":"skeleton",
+    "page_type":"pillar|cluster|local",
+    "page_subtype":"guide_pillar|technology_architecture_pillar|early_resolution_pillar|local_geographic|mechanism|comparison|pricing|symptom|installation|faq|b2b|unresolved",
+    "brand":"<brand the directive is for>",
+    "brand_deployment_mode":"multi-brand|single-brand",
+    "skeleton":{{
+      "intent_verdict":"...",
+      "page_type":"pillar|cluster|local",
+      "page_subtype":"<same as above>",
+      "archetype_primary":"<one Doc 153 archetype, e.g. explainer, buyer_guide, mechanism_deep_dive>",
+      "archetype_secondary":null,
+      "h1":"...",
+      "meta_title":"<=60 chars",
+      "win_vector":"...",
+      "content_angle":"...",
+      "key_takeaways":["...","...","...","..."],
+      "above_fold_faqs":["..."],
+      "h2_sections":[{{"h2":"...","h3_subsections":["..."],"narrative_role":"...","keyword_target":"...","strategic_why":"..."}}],
+      "primary_keyword":"<the directive keyword, lowercased>",
+      "secondary_keywords":["..."],
+      "existing_content_check":"...",
+      "open_questions":["[BLOCKS HANDOFF] ... or [non-blocking] ..."]
+    }},
+    "requires_human_review":true,
+    "confidence":0.0
+  }}
+]}}
 
-Generate Phase 1 skeleton plans (direction checkpoint). Each plan must include:
-- intent_verdict, page_type, page_subtype, archetype_primary
-- h1, meta_title (<=60 chars), win_vector, content_angle
-- key_takeaways (exactly 4 bullets), above_fold_faqs (up to 3)
-- h2_sections with narrative_role and strategic_why
-- primary_keyword, existing_content_check, open_questions, canonical_url, page_map_status
+The skeleton fields belong inside "skeleton", not at the top level of the plan.
+Do not add canonical_url, page_map_status, page_map_match, human_approval_status,
+rejection_reasons, or full_plan_payload: the server fills those from Page Map evidence.
+key_takeaways must contain exactly 4 items. meta_title must be <=60 characters.
 
+Generate Phase 1 skeleton plans (direction checkpoint) only.
 Do NOT generate full plan content. This is the skeleton checkpoint (Doc 153 Step 0C).
 Do NOT invent Page Map matches or keyword volumes not present in the evidence.
 Route unresolved items to open_questions with [BLOCKS HANDOFF] or [non-blocking] tags.

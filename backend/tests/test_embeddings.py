@@ -88,7 +88,14 @@ def test_ollama_embeds_with_task_prefix(ollama_ok):
     assert ollama_ok["payload"]["prompt"] == "search_document: pine needles clog gutters"
 
 
-def test_ollama_shrinks_oversized_input_on_overflow(monkeypatch):
+@pytest.mark.parametrize(
+    "overflow_body",
+    [
+        '{"error":"the input length exceeds the context length"}',
+        '{"error":"input (6363 tokens) is too large to process. increase the physical batch size (current batch size: 2048)"}',
+    ],
+)
+def test_ollama_shrinks_oversized_input_on_overflow(monkeypatch, overflow_body):
     settings = get_settings()
     monkeypatch.setattr(settings, "embedding_provider", "ollama")
     monkeypatch.setattr(settings, "embedding_model", "nomic-embed-text")
@@ -101,9 +108,7 @@ def test_ollama_shrinks_oversized_input_on_overflow(monkeypatch):
     def fake_post(url, headers=None, json=None, timeout=None):
         calls.append(json["prompt"])
         if len(json["prompt"]) > len("search_document: ") + 6144:
-            return FakeResponse(
-                status_code=500, text='{"error":"the input length exceeds the context length"}'
-            )
+            return FakeResponse(status_code=500, text=overflow_body)
         return FakeResponse(json_data={"embedding": [0.1] * DIM})
 
     monkeypatch.setattr(httpx, "post", fake_post)

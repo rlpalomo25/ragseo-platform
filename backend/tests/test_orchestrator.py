@@ -99,6 +99,23 @@ def test_router_completion_dispatches_writer_with_routing_context(db_session, te
     assert job.brand == "mastershield"
 
 
+def test_router_cannot_override_brand_chosen_at_job_creation(db_session, test_user):
+    job = create_job(
+        db_session,
+        created_by=test_user.id,
+        request="Write a comparison page",
+        brand="mastershield",
+    )
+    router_task = stage_task(db_session, latest_stage(db_session, job))
+    router_output = {**ROUTER_OUTPUT, "brand": "kleangutter", "content_type": "cluster"}
+
+    job = complete_stage(db_session, router_task, router_output)
+
+    writer_input = stage_task(db_session, latest_stage(db_session, job, "writer")).input_data
+    assert writer_input["brand"] == "mastershield"
+    assert job.brand == "mastershield"
+
+
 def test_writer_completion_dispatches_auditor_with_source_task(db_session, test_user):
     job = create_job(db_session, created_by=test_user.id, request="Write a comparison page")
     complete_stage(db_session, stage_task(db_session, latest_stage(db_session, job)), ROUTER_OUTPUT)

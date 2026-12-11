@@ -274,7 +274,11 @@ def advance_job(db: DBSession, task: AgentTask) -> AgentJob | None:
             "writer",
             {
                 "request": job.request,
-                "brand": output.get("brand"),
+                # A brand chosen by the person who created the job always wins;
+                # the router's inference is only the fallback. Otherwise a job
+                # created for MasterShield can be written as Klean Gutter and
+                # then audited against MasterShield doctrine on the first pass.
+                "brand": job.brand or output.get("brand"),
                 "content_type": output.get("content_type"),
                 "intent": output.get("intent"),
                 "applicable_docs": output.get("applicable_docs") or [],
