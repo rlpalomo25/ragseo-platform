@@ -29,6 +29,7 @@
 - [ ] Verify the writer action live once an approved plan exists, then add per-user rate limiting
 - [ ] Restore Anthropic reliability and rerun partial/fallback stages
 - [ ] Fill unavailable Ubersuggest, keyword CTM/leads, Ahrefs, and AI-visibility evidence
+- [x] Replace active ATP integration with approval-gated Serper.dev query intelligence
 - [ ] Review and commit all accumulated uncommitted changes
 
 See `HANDOFF_NEXT_WINDOW.md` for the complete continuation context.

@@ -349,12 +349,12 @@ written approval are supplied. The authoritative plan is in
   the browser bundle never sees them.
 - Every adapter has a kill switch (default off). Paid sources also require a separate
   written-approval flag: `AHREFS_MIRROR_APPROVED`, `ALSOASKED_STORAGE_APPROVED`,
-  `ATP_STORAGE_APPROVED`, `UBERSUGGEST_TERMS_APPROVED`, `VISBY_STORAGE_APPROVED` — enforced
+  `SERPER_STORAGE_APPROVED`, `UBERSUGGEST_TERMS_APPROVED`, `VISBY_STORAGE_APPROVED` — enforced
   by `Settings.source_approved()`.
 - All observations are append-only and carry provenance (`provenance_source`,
   `import_method`, `capture_method`, `request_fingerprint`, `data_as_of`). A rerun of the
   same request is deduped via `source_runs`; a CSV re-import is deduped by file hash.
-- Measured (GSC/GA4/AlsoAsked) and estimated (Ahrefs/ATP/Ubersuggest/Visby) numbers never mix:
+- Measured (GSC/GA4/AlsoAsked/Serper) and estimated (Ahrefs/Ubersuggest/Visby) numbers never mix:
   `v_measured_metrics` and `v_estimated_metrics` are the only curated read surfaces, and
   `metric_observations.signal_family` / `is_estimate` are immutable per source family.
 - A missing vendor value stays `NULL`; it is never coerced to `0`. Provisional / sampled /
@@ -364,17 +364,17 @@ written approval are supplied. The authoritative plan is in
 
 - Migrations `0013_source_foundations` → `0019_visby_snapshots` add the provenance ledger,
   source run/quota tables, GSC properties, GA4 connections, and per-vendor estimate tables.
-  Single Alembic head: `0019_visby_snapshots`.
+  Single Alembic head is the current latest migration.
 - `app/services/source_runs.py` owns the run ledger, request fingerprints and observation /
   quota writes; `source_limits.py` owns Redis-backed locks, rate limits and concurrency slots.
 - `celery-beat` schedules the source sweeps. Paid-source beat entries no-op until their kill
   switch and approval flag are both on. **When changing migrations, rebuild worker and beat
   with `--build`** — they bake the Alembic script directory and do not mount `backend/alembic`,
   so a plain `up -d` can leave them on a stale image that cannot locate the new head.
-- Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,AlsoAsked,Ubersuggest,Visby}Card.tsx`
+- Admin UI lives in `frontend/src/components/ingest/Source{Csc,Ga4,Ahrefs,AlsoAsked,Serper,Ubersuggest,Visby}Card.tsx`
   and is mounted on `/ingest`. Every card shows enabled/approval state and the exact env
   flag needed to activate it; none can bypass the backend gate.
-- Reporting (reader-facing) lives at `/reporting/<source>` with a placeholder per source;
+- Reporting (reader-facing) lives at `/reporting/<source>` with a source-specific view;
   the GSC page renders `components/reporting/gsc/GscReport.tsx`. Its data comes from
   `GET /api/gsc/report`, available to any authenticated reader (not just admins), with
   `/api/gsc/report/properties` as the minimal picker feed. Admin sync controls stay on
@@ -409,8 +409,12 @@ written approval are supplied. The authoritative plan is in
 - **AlsoAsked** — `X-Api-Key` against `/v1.1` (live) or the sandbox host; async search with
   bounded polling; flat PAA questions/answers/AI Overview citations; no volume/CPC invented;
   24h dedupe. Plan and credit errors are surfaced verbatim.
-- **ATP (legacy)** — scoped `atp_pk_live_` PAT and `/api/public/v1` only; raw beta fields
-  preserved; completion requires `status=completed` plus a `snapshot`; no new UI surface.
+- **Serper.dev** — backend-only `SERPER_API_KEY` against `https://google.serper.dev/search`;
+  normalized PAA and related-search rows are append-only, measured observations with
+  locale, retrieval time, source URL and raw-response provenance. No volume/CPC is inferred.
+  Requests are approval-gated, deduplicated for 24 hours and exposed at
+  `/reporting/serper`. Historical ATP tables remain read-compatible but ATP routes, tasks and
+  UI are retired.
 - **Ubersuggest** — 12 allowlisted MCP tools, no REST/internal endpoints; 401 triggers one
   token refresh + retry, 429/quota errors are not blindly retried, tool `isError` is recorded.
   150 daily searches / 250 monthly credits; hash-idempotent CSV with explicit header specs.

@@ -8,7 +8,6 @@ from app.routers import (
     ahrefs,
     alsoasked,
     analysis,
-    atp,
     audit,
     auth,
     calendar,
@@ -21,6 +20,7 @@ from app.routers import (
     jobs,
     learning,
     serp,
+    serper,
     stats,
     ubersuggest,
     users,
@@ -72,7 +72,7 @@ app.include_router(settings_router.router, prefix="/api/settings", tags=["settin
 app.include_router(gsc.router, prefix="/api", tags=["gsc"])
 app.include_router(ga4.router, prefix="/api", tags=["ga4"])
 app.include_router(ahrefs.router, prefix="/api", tags=["ahrefs"])
-app.include_router(atp.router, prefix="/api", tags=["atp"])
+app.include_router(serper.router, prefix="/api", tags=["serper"])
 app.include_router(alsoasked.router, prefix="/api", tags=["alsoasked"])
 app.include_router(ubersuggest.router, prefix="/api", tags=["ubersuggest"])
 app.include_router(dataforseo.router, prefix="/api", tags=["dataforseo"])

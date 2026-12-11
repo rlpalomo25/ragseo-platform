@@ -59,6 +59,7 @@ from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.models.gsc import GscProperty
 from app.models.job import AgentJob, JobStage
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.serper import SerperResult, SerperSearch
 from app.models.settings import AppSetting
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
 from app.models.user import Session as UserSession
@@ -146,6 +147,8 @@ ALL_TABLES = [
     AlsoAskedSearch.__table__,
     AlsoAskedQuestion.__table__,
     DataForSeoSnapshot.__table__,
+    SerperSearch.__table__,
+    SerperResult.__table__,
     UbersuggestKeyword.__table__,
     UbersuggestBacklink.__table__,
     UbersuggestTopPage.__table__,

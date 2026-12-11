@@ -151,6 +151,14 @@ services:
       <<: *source-env
       DATABASE_URL: postgresql://ragseo:${DB_PASSWORD:-changeme}@db:5432/ragseo
       REDIS_URL: redis://redis:6379
+      SERPER_ENABLED: ${SERPER_ENABLED:-false}
+      SERPER_API_KEY: ${SERPER_API_KEY:-}
+      SERPER_STORAGE_APPROVED: ${SERPER_STORAGE_APPROVED:-false}
+      SERPER_LANGUAGE: ${SERPER_LANGUAGE:-en}
+      SERPER_REGION: ${SERPER_REGION:-us}
+      SERPER_RESULT_COUNT: ${SERPER_RESULT_COUNT:-10}
+      SERPER_TIMEOUT_SECONDS: ${SERPER_TIMEOUT_SECONDS:-30}
+      SERPER_RATE_LIMIT_PER_MINUTE: ${SERPER_RATE_LIMIT_PER_MINUTE:-30}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-claude-sonnet-5-5}
       SECRET_KEY: ${SECRET_KEY:-change-this-to-a-random-string}

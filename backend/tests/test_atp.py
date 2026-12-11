@@ -25,10 +25,24 @@ def enable_atp(monkeypatch, tmp_path: Path, *, approved: bool = True):
 class FakeAtpClient:
     def __init__(self, items=None):
         self.create_calls = 0
-        self.items = items if items is not None else [
-            {"keyword": "plumber near me", "search_volume": 120, "cost_per_click": 3.5, "source_bucket": "questions"},
-            {"keyword": "emergency plumber", "search_volume": None, "cost_per_click": None, "source_bucket": "prepositions"},
-        ]
+        self.items = (
+            items
+            if items is not None
+            else [
+                {
+                    "keyword": "plumber near me",
+                    "search_volume": 120,
+                    "cost_per_click": 3.5,
+                    "source_bucket": "questions",
+                },
+                {
+                    "keyword": "emergency plumber",
+                    "search_volume": None,
+                    "cost_per_click": None,
+                    "source_bucket": "prepositions",
+                },
+            ]
+        )
 
     def create_search(self, keyword, **kwargs):
         self.create_calls += 1
@@ -74,7 +88,12 @@ def test_null_volume_stays_null_and_beta_fields_survive(db_session, monkeypatch,
     assert len(rows) == 2
     assert any(row.search_volume is None and row.cost_per_click is None for row in rows)
     assert all(row.is_estimate is True and row.signal_family == "estimated" for row in rows)
-    assert db_session.query(KeywordIdeaObservation).filter(KeywordIdeaObservation.search_volume.is_(None)).count() == 1
+    assert (
+        db_session.query(KeywordIdeaObservation)
+        .filter(KeywordIdeaObservation.search_volume.is_(None))
+        .count()
+        == 1
+    )
     snapshot = db_session.query(AtpReportSnapshot).one()
     assert snapshot.raw_payload["future_beta_field"]["drift"] is True
     observations = db_session.query(MetricObservation).all()
@@ -90,10 +109,10 @@ def test_approval_gate_blocks_request(db_session, monkeypatch, tmp_path):
     assert client.create_calls == 0
 
 
-def test_admin_status_is_role_gated(db_session, client, admin_user, test_user, monkeypatch, tmp_path):
+def test_legacy_atp_route_is_retired(db_session, client, admin_user, test_user, monkeypatch, tmp_path):
     enable_atp(monkeypatch, tmp_path)
     assert login(client, "testwriter", "secret123").status_code == 200
-    assert client.get("/api/atp/status").status_code == 403
+    assert client.get("/api/atp/status").status_code == 404
     assert login(client, "testadmin", "adminpass").status_code == 200
     response = client.get("/api/atp/status")
-    assert response.status_code == 200 and response.json()["approved"] is True
+    assert response.status_code == 404

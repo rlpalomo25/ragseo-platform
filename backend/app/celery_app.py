@@ -89,10 +89,6 @@ celery_app.conf.update(
             "task": "ahrefs.domain_sweep",
             "schedule": crontab(minute=0, hour=5, day_of_week=1),
         },
-        "atp-workspace-check": {
-            "task": "atp.workspace_check",
-            "schedule": crontab(minute=30, hour=3),
-        },
         # Ubersuggest/Visby also stay inert until their written-approval flags
         # and kill switches are enabled; no browser automation is scheduled.
         "ubersuggest-weekly-sweep": {

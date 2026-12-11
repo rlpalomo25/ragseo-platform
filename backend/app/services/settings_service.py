@@ -55,7 +55,14 @@ DEFAULTS: dict[str, dict[str, Any]] = {
 }
 
 OPTIONS: dict[str, dict[str, list[Any]]] = {
-    "time_zone": ["UTC", "America/Chicago", "America/New_York", "America/Los_Angeles", "Europe/London", "Europe/Berlin"],
+    "time_zone": [
+        "UTC",
+        "America/Chicago",
+        "America/New_York",
+        "America/Los_Angeles",
+        "Europe/London",
+        "Europe/Berlin",
+    ],
     "date_format": ["ISO", "DMY", "MDY"],
     "week_start": ["Monday", "Sunday"],
     "landing_page": ["/", "/calendar", "/docs", "/jobs", "/reporting/google-analytics"],
@@ -76,7 +83,7 @@ SOURCE_LABELS = {
     "serp": "SERP (Google Drive)",
     "visby": "Visby",
     "ahrefs": "Ahrefs",
-    "atp": "Answer the Public (legacy)",
+    "serper": "Serper.dev",
     "alsoasked": "AlsoAsked",
     "ubersuggest": "Ubersuggest",
 }
@@ -87,7 +94,7 @@ APPROVAL_FLAGS = {
     "serp": None,
     "visby": "visby_storage_approved",
     "ahrefs": "ahrefs_mirror_approved",
-    "atp": "atp_storage_approved",
+    "serper": "serper_storage_approved",
     "alsoasked": "alsoasked_storage_approved",
     "ubersuggest": "ubersuggest_terms_approved",
 }
@@ -119,10 +126,7 @@ def _overrides(db: DBSession) -> dict[str, Any]:
 
 def _values(db: DBSession) -> dict[str, dict[str, Any]]:
     overrides = _overrides(db)
-    return {
-        section: {**defaults, **overrides.get(section, {})}
-        for section, defaults in DEFAULTS.items()
-    }
+    return {section: {**defaults, **overrides.get(section, {})} for section, defaults in DEFAULTS.items()}
 
 
 def _valid_time_zone(value: Any) -> bool:
@@ -168,15 +172,23 @@ def _clean(db: DBSession, section: str, key: str, value: Any) -> Any:
     if section == "workflow":
         if key in ("job_mode", "doctrine_search", "tone") and value in allowed:
             return value
-        if key in ("target_word_count", "internal_link_target"):  # noqa: SIM102
-            if isinstance(value, int) and not isinstance(value, bool):
-                low, high = (300, 6000) if key == "target_word_count" else (0, 12)
-                if low <= value <= high:
-                    return value
+        if (
+            key in ("target_word_count", "internal_link_target")
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+        ):
+            low, high = (300, 6000) if key == "target_word_count" else (0, 12)
+            if low <= value <= high:
+                return value
     if section == "accessibility":
         if key in ("theme", "density", "motion") and value in allowed:
             return value
-        if key == "font_scale" and isinstance(value, int) and not isinstance(value, bool) and value in allowed:
+        if (
+            key == "font_scale"
+            and isinstance(value, int)
+            and not isinstance(value, bool)
+            and value in allowed
+        ):
             return value
     raise SettingsValidationError(f"Invalid value for {section}.{key}: {value!r}")
 
@@ -229,10 +241,7 @@ def source_status(db: DBSession) -> list[dict[str, Any]]:
                 "approved": settings.source_approved(source),
                 "approval_flag": flag,
                 "requires_written_approval": flag is not None,
-                "connections": [
-                    _connection_status(row, source=source)
-                    for row in connections
-                ],
+                "connections": [_connection_status(row, source=source) for row in connections],
             }
         )
     return rows
@@ -280,9 +289,7 @@ def settings_document(db: DBSession) -> dict[str, Any]:
     }
 
 
-def save_section(
-    db: DBSession, *, section: str, values: dict[str, Any], admin: User
-) -> dict[str, Any]:
+def save_section(db: DBSession, *, section: str, values: dict[str, Any], admin: User) -> dict[str, Any]:
     cleaned = validate_section(db, section, values)
     current = _values(db)[section]
     changes: list[str] = []
@@ -304,9 +311,7 @@ def save_section(
         action="settings.update",
         route="/api/settings",
         detail=(
-            f"settings.{section}: " + "; ".join(changes)
-            if changes
-            else f"settings.{section}: no change"
+            f"settings.{section}: " + "; ".join(changes) if changes else f"settings.{section}: no change"
         ),
         status_code=200,
     )

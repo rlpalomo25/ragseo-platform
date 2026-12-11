@@ -11,6 +11,7 @@ import { SourceGscCard } from "@/components/ingest/SourceGscCard";
 import { SourceGa4Card } from "@/components/ingest/SourceGa4Card";
 import { SourceAhrefsCard } from "@/components/ingest/SourceAhrefsCard";
 import { SourceAlsoAskedCard } from "@/components/ingest/SourceAlsoAskedCard";
+import { SourceSerperCard } from "@/components/ingest/SourceSerperCard";
 import { SourceUbersuggestCard } from "@/components/ingest/SourceUbersuggestCard";
 import { SourceVisbyCard } from "@/components/ingest/SourceVisbyCard";
 import {
@@ -105,6 +106,7 @@ function IngestContent() {
           <SourceGscCard />
           <SourceGa4Card />
           <SourceAhrefsCard />
+          <SourceSerperCard />
           <SourceAlsoAskedCard />
           <SourceUbersuggestCard />
           <SourceVisbyCard />

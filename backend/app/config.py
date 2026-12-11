@@ -111,6 +111,19 @@ class Settings(BaseSettings):
     ahrefs_report_ttl_seconds: int = 1800
     ahrefs_include_drive_keywords: bool = True
     ahrefs_report_keywords: str = ""
+    # Serper.dev query intelligence: Google PAA and related-search evidence.
+    # The key is backend-only and must never be exposed to the browser.
+    serper_enabled: bool = False
+    serper_api_key: str = ""
+    serper_api_url: str = "https://google.serper.dev"
+    serper_storage_approved: bool = False
+    serper_language: str = "en"
+    serper_region: str = "us"
+    serper_result_count: int = 10
+    serper_timeout_seconds: float = 30.0
+    serper_rate_limit_per_minute: int = 30
+    # Retained only so historical ATP rows/tests can be read during migration;
+    # ATP is no longer registered, scheduled, or exposed in the UI.
     atp_enabled: bool = False
     atp_api_key: str = ""
     atp_workspace_id: str = ""
@@ -277,7 +290,8 @@ class Settings(BaseSettings):
         """
         flag = {
             "ahrefs": "ahrefs_mirror_approved",
-            "atp": "atp_storage_approved",
+            "atp": "atp_storage_approved",  # legacy data/tests; no active route
+            "serper": "serper_storage_approved",
             "alsoasked": "alsoasked_storage_approved",
             "ubersuggest": "ubersuggest_terms_approved",
             "visby": "visby_storage_approved",

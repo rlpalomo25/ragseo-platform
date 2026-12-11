@@ -371,13 +371,6 @@ export interface VendorTaskQueued {
   task_id: string;
 }
 
-export interface AtpStatus {
-  enabled: boolean;
-  approved: boolean;
-  workspace_id: string;
-  note: string;
-}
-
 export interface AlsoAskedStatus {
   enabled: boolean;
   approved: boolean;

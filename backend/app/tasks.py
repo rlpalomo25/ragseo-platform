@@ -16,9 +16,6 @@ from app.services.ahrefs_sync import sync_rank_snapshot, sync_refdomains
 from app.services.alsoasked_sync import check_account as alsoasked_check_account
 from app.services.alsoasked_sync import run_search as alsoasked_run_search
 from app.services.analysis.runner import run_analysis
-from app.services.atp_sync import check_workspace as atp_check_workspace
-from app.services.atp_sync import run_search as atp_run_search
-from app.services.atp_sync import snapshot_report as atp_snapshot_report
 from app.services.auth_service import prune_expired_sessions
 from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.ga4_sync import (
@@ -29,6 +26,7 @@ from app.services.ga4_sync import (
 )
 from app.services.gsc_sync import ensure_properties, sync_gsc_day
 from app.services.orchestrator import advance_job, sweep_stale_tasks
+from app.services.serper_sync import run_search as serper_run_search
 from app.services.ubersuggest_sync import sync_mcp_report as ubersuggest_mcp_report
 from app.services.visby_modules import MODULES, import_module_csv
 from app.services.visby_sync import sync_mcp_summary as visby_mcp_summary
@@ -142,9 +140,7 @@ def gsc_daily_finalize():
     results = []
     with session_scope() as db:
         for prop in ensure_properties(db):
-            results.append(
-                sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=False)
-            )
+            results.append(sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=False))
     return {"day": day.isoformat(), "results": results}
 
 
@@ -161,9 +157,7 @@ def gsc_provisional_refresh():
         for offset in (1, 2):
             day = today - timedelta(days=offset)
             for prop in properties:
-                results.append(
-                    sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=True)
-                )
+                results.append(sync_gsc_day(db, site_url=prop.site_url, day=day, provisional=True))
     return {"days": [(today - timedelta(days=o)).isoformat() for o in (1, 2)], "results": results}
 
 
@@ -275,22 +269,10 @@ def ahrefs_domain_sweep():
     return {"results": results}
 
 
-@celery_app.task(name="atp.workspace_check")
-def atp_workspace_check():
+@celery_app.task(name="serper.search")
+def serper_search(query: str, language: str | None = None, region: str | None = None):
     with session_scope() as db:
-        return atp_check_workspace(db)
-
-
-@celery_app.task(name="atp.search")
-def atp_search(keyword: str, language: str = "en", region: str = "us", provider: str = "gweb"):
-    with session_scope() as db:
-        return atp_run_search(db, keyword=keyword, language=language, region=region, provider=provider)
-
-
-@celery_app.task(name="atp.report")
-def atp_report(parent_search_id: str):
-    with session_scope() as db:
-        return atp_snapshot_report(db, parent_search_id=parent_search_id)
+        return serper_run_search(db, query=query, language=language, region=region)
 
 
 @celery_app.task(name="alsoasked.account")
@@ -381,10 +363,16 @@ def visby_modules_weekly():
     results = []
     with session_scope() as db:
         for module, domain, path in pending:
-            results.append(import_module_csv(
-                db, module=module, domain=domain, project_id=domain,
-                content=path.read_bytes(), file_name=path.name,
-            ))
+            results.append(
+                import_module_csv(
+                    db,
+                    module=module,
+                    domain=domain,
+                    project_id=domain,
+                    content=path.read_bytes(),
+                    file_name=path.name,
+                )
+            )
     return {"results": results}
 
 

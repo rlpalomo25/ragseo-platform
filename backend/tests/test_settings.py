@@ -102,9 +102,7 @@ def test_reporting_choices_validate_against_enabled_properties(client, admin_use
     assert bad.status_code == 422
 
 
-def test_sources_are_read_only_and_never_return_credentials(
-    client, admin_user, db_session, monkeypatch
-):
+def test_sources_are_read_only_and_never_return_credentials(client, admin_user, db_session, monkeypatch):
     from app.config import get_settings
 
     monkeypatch.setattr(get_settings(), "ahrefs_mirror_approved", False)
@@ -122,7 +120,14 @@ def test_sources_are_read_only_and_never_return_credentials(
     _admin(client)
     payload = client.get("/api/settings/sources").json()
     assert {row["key"] for row in payload["sources"]} == {
-        "gsc", "ga4", "serp", "visby", "ahrefs", "atp", "alsoasked", "ubersuggest"
+        "gsc",
+        "ga4",
+        "serp",
+        "visby",
+        "ahrefs",
+        "serper",
+        "alsoasked",
+        "ubersuggest",
     }
     ahrefs = next(row for row in payload["sources"] if row["key"] == "ahrefs")
     assert ahrefs["approval_flag"] == "ahrefs_mirror_approved"

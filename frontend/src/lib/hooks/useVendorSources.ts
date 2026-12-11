@@ -8,7 +8,6 @@ import type {
   AlsoAskedSearchDetail,
   AlsoAskedSearchList,
   AlsoAskedStatus,
-  AtpStatus,
   UbersuggestStatus,
   VendorTaskQueued,
   VisbyStatus,
@@ -27,20 +26,6 @@ export function queueAhrefsRank(domain: string): Promise<VendorTaskQueued> {
   return apiFetch<VendorTaskQueued>("/api/ahrefs/rank", {
     method: "POST",
     body: JSON.stringify({ domain }),
-  });
-}
-
-export function useAtpStatus() {
-  return useSWR<AtpStatus>("/api/atp/status", fetcher, {
-    refreshInterval: 120000,
-    revalidateOnFocus: false,
-  });
-}
-
-export function queueAtpSearch(keyword: string): Promise<VendorTaskQueued> {
-  return apiFetch<VendorTaskQueued>("/api/atp/search", {
-    method: "POST",
-    body: JSON.stringify({ keyword }),
   });
 }
 
