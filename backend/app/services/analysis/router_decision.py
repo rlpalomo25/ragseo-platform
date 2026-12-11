@@ -75,14 +75,40 @@ def _prompt(doctrine: str, packs: list[Any]) -> str:
     ]
     return f"""Apply Doc 306 to these Doc 300 Intel Packs.
 
-Return JSON only:
-{{"router_schema_version":"1.0","decisions":[one decision per Intel Pack]}}
+Return JSON only, using exactly this wrapper and field shape:
+{{"router_schema_version":"1.0","decisions":[
+  {{
+    "intel_pack_id": "<copied verbatim from the pack>",
+    "keyword": "<pack keyword, lowercased>",
+    "intent": "broad_problem|evaluation_aware|brand_evaluation|replacement_intent|diagnostic_current_owner|b2b|internal",
+    "buyer_state": "...",
+    "evaluation_state": "...",
+    "brand": "mastershield|kleangutter|mmgg|generic",
+    "page_type": "pillar|cluster|local",
+    "deployment_mode": "multi-brand|single-brand",
+    "deployment_reason": "...",
+    "routing_signal_group": "...",
+    "canonical_url": "/internal-path-only",
+    "cannibalization_status": "clear|review_required|conflict",
+    "next_agent": "strategist",
+    "confidence": 0.0,
+    "reasoning": "...",
+    "requires_human_review": true
+  }}
+]}}
 
-Determine intent, buyer state, evaluation state, brand deployment, page type,
-routing signal group, canonical path, cannibalization status, and next agent.
-Do not invent a Page Map match. Use cannibalization_status=review_required
-when existing-content evidence is unavailable. Preserve any human-review need.
-The next agent after routing is strategist.
+Hard requirements:
+- canonical_url MUST be an internal path starting with "/" (e.g. "/gutter-guard-cost").
+  Never return a full URL, a domain, or a trailing slug without the leading slash.
+- confidence MUST be a JSON number between 0 and 1 — never a string, percentage, or label.
+- brand MUST be exactly one of mastershield, kleangutter, mmgg, generic.
+  Use generic when the evidence does not identify a brand.
+- deployment_mode MUST match the pack's brand_deployment_recommendation.mode.
+- Return exactly one decision per Intel Pack, in the same order, with the same intel_pack_id.
+- Do not add fields that are not in the shape above.
+- Do not invent a Page Map match. Use cannibalization_status=review_required
+  when existing-content evidence is unavailable. Preserve any human-review need.
+- The next agent after routing is strategist.
 
 Governing doctrine:
 {doctrine}

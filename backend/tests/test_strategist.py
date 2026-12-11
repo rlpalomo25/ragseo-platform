@@ -58,3 +58,28 @@ def test_fallback_never_assigns_production_without_review():
     assert result["handoff_agent"] == "human-review"
     assert result["requires_human_review"] is True
     assert "search volume" in " ".join(result["prohibited_claims"])
+
+
+def test_strategist_prompt_states_required_fields_and_types():
+    from app.services.analysis.strategist import _prompt
+
+    decision = SimpleNamespace(
+        id="decision-1",
+        keyword="gutter guards",
+        intent="evaluation_aware",
+        buyer_state="solution_aware",
+        evaluation_state="needs_solution_evaluation",
+        brand="generic",
+        page_type="cluster",
+        deployment_mode="multi-brand",
+        canonical_url="/gutter-guards",
+        cannibalization_status="review_required",
+        confidence=0.4,
+        requires_human_review=True,
+    )
+    prompt = _prompt("doctrine", [decision])
+
+    assert "Every field above is REQUIRED" in prompt
+    assert "priority MUST be a JSON integer" in prompt
+    assert "no human_review_reasons" in prompt
+    assert '"directive_type": "create_new_page|improve_existing_page|consolidate_pages|review_required"' in prompt

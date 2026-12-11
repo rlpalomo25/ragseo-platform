@@ -25,6 +25,7 @@ from app.models import (
     AnalysisKeywordSignal,
     ExecutionPlanBatch,
     ExecutionPlanItem,
+    RouterDecision,
     StrategicDirectiveBatch,
 )
 from app.schemas.execution_plan import (
@@ -359,10 +360,13 @@ def _fallback(
     directive: Any,
     serp: dict[str, Any] | None = None,
     page_map: PageMapMatch | None = None,
+    brand: str | None = None,
 ) -> dict[str, Any]:
     """Produce a constrained execution plan, enriched with SERP/Page Map data."""
     review = directive.requires_human_review or directive.handoff_agent == "human-review"
     page_type = directive.recommended_asset if directive.recommended_asset in ("pillar", "cluster", "local") else "cluster"
+    resolved_brand = brand or "assigned-brand-review"
+    single_brand = resolved_brand not in ("generic", "assigned-brand-review")
     rejection_reasons = [
         "Deterministic fallback: LLM unavailable or output invalid.",
         "Full plan generation requires human approval of skeleton first.",
@@ -379,8 +383,8 @@ def _fallback(
         "plan_status": "skeleton",
         "page_type": page_type,
         "page_subtype": {"pillar": "guide_pillar", "cluster": "mechanism", "local": "local_geographic"}.get(page_type, "mechanism"),
-        "brand": "assigned-brand-review",
-        "brand_deployment_mode": "multi-brand",
+        "brand": resolved_brand,
+        "brand_deployment_mode": "single-brand" if single_brand else "multi-brand",
         "skeleton": _fallback_skeleton(directive, serp=serp, page_map=page_map),
         "full_plan_payload": None,
         "canonical_url": page_map.canonical_url if page_map else None,
@@ -398,12 +402,15 @@ def _prompt(
     directives: list[Any],
     serp_data: dict[str, dict[str, Any]],
     page_map_data: dict[str, PageMapMatch],
+    brands: dict[str, str] | None = None,
 ) -> str:
+    brands = brands or {}
     payload = []
     for d in directives:
         entry: dict[str, Any] = {
             "strategic_directive_id": str(d.id),
             "keyword": d.keyword,
+            "brand": brands.get(str(d.id)) or "",
             "directive_type": d.directive_type,
             "priority": d.priority,
             "business_objective": d.business_objective,
@@ -467,7 +474,7 @@ Return JSON only, using exactly this wrapper and field shape:
     "plan_status":"skeleton",
     "page_type":"pillar|cluster|local",
     "page_subtype":"guide_pillar|technology_architecture_pillar|early_resolution_pillar|local_geographic|mechanism|comparison|pricing|symptom|installation|faq|b2b|unresolved",
-    "brand":"<brand the directive is for>",
+    "brand":"<copy the directive's brand field verbatim; never invent a domain>",
     "brand_deployment_mode":"multi-brand|single-brand",
     "skeleton":{{
       "intent_verdict":"...",
@@ -533,6 +540,23 @@ def is_fallback_skeleton(skeleton: dict[str, Any] | None) -> bool:
     )
 
 
+def _brands_for_directives(db: DBSession, directives: list[Any]) -> dict[str, str]:
+    """Resolve each directive's brand from its Router Decision.
+
+    Doc 304 directives carry no brand, and the planner's own prompt used to ask
+    the model to infer one from the keyword — it returned a domain
+    (``micromeshgutterguards.com``) instead of a brand key. The Router Decision
+    already resolved the brand from the Intel Pack evidence, so reuse that
+    deterministically and keep the LLM from guessing.
+    """
+    decision_ids = {str(d.router_decision_id) for d in directives}
+    if not decision_ids:
+        return {}
+    rows = db.query(RouterDecision).filter(RouterDecision.id.in_(decision_ids)).all()
+    by_decision = {str(row.id): row.brand for row in rows}
+    return {str(d.id): by_decision.get(str(d.router_decision_id), "") for d in directives}
+
+
 def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch | None:
     directive_batch = (
         db.query(StrategicDirectiveBatch)
@@ -548,6 +572,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
     expected_ids = {str(d.id) for d in directives}
 
     keywords = [d.keyword for d in directives]
+    brands = _brands_for_directives(db, directives)
     serp_data = _collect_serp_intelligence(db, run_id, keywords)
     serp_keywords_with_data = list(serp_data.keys())
     page_map_data = _collect_page_map_matches(db, run_id, directives)
@@ -577,7 +602,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
         validated = generate_validated(
             call_llm,
             system_prompt="You are Doc 153 Execution Plan Generator. Return only valid JSON.",
-            user_message=_prompt(doctrine, directives, serp_data, page_map_data),
+            user_message=_prompt(doctrine, directives, serp_data, page_map_data, brands),
             validate=_validate,
             model=settings.llm_model,
             max_tokens=settings.llm_plan_max_tokens,
@@ -592,6 +617,7 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
                     d,
                     serp=serp_data.get(d.keyword.strip().lower()),
                     page_map=page_map_data.get(normalise_page_map_keyword(d.keyword)),
+                    brand=brands.get(str(d.id)) or None,
                 )
                 for d in directives
             ],
@@ -601,6 +627,19 @@ def generate_execution_plans(db: DBSession, run_id: str) -> ExecutionPlanBatch |
         except ValidationError as fallback_exc:
             errors.extend(_errors(fallback_exc))
             validated = None
+
+    # Page Map and brand are deterministic evidence. The router already
+    # resolved the brand; never let the planner replace it with a guess (the
+    # model previously returned a domain string, which degraded the writer to
+    # generic doctrine).
+    if validated is not None:
+        for plan in validated.plans:
+            resolved_brand = brands.get(plan.strategic_directive_id)
+            if resolved_brand:
+                plan.brand = resolved_brand
+                plan.brand_deployment_mode = (
+                    "multi-brand" if resolved_brand == "generic" else "single-brand"
+                )
 
     # The Page Map match is deterministic evidence, so it always overrides any
     # match the LLM may have paraphrased. This keeps canonical URLs and the

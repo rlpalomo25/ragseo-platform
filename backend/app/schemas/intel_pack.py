@@ -13,6 +13,23 @@ VolumeTrend = Literal["up", "down", "stable"]
 DataConfidence = Literal["high", "medium", "low"]
 BatchPriority = Literal["revenue", "strategic", "growth"]
 DeploymentMode = Literal["multi-brand", "single-brand"]
+OpportunityType = Literal["pillar_improvement", "cluster_expansion"]
+Seasonality = Literal["evergreen", "seasonal"]
+RecommendedAction = Literal[
+    "new_cluster_article",
+    "targeted_improvement",
+    "substantial_refresh",
+    "justified_supporting_article",
+    "defer_monitor",
+]
+
+# A decimal point ("position 8.4") is not a sentence break, so only split when
+# terminal punctuation is followed by whitespace or end of string.
+_SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
+
+
+def _sentence_count(value: str) -> int:
+    return len([part for part in _SENTENCE_END.split(value) if part.strip()])
 
 
 class BrandDeploymentRecommendation(BaseModel):
@@ -26,6 +43,10 @@ class IntelPack(BaseModel):
     intel_pack_id: str
     keyword: str
     keyword_type: KeywordType
+    opportunity_type: OpportunityType
+    seasonality: Seasonality
+    recommended_action: RecommendedAction
+    priority_rank: int = Field(ge=1)
     win_vector: str
     pillar_alignment: str
     cluster_role: ClusterRole
@@ -38,6 +59,7 @@ class IntelPack(BaseModel):
     data_confidence: DataConfidence
     brand_deployment_recommendation: BrandDeploymentRecommendation
     requires_human_review: bool
+    human_review_reason: str | None = None
     created_date: str
 
     @field_validator("keyword")
@@ -58,14 +80,14 @@ class IntelPack(BaseModel):
     @field_validator("win_vector")
     @classmethod
     def validate_win_vector(cls, value: str) -> str:
-        if len([sentence for sentence in re.split(r"[.!?]+", value) if sentence.strip()]) > 2:
+        if _sentence_count(value) > 2:
             raise ValueError("win_vector must contain at most two sentences")
         return value.strip()
 
     @field_validator("revenue_justification", "competitive_gap")
     @classmethod
     def validate_single_sentence(cls, value: str) -> str:
-        if len([sentence for sentence in re.split(r"[.!?]+", value) if sentence.strip()]) > 1:
+        if _sentence_count(value) > 1:
             raise ValueError("field must contain at most one sentence")
         return value.strip()
 
@@ -81,6 +103,12 @@ class IntelPack(BaseModel):
     def validate_date(cls, value: str) -> str:
         date.fromisoformat(value)
         return value
+
+    @model_validator(mode="after")
+    def validate_human_review_reason(self) -> "IntelPack":
+        if self.requires_human_review and not (self.human_review_reason or "").strip():
+            raise ValueError("human_review_reason is required when requires_human_review is true")
+        return self
 
 
 class IntelPackBatch(BaseModel):
@@ -109,6 +137,10 @@ class IntelPackBatch(BaseModel):
     def validate_exactly_two(self) -> "IntelPackBatch":
         if len(self.intel_packs) != 2:
             raise ValueError("Doc 300 requires exactly two Intel Pack objects")
+        expected = [1, 2]
+        ranks = [pack.priority_rank for pack in self.intel_packs]
+        if ranks != expected:
+            raise ValueError(f"priority_rank must match array order {expected}, got {ranks}")
         if self.intel_packs[0].requires_human_review is False:
             return self
         return self

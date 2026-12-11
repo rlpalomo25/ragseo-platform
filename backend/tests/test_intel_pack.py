@@ -13,6 +13,10 @@ def _pack(number: int = 1) -> dict:
         "intel_pack_id": f"INT-gutter-guards-20261202-{number:02d}",
         "keyword": f"gutter guards {number}",
         "keyword_type": "category",
+        "opportunity_type": "cluster_expansion",
+        "seasonality": "evergreen",
+        "recommended_action": "new_cluster_article",
+        "priority_rank": number,
         "win_vector": "Competitors miss the mechanism. We explain the difference.",
         "pillar_alignment": "Category pillar — supports evaluation intent.",
         "cluster_role": "core",
@@ -28,6 +32,7 @@ def _pack(number: int = 1) -> dict:
             "reason": "Human review is required.",
         },
         "requires_human_review": True,
+        "human_review_reason": "Search evidence is incomplete.",
         "created_date": "2026-12-02",
     }
 
@@ -87,3 +92,15 @@ def test_fallback_is_explicitly_review_required():
     result = _fallback_pack(Signal(), 1, date(2026, 12, 2).isoformat())
     assert result["search_volume"] == "N/A searches/month"
     assert result["requires_human_review"] is True
+
+
+def test_intel_pack_prompt_states_hard_field_constraints():
+    from app.services.analysis.intel_pack import _prompt
+
+    prompt = _prompt("doctrine", [{"keyword": "gutter guards"}], "2026-12-11", 1)
+
+    assert '"win_vector"' in prompt
+    assert "at most TWO sentences" in prompt
+    assert "exactly ONE sentence" in prompt
+    assert '"search_volume": "<digits with commas> searches/month OR N/A searches/month"' in prompt
+    assert "Do not add fields" in prompt

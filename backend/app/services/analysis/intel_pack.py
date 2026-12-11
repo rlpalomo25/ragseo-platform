@@ -82,6 +82,10 @@ def _fallback_pack(
         ),
         "keyword": signal.keyword,
         "keyword_type": "brand" if signal.brand in signal.keyword else "category",
+        "opportunity_type": "cluster_expansion",
+        "seasonality": "evergreen",
+        "recommended_action": "defer_monitor",
+        "priority_rank": position,
         "win_vector": "Competitor and mechanism evidence is incomplete. Human review is required before routing.",
         "pillar_alignment": "Unassigned — determine the pillar after governance and routing review.",
         "cluster_role": "core",
@@ -97,6 +101,7 @@ def _fallback_pack(
             "reason": "Brand deployment requires Router review because the fallback lacks complete doctrine-grounded competitive evidence.",
         },
         "requires_human_review": True,
+        "human_review_reason": "Fallback pack: keyword-level evidence is incomplete.",
         "created_date": today,
     }
 
@@ -109,6 +114,7 @@ def _serializable_errors(exc: ValidationError | None) -> list[dict]:
             "type": error.get("type"),
             "loc": list(error.get("loc", [])),
             "msg": error.get("msg", "Validation failed"),
+            "input": str(error.get("input"))[:300],
         }
         for error in exc.errors()
     ]
@@ -123,21 +129,54 @@ def _prompt(
 ) -> str:
     return f"""Produce the Doc 300 Phase 4 output from the evidence below.
 
-Return JSON only, using this exact wrapper:
+Return JSON only, using this exact wrapper and field shape:
 {{
   "batch_id": "BATCH-{today.replace('-', '')}-{batch_number:02d}",
-  "batch_priority": "revenue",
+  "batch_priority": "revenue|strategic|growth",
   "schema_version": "1.0",
   "created_date": "{today}",
-  "intel_packs": [two objects]
+  "intel_packs": [
+    {{
+      "intel_pack_id": "INT-<keyword-slug>-{today.replace('-', '')}-01",
+      "keyword": "<lowercase keyword from the evidence>",
+      "keyword_type": "brand|category|feature|cost|mechanism",
+      "opportunity_type": "pillar_improvement|cluster_expansion",
+      "seasonality": "evergreen|seasonal",
+      "recommended_action": "new_cluster_article|targeted_improvement|substantial_refresh|justified_supporting_article|defer_monitor",
+      "priority_rank": 1,
+      "win_vector": "<at most TWO sentences>",
+      "pillar_alignment": "...",
+      "cluster_role": "pillar_support|comparison|core|problem",
+      "revenue_signal": "high|medium|low",
+      "revenue_justification": "<exactly ONE sentence>",
+      "search_volume": "<digits with commas> searches/month OR N/A searches/month",
+      "volume_trend": "up|down|stable",
+      "competitive_gap": "<exactly ONE sentence>",
+      "top_competitor": "... or Not available",
+      "data_confidence": "high|medium|low",
+      "brand_deployment_recommendation": {{"mode": "multi-brand|single-brand", "reason": "..."}},
+      "requires_human_review": true,
+      "human_review_reason": "<one line; required when requires_human_review is true>",
+      "created_date": "{today}"
+    }}
+  ]
 }}
 
 Rules:
 - Return exactly two Intel Pack objects ordered by priority.
+- priority_rank MUST be 1 for the first object and 2 for the second object.
+- intel_pack_id must match INT-[keyword-slug]-[YYYYMMDD]-NN (slug: lowercase a-z, 0-9, hyphens).
+- opportunity_type: use cluster_expansion unless an existing Doc 210/201 finding justifies pillar_improvement.
+- seasonality is independent of opportunity_type: evergreen|seasonal.
+- recommended_action: pick one of the five enum values; this system does not route on it.
+- win_vector: at most TWO sentences. revenue_justification and competitive_gap: exactly ONE sentence each.
+  One sentence means one terminal period — never chain clauses with a second period.
+- search_volume must be literally "1,316 searches/month" format or "N/A searches/month" — no other wording.
+- human_review_reason is REQUIRED whenever requires_human_review is true (one line).
 - Use only supplied evidence and the governing doctrine.
 - Never invent search volume, competitors, leads, calls, or conversion data.
 - If evidence is missing, use "N/A searches/month", state the gap explicitly, and set requires_human_review to true.
-- Follow every Doc 300 field constraint.
+- Do not add fields that are not in the shape above.
 
 Governing doctrine:
 {doctrine}

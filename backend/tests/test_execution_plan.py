@@ -84,13 +84,14 @@ def test_execution_plan_prompt_uses_nested_skeleton_shape():
         requires_human_review=False,
     )
 
-    prompt = _prompt("doctrine", [directive], {}, {})
+    prompt = _prompt("doctrine", [directive], {}, {}, {str(directive.id): "mastershield"})
 
     assert '"execution_plan_schema_version":"1.0"' in prompt
     assert '"skeleton":{' in prompt
     assert '"plan_status":"skeleton"' in prompt
     assert '"brand_deployment_mode":"multi-brand|single-brand"' in prompt
     assert "belong inside \"skeleton\"" in prompt
+    assert '"brand": "mastershield"' in prompt
 
 
 def test_execution_plan_batch_accepts_valid_plan():
@@ -157,6 +158,23 @@ def test_fallback_brand_uses_review_placeholder():
     )
     result = _fallback(directive)
     assert result["brand"] == "assigned-brand-review"
+
+
+def test_fallback_uses_router_resolved_brand():
+    directive = SimpleNamespace(
+        id="directive-1",
+        keyword="gutter guards",
+        directive_type="create_new_page",
+        recommended_asset="pillar",
+        content_angle="Category education.",
+        confidence=0.5,
+        priority=1,
+        handoff_agent="architect",
+        requires_human_review=False,
+    )
+    result = _fallback(directive, brand="mastershield")
+    assert result["brand"] == "mastershield"
+    assert result["brand_deployment_mode"] == "single-brand"
 
 
 def test_fallback_enriched_with_serp_data():

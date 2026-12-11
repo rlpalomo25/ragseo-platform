@@ -91,13 +91,38 @@ def _prompt(doctrine: str, decisions: list[Any]) -> str:
     ]
     return f"""Apply Doc 304 Strategist to these validated Doc 306 Router Decisions.
 
-Return JSON only:
-{{"strategist_schema_version":"1.0","directives":[one directive per router decision]}}
+Return JSON only, using exactly this wrapper and field shape:
+{{"strategist_schema_version":"1.0","directives":[
+  {{
+    "router_decision_id": "<copied verbatim from the decision>",
+    "strategic_directive_id": "sd-<first 12 characters of router_decision_id>",
+    "keyword": "<decision keyword, lowercased>",
+    "directive_type": "create_new_page|improve_existing_page|consolidate_pages|review_required",
+    "priority": 1,
+    "business_objective": "...",
+    "content_angle": "...",
+    "target_audience": "...",
+    "recommended_asset": "pillar|cluster|local",
+    "evidence_requirements": ["..."],
+    "prohibited_claims": ["..."],
+    "handoff_agent": "architect|writer|human-review",
+    "confidence": 0.0,
+    "requires_human_review": true
+  }}
+]}}
 
-Create strategic directives, not finished copy. Preserve uncertainty and route unresolved
-Page Map/cannibalization questions to human-review. Do not invent metrics, keyword
-attribution, competitor facts, existing pages, or approvals. Every router_decision_id must
-match one supplied decision.
+Hard requirements:
+- Return exactly one directive per Router Decision, same order, same router_decision_id.
+- Every field above is REQUIRED. Do not omit keyword or content_angle.
+- directive_type MUST be exactly one of create_new_page, improve_existing_page, consolidate_pages, review_required.
+- priority MUST be a JSON integer >= 1 (never "P1", "high", or a label).
+- evidence_requirements MUST be a non-empty JSON array of strings. prohibited_claims MUST be an array of strings.
+- confidence MUST be a JSON number between 0 and 1.
+- handoff_agent MUST be architect, writer, or human-review.
+- Do not add fields that are not in the shape above (no human_review_reasons, priority_label, etc.).
+- Create strategic directives, not finished copy. Preserve uncertainty and route unresolved
+  Page Map/cannibalization questions to human-review. Do not invent metrics, keyword
+  attribution, competitor facts, existing pages, or approvals.
 
 Governing doctrine:
 {doctrine}

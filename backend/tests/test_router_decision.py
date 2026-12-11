@@ -39,3 +39,26 @@ def test_router_decision_rejects_external_canonical_url():
     payload["decisions"][0]["canonical_url"] = "https://example.com/page"
     with pytest.raises(ValidationError, match="canonical_url"):
         RouterDecisionBatch.model_validate(payload)
+
+
+def test_router_prompt_states_canonical_url_and_confidence_contract():
+    from types import SimpleNamespace
+
+    from app.services.analysis.router_decision import _prompt
+
+    pack = SimpleNamespace(
+        intel_pack_id="INT-gutter-guards-20261211-01",
+        keyword="gutter guards",
+        keyword_type="category",
+        cluster_role="core",
+        brand_deployment_recommendation={"mode": "multi-brand", "reason": "Broad intent."},
+        top_competitor="LeafFilter",
+        data_confidence="medium",
+        requires_human_review=False,
+    )
+    prompt = _prompt("doctrine", [pack])
+
+    assert "canonical_url MUST be an internal path" in prompt
+    assert "confidence MUST be a JSON number" in prompt
+    assert "brand MUST be exactly one of mastershield, kleangutter, mmgg, generic" in prompt
+    assert '"page_type": "pillar|cluster|local"' in prompt
