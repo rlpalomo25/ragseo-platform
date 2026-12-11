@@ -77,16 +77,16 @@ def run_agent_task(self, task_id: str, agent_type: str, input_data: dict):
         return {"task_id": str(task.id), "status": task.status}
 
 
-@celery_app.task(name="doctrine.reconcile", bind=True, soft_time_limit=2100, time_limit=2400)
+@celery_app.task(name="doctrine.reconcile", bind=True, soft_time_limit=3600, time_limit=3900)
 def reconcile_doctrine(self):
     """Scheduled task to reconcile doctrine DB with filesystem.
 
     A full library ingest embeds every new document's chunks and can run well
     past the global 600s/900s limits; when it is hard-killed mid-run the whole
     transaction rolls back, so the next hourly pass repeats the same work
-    forever (new doctrine — including Doc 114-KB — never lands). The larger
-    budget lets a first ingest finish; unchanged hourly passes still skip
-    quickly.
+    forever (new doctrine — including Doc 114-KB — never lands). The service
+    now commits each file, and the larger budget lets a first ingest finish in
+    one or two passes; unchanged hourly passes still skip quickly.
     """
     with session_scope() as db:
         try:

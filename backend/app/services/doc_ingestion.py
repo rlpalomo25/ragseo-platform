@@ -498,6 +498,11 @@ def reconcile_doctrine(db: DBSession) -> dict:
                     by_filename=by_filename,
                     by_number=by_number,
                 )
+            # Persist each file independently. A full library re-embed can run
+            # for longer than the task's time limit (53 changed docs ≈ 1,500
+            # chunks), and a hard kill used to roll the whole scan back — the
+            # same work then repeated every hour and never landed.
+            db.commit()
             if outcome == "updated":
                 stats["updated"] += 1
             elif outcome == "created":

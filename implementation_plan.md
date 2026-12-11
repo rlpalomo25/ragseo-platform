@@ -21,7 +21,7 @@ removed or replaced. No destructive migration will drop historical tables.
   quota/lock handling, and normalized query-intelligence persistence.
 - `backend/app/routers/serper.py` — admin status, queue/search, and report
   retrieval endpoints.
-- `backend/alembic/versions/0034_serper_query_intelligence.py` — normalized
+- `backend/alembic/versions/0035_serper_query_intelligence.py` — normalized
   Serper query/question/source snapshot tables and migration.
 - `backend/tests/test_serper.py` — client, normalization, approval gate,
   dedupe, error, and API tests.
