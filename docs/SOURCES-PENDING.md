@@ -157,6 +157,38 @@ no code change needed.
 Retired 2026-12-11, replaced by Serper.dev. Historical tables/models remain
 read-compatible; no routes, scheduler or UI. Do not re-enable.
 
+## Re-audit 2026-12-16 (later same day) — newly found breakage
+
+Live checks were run against dev and prod (config-only status is not proof of
+connectivity). GSC and GA4 were seeded + backfilled 28 days on prod and are
+healthy. The remaining breakage:
+
+- **Ahrefs — BROKEN (both machines):** key present but rejected.
+  `GET /v3/subscription-info/limits-and-usage` → `401 ["Error","Unauthorized"]`;
+  scheduled `rank_snapshot` runs failed `http_401` on 2026-12-07 and 2026-12-14;
+  zero snapshots stored. Path: verify/replace the API key in the Ahrefs
+  dashboard (Settings → API; confirm the plan includes API access), update
+  `AHREFS_API_KEY` in both `.env` files, recreate backend/workers. No code change.
+- **Visby — BROKEN (both machines):** OAuth refresh returns HTTP 400 —
+  `VisbyRefreshError: human re-authorisation is required` (failed run
+  2026-11-28; no successful sync since). Prod has 0 Visby projects/prompts.
+  Path: re-run the one-time consent (`backend/scripts/visby_oauth.py` —
+  `--auth-url-only`, approve in browser, `--code PASTE_CODE`), which rewrites
+  `/app/secrets/visby-oauth.json`; copy to prod `secrets/`; the Monday
+  07:00 `visby.project_sweep` then resumes.
+- **AlsoAsked — BROKEN (plan, both machines):** live key is accepted
+  (not 401) but search returns `402 insufficient_plan: upgrade to a Pro plan
+  to access the live API`. Zero searches stored. Path: upgrade the AlsoAsked
+  account to Pro (or use an `aa-sandbox-` key for sandbox-host testing).
+  No code change.
+- **SERP — verified WORKING:** Drive folder "Keyword Research" lists 216 files
+  recursively; auth and folder access are healthy on dev (prod shares the
+  credentials and folder id).
+- **Serper.dev — verified WORKING:** live search completed on dev
+  (2026-12-16, 8 results). No beat schedule exists for Serper/AlsoAsked/SERP —
+  they are admin-triggered by design, so zero prod rows means "never queued
+  yet", not broken.
+
 ## Decision needed from the account owner
 
 1. **DataForSEO:** create the account + $50 top-up and provide the API
