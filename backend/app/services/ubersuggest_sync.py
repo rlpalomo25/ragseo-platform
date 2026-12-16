@@ -215,7 +215,10 @@ def sync_mcp_report(
             db, source="ubersuggest", operation="mcp_report", params=params,
             endpoint=settings.ubersuggest_mcp_url or "mcp", property_ref=domain,
         )
-        client = client or UbersuggestMcpClient()
+        if client is None:
+            from app.services.ubersuggest_oauth import ubersuggest_token_provider
+
+            client = UbersuggestMcpClient(token_provider=ubersuggest_token_provider)
         try:
             result = client.call_tool(tool, {"domain": domain, "lang": lang, "loc_id": loc_id}, subject=domain)
             data = result["data"]
