@@ -14,6 +14,8 @@ import { SourceAlsoAskedCard } from "@/components/ingest/SourceAlsoAskedCard";
 import { SourceSerperCard } from "@/components/ingest/SourceSerperCard";
 import { SourceUbersuggestCard } from "@/components/ingest/SourceUbersuggestCard";
 import { SourceVisbyCard } from "@/components/ingest/SourceVisbyCard";
+import { SourceDataForSeoCard } from "@/components/ingest/SourceDataForSeoCard";
+import { SourceSerpCard } from "@/components/ingest/SourceSerpCard";
 import {
   useIngestStatus,
   runReingest,
@@ -109,6 +111,8 @@ function IngestContent() {
           <SourceSerperCard />
           <SourceAlsoAskedCard />
           <SourceUbersuggestCard />
+          <SourceDataForSeoCard />
+          <SourceSerpCard />
           <SourceVisbyCard />
         </>
       )}

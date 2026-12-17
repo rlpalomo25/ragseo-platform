@@ -46,6 +46,7 @@ const navGroups: NavDefinition[] = [
       { href: "/reporting/also-asked", label: "AlsoAsked", icon: "docs" },
       { href: "/reporting/serper", label: "Serper.dev", icon: "search" },
       { href: "/reporting/visby", label: "Visby", icon: "eye" },
+      { href: "/reporting/ubersuggest", label: "Ubersuggest", icon: "docs" },
     ],
   },
   {
