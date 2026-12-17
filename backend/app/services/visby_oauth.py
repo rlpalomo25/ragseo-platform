@@ -62,14 +62,15 @@ def _expired(payload: dict[str, Any]) -> bool:
 
 
 def _refresh(payload: dict[str, Any]) -> dict[str, Any]:
+    # Visby's token endpoint requires the RFC 8707 resource parameter on
+    # refresh and rejects requests that also carry a scope (verified live
+    # 2026-12-17: resource-only succeeds, scope variants return 400).
     data = {
         "grant_type": "refresh_token",
         "refresh_token": payload["refresh_token"],
         "client_id": payload["client_id"],
+        "resource": payload.get("resource") or "https://mcp.visby.ai/mcp",
     }
-    scope = payload.get("scope")
-    if scope:
-        data["scope"] = scope
     try:
         response = httpx.post(payload["token_endpoint"], data=data, timeout=30)
     except httpx.HTTPError as exc:

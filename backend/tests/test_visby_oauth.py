@@ -61,6 +61,8 @@ def test_refreshes_expired_token(isolated_token, monkeypatch):
     monkeypatch.setattr(visby_oauth.httpx, "post", fake_post)
     assert visby_token_provider() == "fresh"
     assert seen["data"]["grant_type"] == "refresh_token"
+    assert seen["data"]["resource"].startswith("https://")
+    assert "scope" not in seen["data"]  # token endpoint rejects scope+resource (live-verified)
     assert seen["data"]["refresh_token"] == "refresh"
     assert visby_token_provider() == "fresh"
     assert seen["data"]["refresh_token"] == "refresh"  # cache, no second call
