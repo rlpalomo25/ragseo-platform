@@ -66,6 +66,8 @@ def test_refreshes_expired_token(isolated_token, monkeypatch):
     assert seen["data"]["refresh_token"] == "refresh"
     assert ubersuggest_token_provider() == "fresh"
     assert seen["data"]["refresh_token"] == "refresh"  # cache, no second call
+    persisted = json.loads(isolated_token.read_text())
+    assert persisted["refresh_token"] == "rotated"  # write-back survives restarts
 
 
 def test_missing_token_is_actionable(isolated_token):

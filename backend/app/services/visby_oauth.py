@@ -5,9 +5,11 @@ The token JSON is produced once by ``scripts/visby_oauth.py`` using MCP OAuth
 that file and mints access tokens server-to-server; it never drives a browser,
 a session cookie, a CAPTCHA or 2FA.
 
-Refreshed tokens are cached in process memory. The cache is deliberately not
-written back to the read-only secrets mount; on restart the refresh token in
-the original file is used again.
+Refreshed tokens are cached in process memory and written back to the token
+file when the secrets mount is writable: the issuer rotates refresh tokens
+single-use, so memory-only caching strands the file's refresh token after a
+restart (observed live 2026-12-17). On a read-only mount the write-back is
+skipped silently and the in-memory cache still serves the current process.
 """
 
 from __future__ import annotations
@@ -91,6 +93,26 @@ def _refresh(payload: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
+def _persist(payload: dict[str, Any]) -> None:
+    """Best-effort write-back of rotated tokens.
+
+    Visby rotates refresh tokens single-use (verified live 2026-12-17), so a
+    refreshed token that only lives in process memory strands the on-disk
+    file's refresh token after a restart. Persist when the secrets mount is
+    writable; silently keep the in-memory cache when it is read-only.
+    """
+    path = _token_path()
+    tmp = f"{path}.tmp"
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2)
+            handle.write("\n")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def visby_token_provider(force_refresh: bool = False) -> str:
     """Return a bearer token for the Visby MCP client, refreshing when needed."""
     global _cache
@@ -99,4 +121,5 @@ def visby_token_provider(force_refresh: bool = False) -> str:
             _cache = _load()
         if force_refresh or _expired(_cache):
             _cache = _refresh(_cache)
+            _persist(_cache)
         return str(_cache["access_token"])

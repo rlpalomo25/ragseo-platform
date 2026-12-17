@@ -182,7 +182,7 @@ services:
     volumes:
       - ./backend/doctrine:/app/doctrine:ro
       # Vendor keys, mounted read-only. Empty on a fresh clone (all sources off).
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
       # Weekly external market-data exports (GSC/GA4/Ubersuggest/calls/leads).
       - ./09042026:/app/external:ro
       # Writable folder for website uploads (POST /api/ingest/external/upload).
@@ -228,7 +228,7 @@ services:
         condition: service_healthy
     volumes:
       - ./backend/doctrine:/app/doctrine:ro
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
       - ./09042026:/app/external:ro
       - ./external_uploads:/app/uploads/external
       # The worker runs the hourly doctrine.reconcile sweep and must see the
@@ -272,7 +272,7 @@ services:
       # Beat's entrypoint runs `alembic upgrade head`; without the migrations
       # mount it crash-loops whenever `app` is ahead of the baked image.
       - ./backend/alembic:/app/alembic:ro
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
     restart: unless-stopped
 
   frontend:

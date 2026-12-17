@@ -186,7 +186,7 @@ services:
     volumes:
       # Vendor credentials (GSC/GA4 service accounts, Ahrefs/AlsoAsked/MCP tokens).
       # The folder is empty on a fresh clone and is never baked into an image.
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
       # Writable folder for website uploads (POST /api/ingest/external/upload).
       # The baked /app/external copy stays read-only inside the image.
       - ./external_uploads:/app/uploads/external
@@ -248,7 +248,7 @@ services:
     # worker cannot see a single uploaded doctrine file and the sweep would mark
     # every one of them `missing` within the hour.
     volumes:
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
       - ./external_uploads:/app/uploads/external
       - ./doctrine_uploads:/app/uploads/doctrine
       # The worker must see the same tracked library the API serves, or the
@@ -300,7 +300,7 @@ services:
       DEFAULT_ADMIN_USERNAME: ${DEFAULT_ADMIN_USERNAME:-admin}
       DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-}
     volumes:
-      - ./secrets:/app/secrets:ro
+      - ./secrets:/app/secrets
     depends_on:
       db:
         condition: service_healthy

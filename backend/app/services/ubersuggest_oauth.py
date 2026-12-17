@@ -91,6 +91,20 @@ def _refresh(payload: dict[str, Any]) -> dict[str, Any]:
     return updated
 
 
+def _persist(payload: dict[str, Any]) -> None:
+    """Best-effort write-back of rotated tokens (see visby_oauth._persist)."""
+    path = _token_path()
+    tmp = f"{path}.tmp"
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2)
+            handle.write("\n")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def ubersuggest_token_provider(force_refresh: bool = False) -> str:
     """Return a bearer token for the Ubersuggest MCP client, refreshing when needed."""
     global _cache
@@ -99,4 +113,5 @@ def ubersuggest_token_provider(force_refresh: bool = False) -> str:
             _cache = _load()
         if force_refresh or _expired(_cache):
             _cache = _refresh(_cache)
+            _persist(_cache)
         return str(_cache["access_token"])
