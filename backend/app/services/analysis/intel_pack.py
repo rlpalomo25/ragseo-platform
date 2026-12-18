@@ -8,6 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from pydantic import ValidationError
+from sqlalchemy import text
 from sqlalchemy.orm import Session as DBSession
 
 from app.config import get_settings
@@ -271,6 +272,10 @@ def _generate_payload(
 
 def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | None:
     """Generate and persist exactly two validated packs for a completed run."""
+    # Intel Pack IDs are globally unique, while analysis runs can finish in
+    # parallel. Hold a transaction-scoped advisory lock across allocation and
+    # insert so two workers cannot both select the same free suffix.
+    db.execute(text("SELECT pg_advisory_xact_lock(hashtext('ragseo:intel_pack_generation'))"))
     signals = _candidates(db, run.id)
     today = date.today().isoformat()
     batch_number = _next_batch_number(db, today)
