@@ -30,6 +30,9 @@ class ThreadCreate(BaseModel):
     brand: str | None = None
     title: str | None = None
     job_id: UUID | None = None  # Zeus mission scope (optional)
+    run_id: UUID | None = None  # Zeus Analyst scope (optional, analyst only)
+    keyword: str | None = None
+    domain: str | None = None
 
 
 class MessageCreate(BaseModel):
@@ -92,11 +95,36 @@ def create_thread(
         if job.brand in chat_service.REAL_BRANDS:
             job_brand = job.brand
 
+    run_brand: str | None = None
+    if body.run_id is not None:
+        if body.job_id is not None:
+            raise HTTPException(status_code=400, detail="A thread cannot be scoped to both a job and a run.")
+        if body.agent_type != "analyst":
+            raise HTTPException(status_code=400, detail="Run scope is only for analyst threads.")
+        if not body.keyword:
+            raise HTTPException(status_code=400, detail="Run-scoped threads require a keyword.")
+        from app.models.analysis import AnalysisRun
+        from app.services.zeus import analyst_signal_for_run
+
+        if db.query(AnalysisRun).filter(AnalysisRun.id == body.run_id).first() is None:
+            raise HTTPException(status_code=404, detail="Analysis run not found")
+        signal = analyst_signal_for_run(db, body.run_id, body.keyword, body.domain)
+        if signal is None:
+            raise HTTPException(
+                status_code=404,
+                detail="No analyst signal for that keyword in that run.",
+            )
+        if signal.brand in chat_service.REAL_BRANDS:
+            run_brand = signal.brand
+
     thread = ChatThread(
         user_id=user.id,
         agent_type=body.agent_type,
-        brand=body.brand or job_brand,
+        brand=body.brand or job_brand or run_brand,
         job_id=body.job_id,
+        run_id=body.run_id,
+        keyword=body.keyword,
+        domain=body.domain,
         title=(body.title or "New chat")[:200],
     )
     db.add(thread)

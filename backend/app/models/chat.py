@@ -1,7 +1,7 @@
 """Conversational agent threads.
 
-A thread is one user's conversation with one agent profile (router / writer /
-auditor). Chat is read-only advisory except for the writer's explicit
+A thread is one user's conversation with one agent profile (analyst / router /
+writer / auditor). Chat is read-only advisory except for the writer's explicit
 ``create_writer_job`` action, which is only a proposal until the user confirms
 it through the dedicated endpoint. The stored action columns are what make the
 proposal tamper-proof: the confirm route reads the plan id from here, never
@@ -37,6 +37,16 @@ class ChatThread(Base):
         nullable=True,
         index=True,
     )
+    # Optional Zeus Analyst scope: the analysis run + keyword this Clio
+    # conversation explains. Set only for analyst threads created from a
+    # recommendation; mutually exclusive with job_id in the API layer.
+    run_id = Column(
+        Uuid(as_uuid=True),
+        nullable=True,
+        index=True,
+    )
+    keyword = Column(String(1024), nullable=True)
+    domain = Column(String(255), nullable=True)
     title = Column(String(200), nullable=False, default="New chat")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = Column(

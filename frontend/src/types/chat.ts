@@ -1,4 +1,4 @@
-export type ChatAgentType = "router" | "writer" | "auditor";
+export type ChatAgentType = "analyst" | "router" | "writer" | "auditor";
 
 export type ChatBrand = "mastershield" | "kleangutter" | "mmgg";
 
@@ -12,8 +12,11 @@ export interface ChatCitation {
 
 export interface ChatContextStatus {
   brand?: string | null;
-  brand_source?: "thread" | "message" | "job" | "none";
+  brand_source?: "thread" | "message" | "job" | "run" | "none";
   job_id?: string | null;
+  run_id?: string | null;
+  keyword?: string | null;
+  domain?: string | null;
   doctrine_docs?: string[];
   market_data?: boolean;
   learning?: boolean;
@@ -57,6 +60,9 @@ export interface ChatThread {
   agent_type: ChatAgentType;
   brand: string | null;
   job_id?: string | null;
+  run_id?: string | null;
+  keyword?: string | null;
+  domain?: string | null;
   title: string;
   created_at: string;
   updated_at: string;

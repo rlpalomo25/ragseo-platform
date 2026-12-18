@@ -51,6 +51,31 @@ No backend, migration, or API change; all approval gates remain enforced server-
 - Only an approved full plan may start a writer job; chat stays read-only advisory.
 - Secrets remain only in untracked `.env` / `secrets/`.
 
+## Ask Clio (Analyst)
+
+After an analysis run has stored its keyword signals, Zeus exposes **Ask Clio**
+on each recommendation and on the Analyst mission step. Clio is the Analyst
+LLM advisor, not the Router persona. Each conversation is bound to the exact
+`run_id + keyword + domain`, and the server injects the stored signal evidence,
+rank score, source metrics, flags, analyst insight, and analyst recommendation.
+Clio can explain or challenge the recorded judgement but cannot re-run the
+analysis, edit a score, approve a plan, or create a job. The Agents page also
+offers an unscoped Analyst profile for doctrine-level questions.
+
+The API is `POST /api/chat/threads` with:
+
+```json
+{
+  "agent_type": "analyst",
+  "run_id": "<analysis run id>",
+  "keyword": "gutter guard cost",
+  "domain": "mastershield.com"
+}
+```
+
+The server rejects missing or mismatched run/keyword signals rather than
+allowing a chat to claim context it does not have.
+
 ## Verification (dev, 2026-12-18)
 
 - `docker build ./frontend` — green (Next build = lint + type gate).

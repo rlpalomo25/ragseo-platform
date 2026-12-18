@@ -72,7 +72,7 @@ export interface ZeusStep {
   label: string;
   subtitle: string;
   status: ZeusStepStatus;
-  agent: "router" | "writer" | "auditor";
+  agent: "analyst" | "router" | "writer" | "auditor";
 }
 
 export interface ZeusRecommendation {

@@ -244,9 +244,15 @@ working tree was not modified.
 - `chat_threads` / `chat_messages` (migration `0032_chat`) persist one user's conversation
   with one agent profile. A thread is owned by its creator; every route filters by
   `user_id`, so another user's thread id returns `404`.
-- `services/agents/chat.py` is one shared service with three profiles: `router`, `writer`,
-  and `auditor`. The profiles differ in system prompt, governing-doc selection, and which
+- `services/agents/chat.py` is one shared service with four profiles: `analyst`, `router`,
+  `writer`, and `auditor`. The profiles differ in system prompt, governing-doc selection, and which
   context blocks they receive; retrieval, history, citations, and streaming are shared.
+- Analyst (Clio) threads are run-scoped by migration `0039_chat_thread_run_scope`: they
+  carry `run_id`, `keyword`, and `domain`, and the API verifies that the signal exists in
+  that run before creating the thread. The analyst context includes the complete stored
+  signal evidence and analyst recommendation/insight, so users can ask why a keyword was
+  ranked without mutating or re-running the analysis. Zeus exposes Clio on recommendation
+  cards and the Analyst mission step; the Agents page exposes the Analyst profile too.
 - Chat is read-only advisory. It never approves plans or mutates jobs. The only write it
   can prepare is the writer's `create_writer_job` proposal.
 - Each turn retrieves doctrine fresh. The retrieval query is the last three user turns

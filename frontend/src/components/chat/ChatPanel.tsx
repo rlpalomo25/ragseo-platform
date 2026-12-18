@@ -23,6 +23,7 @@ import type {
 } from "@/types/chat";
 
 const AGENTS: Array<{ value: ChatAgentType; label: string }> = [
+  { value: "analyst", label: "Analyst (Clio)" },
   { value: "router", label: "Router" },
   { value: "writer", label: "Writer" },
   { value: "auditor", label: "Auditor" },
@@ -36,6 +37,10 @@ const BRANDS: Array<{ value: ChatBrand | ""; label: string }> = [
 ];
 
 const SUGGESTIONS: Record<ChatAgentType, string[]> = {
+  analyst: [
+    "Why did you rank this keyword where you did?",
+    "Which evidence is strongest and weakest?",
+  ],
   router: [
     "How should I classify a pricing page for MasterShield?",
     "Which doctrine applies to a comparison page?",

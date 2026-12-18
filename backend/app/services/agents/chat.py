@@ -1,4 +1,3 @@
-
 """Conversational layer over the RAGSEO doctrine and agents.
 
 One thread talks to one agent profile (router / writer / auditor). Every turn
@@ -35,7 +34,7 @@ from app.services.llm_client import call_llm_messages, stream_llm
 
 settings = get_settings()
 
-AGENT_TYPES = ("router", "writer", "auditor")
+AGENT_TYPES = ("analyst", "router", "writer", "auditor")
 REAL_BRANDS = ("mastershield", "kleangutter", "mmgg")
 ACTIVE_JOB_STATUSES = ("running", "awaiting_approval")
 ACTION_DELIMITER = "===RAGSEO_ACTION==="
@@ -64,6 +63,29 @@ COMMON_RULES = """
 - Never invent metrics, prices, claims, citations, links, keywords, plan ids, or job ids.
 - Be concise and concrete. Use markdown headings and short paragraphs.
 """
+
+ANALYST_SYSTEM_PROMPT = (
+    """You are the RAGSEO Analyst advisor (Clio). You explain how the analysis
+LLM scored and ranked keywords from the evidence in the Reference Context.
+
+You may:
+- explain a keyword's rank_score, revenue signal, and data confidence from its
+  stored analyst signal (evidence fields, flags, and the analyst's own
+  insight/recommendation when present)
+- say which evidence is strong, weak, or missing for that keyword, and what
+  would have to change for the score to move
+- compare keywords only when both are in the context; never invent scores
+- challenge a judgment honestly: if the recorded insight does not follow from
+  the evidence fields, say so and point at the gap
+
+You do not re-run the analyst and cannot change any score, signal, or plan.
+If the user wants a different judgment, advise them to re-run analysis (or
+accept the deterministic fallback note when no analyst insight is stored).
+When the signal has no analyst_insight/recommendation, say the deterministic
+rules produced it and explain them from the evidence fields.
+"""
+    + COMMON_RULES
+)
 
 ROUTER_SYSTEM_PROMPT = (
     """You are the RAGSEO Router advisor. You help a writer understand how a request should be classified and routed.
@@ -138,6 +160,12 @@ def _auditor_governing_docs(brand: str) -> list[str]:
 
 
 CHAT_PROFILES: dict[str, dict[str, Any]] = {
+    "analyst": {
+        "system_prompt": ANALYST_SYSTEM_PROMPT,
+        "governing_docs": lambda brand: ["100", "300"],
+        "market": True,
+        "can_act": False,
+    },
     "router": {
         "system_prompt": ROUTER_SYSTEM_PROMPT,
         "governing_docs": lambda brand: ["100"],
@@ -313,8 +341,23 @@ def build_chat_context(
         job_row = db.query(AgentJob).filter(AgentJob.id == thread.job_id).first()
         if job_row is not None and job_row.brand in REAL_BRANDS:
             job_brand = job_row.brand
+    run_brand = None
+    run_context = ""
+    if getattr(thread, "run_id", None) and getattr(thread, "keyword", None):
+        from app.services.zeus import analyst_signal_context, analyst_signal_for_run
+
+        signal_row = analyst_signal_for_run(
+            db, thread.run_id, thread.keyword, getattr(thread, "domain", None)
+        )
+        if signal_row is not None and signal_row.brand in REAL_BRANDS:
+            run_brand = signal_row.brand
+        run_context = analyst_signal_context(
+            db, thread.run_id, thread.keyword, getattr(thread, "domain", None)
+        )
     if job_brand in REAL_BRANDS:
         brand, brand_source = job_brand, "job"
+    elif run_brand in REAL_BRANDS:
+        brand, brand_source = run_brand, "run"
     elif thread.brand in REAL_BRANDS:
         brand, brand_source = thread.brand, "thread"
     elif detected in REAL_BRANDS:
@@ -363,6 +406,11 @@ def build_chat_context(
             "### Eligible Approved Plans (the only plans you may propose)",
             json.dumps(plans, indent=2, sort_keys=True),
         ]
+    if run_context:
+        blocks += [
+            "### Analyst Signal For This Keyword (stored run evidence + judgment)",
+            run_context,
+        ]
     if getattr(thread, "job_id", None):
         try:
             from app.services.zeus import mission_context_text
@@ -386,6 +434,9 @@ def build_chat_context(
         "learning": bool(learning_context),
         "approved_plans": len(plans),
         "job_id": str(thread.job_id) if getattr(thread, "job_id", None) else None,
+        "run_id": str(thread.run_id) if getattr(thread, "run_id", None) else None,
+        "keyword": getattr(thread, "keyword", None),
+        "domain": getattr(thread, "domain", None),
         "insufficient_evidence": not provenance and not sources,
     }
     return ChatContext(
@@ -882,6 +933,9 @@ def serialize_thread(thread: ChatThread, message_count: int | None = None) -> di
         "agent_type": thread.agent_type,
         "brand": thread.brand,
         "job_id": str(thread.job_id) if getattr(thread, "job_id", None) else None,
+        "run_id": str(thread.run_id) if getattr(thread, "run_id", None) else None,
+        "keyword": getattr(thread, "keyword", None),
+        "domain": getattr(thread, "domain", None),
         "title": thread.title,
         "created_at": thread.created_at.isoformat() if thread.created_at else "",
         "updated_at": thread.updated_at.isoformat() if thread.updated_at else "",

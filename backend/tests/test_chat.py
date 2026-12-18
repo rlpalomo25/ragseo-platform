@@ -8,6 +8,7 @@ from uuid import UUID
 
 import pytest
 from app.models import ChatMessage, ChatThread
+from app.models.analysis import AnalysisKeywordSignal, AnalysisRun
 from app.models.audit import AuditLog
 from app.models.chunk import DocChunk
 from app.models.job import AgentJob
@@ -73,6 +74,53 @@ def test_plan_brand_casing_is_normalised(db_session, test_user):
     assert context.context_status["brand"] == "mastershield"
     assert context.context_status["approved_plans"] == 1
     assert context.context_status["doctrine_docs"] == []
+
+
+def test_analyst_chat_is_scoped_to_the_run_keyword_and_signal(db_session, test_user, doctrine_corpus):
+    from uuid import uuid4
+
+    run = AnalysisRun(
+        id=uuid4(),
+        status="completed",
+        started_by="test",
+        keyword_count=1,
+    )
+    db_session.add(run)
+    db_session.flush()
+    signal = AnalysisKeywordSignal(
+        id=uuid4(),
+        run_id=run.id,
+        keyword="gutter guard cost",
+        domain="mastershield.com",
+        brand="mastershield",
+        revenue_signal="high",
+        revenue_signal_reason="Measured demand and conversion evidence.",
+        data_confidence="high",
+        rank_score=87.5,
+        gsc_impressions=1200,
+        dataforseo_volume=500,
+        analyst_insight="Strong near-page-one opportunity.",
+        analyst_recommendation="Create a cost guide.",
+    )
+    db_session.add(signal)
+    thread = ChatThread(
+        user_id=test_user.id,
+        agent_type="analyst",
+        brand="mastershield",
+        run_id=run.id,
+        keyword=signal.keyword,
+        domain=signal.domain,
+    )
+    db_session.add(thread)
+    db_session.commit()
+
+    context = build_chat_context(db_session, thread, "Why did you rank this keyword here?")
+
+    assert "RAGSEO Analyst advisor" in context.system_prompt
+    assert "rank_score=87.5" in context.reference_context
+    assert "analyst_insight=Strong near-page-one opportunity." in context.reference_context
+    assert context.context_status["run_id"] == str(run.id)
+    assert context.context_status["keyword"] == "gutter guard cost"
 
 
 # -------------------------------------------------------------------- turns

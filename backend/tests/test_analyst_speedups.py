@@ -74,8 +74,10 @@ class _FakeSession:
 def test_run_analyst_batches_parallel_and_merges(monkeypatch):
     threads = set()
     lock = threading.Lock()
+    barrier = threading.Barrier(3)
 
     def fake_try(db, batch, domain, brand, priority, build_phase, domain_context=None, model=None):
+        barrier.wait(timeout=2)
         with lock:
             threads.add(threading.current_thread().name)
         return [

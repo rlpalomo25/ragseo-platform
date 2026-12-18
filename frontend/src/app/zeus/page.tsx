@@ -316,13 +316,19 @@ interface LocalMsg {
 
 function ZeusChat({
   jobId,
+  runId,
+  keyword,
+  domain,
   brand,
   agent,
   god,
   label,
   stepKey,
 }: {
-  jobId: string;
+  jobId: string | null;
+  runId?: string | null;
+  keyword?: string | null;
+  domain?: string | null;
   brand: string | null;
   agent: ChatAgentType;
   god: string;
@@ -356,7 +362,14 @@ function ZeusChat({
       if (!threadId) {
         const chatBrand: ChatBrand | null =
           brand === "mastershield" || brand === "kleangutter" || brand === "mmgg" ? brand : null;
-        const thread = await createChatThread(agent, chatBrand, jobId);
+        const thread = await createChatThread(
+          agent,
+          chatBrand,
+          jobId,
+          agent === "analyst" && runId && keyword
+            ? { runId, keyword, domain }
+            : null
+        );
         threadId = thread.id;
         threadsRef.current[agent] = threadId;
       }
@@ -540,11 +553,13 @@ function AnalysisProgressCard({ progress }: { progress: ZeusAnalysisProgress | n
 
 function RecommendationCard({
   rec,
+  runId,
   isAdmin,
   onChanged,
   onJobCreated,
 }: {
   rec: ZeusRecommendation;
+  runId: string | null;
   isAdmin: boolean;
   onChanged: () => Promise<unknown>;
   onJobCreated: (jobId: string) => void;
@@ -631,6 +646,19 @@ function RecommendationCard({
       {rec.analyst_recommendation && (
         <p className="mt-1 text-sm text-muted">{rec.analyst_recommendation}</p>
       )}
+      {rec.plan?.run_id || runId ? (
+        <ZeusChat
+          jobId={null}
+          runId={rec.plan?.run_id ?? runId}
+          keyword={rec.keyword}
+          domain={rec.domain}
+          brand={rec.brand}
+          agent="analyst"
+          god="Clio"
+          label="Analyst"
+          stepKey="analyst"
+        />
+      ) : null}
 
       <div className="mt-4 space-y-3 border-t border-line-soft pt-4">
         {error && (
@@ -917,6 +945,7 @@ function ZeusContent() {
             <RecommendationCard
               key={`${rec.domain}:${rec.keyword}`}
               rec={rec}
+              runId={recRun?.id ?? null}
               isAdmin={isAdmin}
               onChanged={async () => {
                 await mutateRecs();
@@ -986,7 +1015,20 @@ function ZeusContent() {
         );
       case "analyst":
         return analysis?.analyst_signal ? (
-          <FieldList title="Analyst signal for this keyword" data={analysis.analyst_signal} />
+          <div className="space-y-5">
+            <FieldList title="Analyst signal for this keyword" data={analysis.analyst_signal} />
+            <ZeusChat
+              jobId={null}
+              runId={analysis.run?.id}
+              keyword={String(analysis.analyst_signal.keyword ?? "")}
+              domain={String(analysis.analyst_signal.domain ?? "")}
+              brand={mission.job.brand}
+              agent="analyst"
+              god="Clio"
+              label="Analyst"
+              stepKey="analyst"
+            />
+          </div>
         ) : (
           <p className="text-sm text-muted">No analyst signal recorded for this keyword in the linked run.</p>
         );
@@ -1411,6 +1453,9 @@ function ZeusContent() {
               <ZeusChat
                 key={mission.job.id}
                 jobId={mission.job.id}
+                runId={undefined}
+                keyword={undefined}
+                domain={undefined}
                 brand={mission.job.brand}
                 agent={activeStep.agent}
                 god={activeStep.god}

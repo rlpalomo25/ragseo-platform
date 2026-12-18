@@ -32,14 +32,28 @@ export async function fetchChatThread(id: string): Promise<ChatThreadDetail> {
   return apiFetch<ChatThreadDetail>(`/api/chat/threads/${id}`);
 }
 
+export interface ChatRunScope {
+  runId: string;
+  keyword: string;
+  domain?: string | null;
+}
+
 export async function createChatThread(
   agentType: ChatAgentType,
   brand?: ChatBrand | null,
-  jobId?: string | null
+  jobId?: string | null,
+  runScope?: ChatRunScope | null
 ): Promise<ChatThread> {
   return apiFetch<ChatThread>("/api/chat/threads", {
     method: "POST",
-    body: JSON.stringify({ agent_type: agentType, brand: brand || null, job_id: jobId || null }),
+    body: JSON.stringify({
+      agent_type: agentType,
+      brand: brand || null,
+      job_id: jobId || null,
+      run_id: runScope?.runId || null,
+      keyword: runScope?.keyword || null,
+      domain: runScope?.domain || null,
+    }),
   });
 }
 

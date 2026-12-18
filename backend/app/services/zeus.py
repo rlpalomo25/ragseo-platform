@@ -33,19 +33,10 @@ def _iso(value: Any) -> str | None:
 
 
 def _stage_details(db: DBSession, job: AgentJob) -> list[dict[str, Any]]:
-    stages = (
-        db.query(JobStage)
-        .filter(JobStage.job_id == job.id)
-        .order_by(JobStage.sequence.asc())
-        .all()
-    )
+    stages = db.query(JobStage).filter(JobStage.job_id == job.id).order_by(JobStage.sequence.asc()).all()
     details = []
     for stage in stages:
-        task = (
-            db.query(AgentTask).filter(AgentTask.id == stage.task_id).first()
-            if stage.task_id
-            else None
-        )
+        task = db.query(AgentTask).filter(AgentTask.id == stage.task_id).first() if stage.task_id else None
         details.append(
             {
                 "id": str(stage.id),
@@ -150,11 +141,7 @@ def _analysis_for_plan(db: DBSession, plan: ExecutionPlanItem | None) -> dict[st
     router_row = next((d for d in router if (d.keyword or "").strip().lower() == keyword), None)
     # RouterDecisionBatch.run_id may not exist on older rows; fall back via intel batch link.
     if router_row is None and intel_row is not None:
-        alt = (
-            db.query(RouterDecision)
-            .filter(RouterDecision.intel_pack_id == intel_row.id)
-            .first()
-        )
+        alt = db.query(RouterDecision).filter(RouterDecision.intel_pack_id == intel_row.id).first()
         router_row = alt
     directive = (
         db.query(StrategicDirective)
@@ -177,25 +164,23 @@ def _analysis_for_plan(db: DBSession, plan: ExecutionPlanItem | None) -> dict[st
             if run
             else None
         ),
-        "analyst_signal": (
-            _row_text(
-                signal,
-                [
-                    "keyword", "domain", "brand", "revenue_signal", "data_confidence",
-                    "rank_score", "gsc_impressions", "gsc_clicks", "gsc_position",
-                ],
-            )
-            if signal
-            else None
-        ),
+        "analyst_signal": (_row_text(signal, ANALYST_SIGNAL_FIELDS) if signal else None),
         "intel_pack": (
             _row_text(
                 intel_row,
                 [
-                    "keyword", "keyword_type", "win_vector", "pillar_alignment",
-                    "cluster_role", "revenue_signal", "revenue_justification",
-                    "search_volume", "competitive_gap", "top_competitor",
-                    "data_confidence", "brand_deployment_recommendation",
+                    "keyword",
+                    "keyword_type",
+                    "win_vector",
+                    "pillar_alignment",
+                    "cluster_role",
+                    "revenue_signal",
+                    "revenue_justification",
+                    "search_volume",
+                    "competitive_gap",
+                    "top_competitor",
+                    "data_confidence",
+                    "brand_deployment_recommendation",
                     "requires_human_review",
                 ],
             )
@@ -206,10 +191,19 @@ def _analysis_for_plan(db: DBSession, plan: ExecutionPlanItem | None) -> dict[st
             _row_text(
                 router_row,
                 [
-                    "keyword", "intent", "buyer_state", "evaluation_state", "brand",
-                    "page_type", "deployment_mode", "deployment_reason",
-                    "canonical_url", "cannibalization_status", "next_agent",
-                    "confidence", "requires_human_review",
+                    "keyword",
+                    "intent",
+                    "buyer_state",
+                    "evaluation_state",
+                    "brand",
+                    "page_type",
+                    "deployment_mode",
+                    "deployment_reason",
+                    "canonical_url",
+                    "cannibalization_status",
+                    "next_agent",
+                    "confidence",
+                    "requires_human_review",
                 ],
             )
             if router_row
@@ -219,9 +213,14 @@ def _analysis_for_plan(db: DBSession, plan: ExecutionPlanItem | None) -> dict[st
             _row_text(
                 directive_row,
                 [
-                    "keyword", "directive_type", "business_objective",
-                    "target_audience", "evidence_requirements", "prohibited_claims",
-                    "content_angle", "primary_cta_intent",
+                    "keyword",
+                    "directive_type",
+                    "business_objective",
+                    "target_audience",
+                    "evidence_requirements",
+                    "prohibited_claims",
+                    "content_angle",
+                    "primary_cta_intent",
                 ],
             )
             if directive_row
@@ -261,19 +260,25 @@ def build_steps(
 
     steps = [
         {
-            "key": "analyst", "god": "Clio", "label": "Analyst",
+            "key": "analyst",
+            "god": "Clio",
+            "label": "Analyst",
             "subtitle": "Keyword evidence scored",
             "status": "unavailable" if analysis is None else present(analysis.get("analyst_signal")),
-            "agent": "router",
+            "agent": "analyst",
         },
         {
-            "key": "intel", "god": "Pythia", "label": "Intel Pack",
+            "key": "intel",
+            "god": "Pythia",
+            "label": "Intel Pack",
             "subtitle": "Doc 300 evidence pack",
             "status": "unavailable" if analysis is None else present(analysis.get("intel_pack")),
             "agent": "router",
         },
         {
-            "key": "router", "god": "Hermes", "label": "Router Decision",
+            "key": "router",
+            "god": "Hermes",
+            "label": "Router Decision",
             "subtitle": "Doc 306 routing",
             "status": (
                 present(analysis.get("router_decision"))
@@ -283,13 +288,17 @@ def build_steps(
             "agent": "router",
         },
         {
-            "key": "strategist", "god": "Athena", "label": "Strategist",
+            "key": "strategist",
+            "god": "Athena",
+            "label": "Strategist",
             "subtitle": "Doc 304 strategic directive",
             "status": "unavailable" if analysis is None else present(analysis.get("strategic_directive")),
             "agent": "router",
         },
         {
-            "key": "skeleton", "god": "Daedalus", "label": "Blueprint Skeleton",
+            "key": "skeleton",
+            "god": "Daedalus",
+            "label": "Blueprint Skeleton",
             "subtitle": "Doc 153 direction checkpoint",
             "status": (
                 "unavailable"
@@ -303,7 +312,9 @@ def build_steps(
             "agent": "router",
         },
         {
-            "key": "fullplan", "god": "Hephaestus", "label": "Full Plan",
+            "key": "fullplan",
+            "god": "Hephaestus",
+            "label": "Full Plan",
             "subtitle": "Doc 153 Phase 2 structured plan",
             "status": (
                 "unavailable"
@@ -317,23 +328,25 @@ def build_steps(
             "agent": "writer",
         },
         {
-            "key": "writer", "god": "Apollo", "label": "Writer Draft",
+            "key": "writer",
+            "god": "Apollo",
+            "label": "Writer Draft",
             "subtitle": "Draft from the approved plan",
             "status": _stage_status(writer),
             "agent": "writer",
         },
         {
-            "key": "auditor", "god": "Artemis", "label": "Auditor",
+            "key": "auditor",
+            "god": "Artemis",
+            "label": "Auditor",
             "subtitle": "Doc 328 gate review",
-            "status": (
-                "failed"
-                if verdict == "fail"
-                else _stage_status(auditor)
-            ),
+            "status": ("failed" if verdict == "fail" else _stage_status(auditor)),
             "agent": "auditor",
         },
         {
-            "key": "approval", "god": "Themis", "label": "Final Judgement",
+            "key": "approval",
+            "god": "Themis",
+            "label": "Final Judgement",
             "subtitle": "Your approval of the article",
             "status": (
                 "done"
@@ -347,7 +360,9 @@ def build_steps(
             "agent": "auditor",
         },
         {
-            "key": "export", "god": "Iris", "label": "Export",
+            "key": "export",
+            "god": "Iris",
+            "label": "Export",
             "subtitle": "Markdown out to WordPress",
             "status": "done" if job.status == "approved" else "pending",
             "agent": "auditor",
@@ -360,11 +375,7 @@ def mission_for_job(db: DBSession, job: AgentJob) -> dict[str, Any]:
     stages = _stage_details(db, job)
     plan_row = None
     if job.source_plan_id:
-        plan_row = (
-            db.query(ExecutionPlanItem)
-            .filter(ExecutionPlanItem.id == job.source_plan_id)
-            .first()
-        )
+        plan_row = db.query(ExecutionPlanItem).filter(ExecutionPlanItem.id == job.source_plan_id).first()
     plan = _plan_summary(db, plan_row)
     analysis = _analysis_for_plan(db, plan_row)
 
@@ -496,6 +507,80 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
     }
 
 
+ANALYST_SIGNAL_FIELDS = [
+    "keyword",
+    "domain",
+    "brand",
+    "revenue_signal",
+    "revenue_signal_reason",
+    "data_confidence",
+    "requires_human_review",
+    "flags",
+    "rank_score",
+    "gsc_impressions",
+    "gsc_clicks",
+    "gsc_ctr",
+    "gsc_position",
+    "gsc_pages",
+    "ga4_sessions",
+    "ga4_conversions",
+    "ga4_conversion_rate",
+    "dataforseo_volume",
+    "dataforseo_difficulty",
+    "dataforseo_cpc",
+    "dataforseo_trend",
+    "ahrefs_volume",
+    "ahrefs_difficulty",
+    "ubersuggest_volume",
+    "ubersuggest_difficulty",
+    "serp_page_type",
+    "serp_ai_overview",
+    "serp_our_position",
+    "serp_top_competitor",
+    "serp_question_count",
+    "visby_ai_visibility",
+    "visby_citation_count",
+    "leads_count",
+    "calls_count",
+    "analyst_recommendation",
+    "analyst_insight",
+]
+
+
+def analyst_signal_lines(signal: dict[str, Any]) -> str:
+    """One-line-per-field rendering of an analyst signal dict (nulls skipped)."""
+    parts = []
+    for field in ANALYST_SIGNAL_FIELDS:
+        value = signal.get(field)
+        if value is None or value == "":
+            continue
+        text = str(value)
+        if len(text) > 400:
+            text = text[:400] + "…"
+        parts.append(f"{field}={text}")
+    return "; ".join(parts)
+
+
+def analyst_signal_for_run(
+    db: DBSession, run_id: UUID, keyword: str, domain: str | None = None
+) -> AnalysisKeywordSignal | None:
+    query = db.query(AnalysisKeywordSignal).filter(
+        AnalysisKeywordSignal.run_id == run_id,
+        AnalysisKeywordSignal.keyword == (keyword or "").strip().lower(),
+    )
+    if domain:
+        query = query.filter(AnalysisKeywordSignal.domain == domain)
+    return query.first()
+
+
+def analyst_signal_context(db: DBSession, run_id: UUID, keyword: str, domain: str | None = None) -> str:
+    """Full evidence + judgment text for one keyword in one run (for Clio chat)."""
+    signal = analyst_signal_for_run(db, run_id, keyword, domain)
+    if signal is None:
+        return ""
+    return analyst_signal_lines(_row_text(signal, ANALYST_SIGNAL_FIELDS))
+
+
 def mission_context_text(db: DBSession, job_id: UUID) -> str:
     """Compact, prompt-ready summary of one job for Zeus-scoped chat."""
     job = db.query(AgentJob).filter(AgentJob.id == job_id).first()
@@ -515,21 +600,14 @@ def mission_context_text(db: DBSession, job_id: UUID) -> str:
             f"plan_status={plan.get('plan_status')} canonical_url={plan.get('canonical_url')}"
         )
         lines.append(f"- Skeleton H1: {(plan.get('skeleton') or {}).get('h1')}")
+        lines.append("- Skeleton H2 order: " + " > ".join(plan.get("skeleton", {}).get("h2_sections") or []))
         lines.append(
-            "- Skeleton H2 order: " + " > ".join(plan.get("skeleton", {}).get("h2_sections") or [])
-        )
-        lines.append(
-            "- Full plan H2 order: "
-            + " > ".join(plan.get("full_plan", {}).get("h2_sections") or [])
+            "- Full plan H2 order: " + " > ".join(plan.get("full_plan", {}).get("h2_sections") or [])
         )
     analysis = mission.get("analysis") or {}
     signal = analysis.get("analyst_signal") or {}
     if signal:
-        lines.append(
-            f"- Analyst signal: revenue={signal.get('revenue_signal')} "
-            f"confidence={signal.get('data_confidence')} impressions={signal.get('gsc_impressions')} "
-            f"clicks={signal.get('gsc_clicks')} position={signal.get('gsc_position')}"
-        )
+        lines.append("- Analyst signal: " + analyst_signal_lines(signal))
     for stage in mission["stages"]:
         lines.append(
             f"- Stage {stage['sequence']} {stage['agent_type']}: {stage['status']}"
