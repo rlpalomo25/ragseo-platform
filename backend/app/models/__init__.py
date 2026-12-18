@@ -49,6 +49,7 @@ from app.models.external import (
 from app.models.ga4 import Ga4Connection, Ga4DailyMetric, Ga4RealtimeSnapshot
 from app.models.gsc import GscProperty
 from app.models.learning import ContentPerformanceSnapshot, ContentPublication, LearningSignal
+from app.models.keyword_bundle import KeywordBundle, KeywordBundleMember
 from app.models.serper import SerperResult, SerperSearch
 from app.models.settings import AppSetting
 from app.models.ubersuggest import UbersuggestBacklink, UbersuggestKeyword, UbersuggestTopPage
@@ -114,6 +115,8 @@ __all__ = [
     "KeywordIdeaObservation",
     "LeadSummary",
     "LearningSignal",
+    "KeywordBundle",
+    "KeywordBundleMember",
     "MetricObservation",
     "PageMapEntry",
     "RouterDecision",

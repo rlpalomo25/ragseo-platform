@@ -643,6 +643,17 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
 
         db.commit()  # keyword signals are durable even if a later stage dies
 
+        # Build keyword bundles from the durable signals. LLM failures are
+        # isolated inside the bundler and use its deterministic fallback.
+        try:
+            from app.services.analysis.keyword_bundles import build_keyword_bundles
+
+            build_keyword_bundles(db, run)
+        except SoftTimeLimitExceeded:
+            raise
+        except Exception:
+            logger.exception("Keyword bundle generation failed for run %s", run_id)
+
         # ── Step 6: Executive summary ──
         summary_result = _try_run_summary(db, run, all_stored)
         if summary_result:

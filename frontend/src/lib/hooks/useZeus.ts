@@ -4,6 +4,7 @@ import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import type {
   ZeusAnalysisProgress,
+  ZeusKeywordBundlesResponse,
   ZeusJobSummary,
   ZeusMission,
   ZeusRecommendationsResponse,
@@ -60,6 +61,16 @@ export function useZeusAnalysisProgress() {
     }
   );
   return { progress: data ?? null, isLoading, mutate };
+}
+
+export function useZeusKeywordBundles(runId?: string | null) {
+  const query = runId ? `?run_id=${encodeURIComponent(runId)}` : "";
+  const { data, isLoading, mutate } = useSWR<ZeusKeywordBundlesResponse>(
+    `/api/zeus/keyword-bundles${query}`,
+    fetcher,
+    { refreshInterval: 30000, revalidateOnFocus: false }
+  );
+  return { run: data?.run ?? null, bundles: data?.bundles ?? [], isLoading, mutate };
 }
 
 export async function zeusCreateJobFromPlan(

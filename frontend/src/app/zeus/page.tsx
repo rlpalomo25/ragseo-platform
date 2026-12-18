@@ -14,6 +14,7 @@ import { createChatThread, streamChatMessage } from "@/lib/hooks/useChat";
 import { useJobs, jobAction } from "@/lib/hooks/useJobs";
 import {
   useZeusAnalysisProgress,
+  useZeusKeywordBundles,
   useZeusJobs,
   useZeusMission,
   useZeusRecommendations,
@@ -27,6 +28,7 @@ import { apiDownload } from "@/lib/api";
 import type { ChatAgentType, ChatBrand } from "@/types/chat";
 import type {
   ZeusAnalysisProgress,
+  ZeusKeywordBundle,
   ZeusMission,
   ZeusRecommendation,
   ZeusStep,
@@ -99,6 +101,93 @@ function formatRelative(iso: string | null | undefined): string {
   if (hours < 24) return `${hours} hr ago`;
   const days = Math.floor(hours / 24);
   return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+function KeywordBundlesCard({
+  bundles,
+  runCompletedAt,
+}: {
+  bundles: ZeusKeywordBundle[];
+  runCompletedAt: string | null;
+}) {
+  return (
+    <section aria-labelledby="zeus-keyword-bundles-heading" className="panel p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="zeus-keyword-bundles-heading" className="text-lg font-semibold text-ink">
+            Keyword bundles
+          </h2>
+          <p className="mt-1 max-w-3xl text-sm text-muted">
+            One main keyword per page, with related queries that share the same intent. Bundles are
+            generated from the latest analysis and remain subject to Page Map review.
+          </p>
+        </div>
+        <Badge variant="info">{bundles.length} bundles</Badge>
+      </div>
+      {runCompletedAt && (
+        <p className="mt-3 text-xs text-muted" role="status">
+          Analysis completed {formatRelative(runCompletedAt)}.
+        </p>
+      )}
+      {bundles.length === 0 ? (
+        <p className="mt-5 text-sm text-muted" role="status">
+          No keyword bundles are available yet. Complete an analysis run to build them.
+        </p>
+      ) : (
+        <ol className="mt-5 grid gap-4 xl:grid-cols-2">
+          {bundles.map((bundle) => (
+            <li key={bundle.id} className="rounded-lg border border-line bg-surface p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted">Main keyword</p>
+                  <h3 className="mt-1 text-base font-semibold text-ink">{bundle.main_keyword}</h3>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="default">{humanize(bundle.intent_family)}</Badge>
+                  <Badge variant={bundle.requires_human_review ? "warning" : "success"}>
+                    {statusLabel(bundle.page_map_status)}
+                  </Badge>
+                </div>
+              </div>
+              <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                <div>
+                  <dt className="text-muted">Confidence</dt>
+                  <dd className="font-medium text-ink">{statusLabel(bundle.confidence)}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Bundle score</dt>
+                  <dd className="font-medium text-ink">{bundle.bundle_score.toFixed(0)} / 100</dd>
+                </div>
+              </dl>
+              <div className="mt-4">
+                <h4 className="text-sm font-semibold text-ink">Cluster keywords</h4>
+                <ul className="mt-2 space-y-2">
+                  {bundle.members
+                    .filter((member) => member.role === "cluster")
+                    .map((member) => (
+                      <li key={member.keyword} className="flex items-start justify-between gap-3 text-sm">
+                        <span className="text-ink">{member.keyword}</span>
+                        <span className="shrink-0 text-xs text-muted">
+                          {Math.round(member.evidence_score * 100)}% match
+                        </span>
+                      </li>
+                    ))}
+                  {bundle.members.filter((member) => member.role === "cluster").length === 0 && (
+                    <li className="text-sm text-muted">No supporting keywords passed validation.</li>
+                  )}
+                </ul>
+              </div>
+              {bundle.requires_human_review && (
+                <p className="mt-4 text-xs font-medium text-warning" role="status">
+                  Review the Page Map before treating this bundle as a new page.
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 }
 
 function formatElapsed(totalSeconds: number): string {
@@ -623,6 +712,22 @@ function RecommendationCard({
          above, while each metric group uses a distinct color for faster scanning.
        </p>
 
+       <section className="mt-4 rounded-chip border border-accent/30 bg-accent/5 p-3" aria-label={`Clustering for ${rec.keyword}`}>
+         <h4 className="text-xs font-semibold uppercase tracking-wide text-accent">Clustering</h4>
+         <div className="mt-2 flex flex-wrap gap-2 text-xs">
+           <span className="rounded-chip border border-accent/30 bg-accent/10 px-2 py-1 font-semibold text-accent">
+             Role: {rec.cluster_role ? statusLabel(rec.cluster_role) : "Not assigned"}
+           </span>
+           <span className="rounded-chip border border-info/30 bg-info/10 px-2 py-1 font-semibold text-info">
+             Type: {rec.keyword_type ? statusLabel(rec.keyword_type) : "Not assigned"}
+           </span>
+         </div>
+         <p className="mt-2 text-sm text-ink">
+           <span className="font-semibold text-accent">Pillar alignment:</span>{" "}
+           {rec.pillar_alignment ?? "No Intel Pack clustering alignment is available yet."}
+         </p>
+       </section>
+
        <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
          <div>
            <dt className="text-xs font-medium text-muted">GSC impressions</dt>
@@ -807,6 +912,7 @@ function ZeusContent() {
   const isAdmin = user?.role === "admin";
   const { jobs, isLoading: jobsLoading, mutate: mutateJobs } = useZeusJobs(30);
   const { run: recRun, recommendations, mutate: mutateRecs } = useZeusRecommendations(10);
+  const { run: bundleRun, bundles } = useZeusKeywordBundles();
   const { progress: analysisProgress } = useZeusAnalysisProgress();
   const prevAnalysisStatus = useRef<string | null>(null);
   useEffect(() => {
@@ -983,6 +1089,10 @@ function ZeusContent() {
         </ol>
       )}
     </section>
+  );
+
+  const keywordBundlesSection = (
+    <KeywordBundlesCard bundles={bundles} runCompletedAt={bundleRun?.completed_at ?? null} />
   );
 
   const plan = mission?.plan ?? null;
@@ -1371,6 +1481,7 @@ function ZeusContent() {
   return (
     <div className="space-y-5">
       <AnalysisProgressCard progress={analysisProgress} />
+      {keywordBundlesSection}
       {recommendationsSection}
       {jobs.length === 0 ? (
         <p className="panel px-5 py-6 text-sm text-muted" role="status">

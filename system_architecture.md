@@ -327,6 +327,23 @@ working tree was not modified.
   returns `409`. The GET response overlays live item approval/Page Map state over the
   frozen validated payload so the UI never shows a stale approval.
 
+### Keyword bundle visibility in Zeus
+
+- Completed analysis runs persist `keyword_bundles` and
+  `keyword_bundle_members`. Each bundle has one `main_keyword`; supporting
+  `cluster` members are exact keywords from the same run.
+- Bundles are proposed through the existing LLM client, then validated against
+  known signals and intent-family rules. If the LLM is unavailable or returns
+  invalid JSON, deterministic lexical grouping is used and the bundle method is
+  recorded as `deterministic_fallback`.
+- The bundle score is an evidence score, not Google search volume. Missing
+  source metrics remain null. Bundles remain `review_required` until Page Map
+  ownership is explicitly resolved.
+- Zeus exposes the latest completed bundles through
+  `GET /api/zeus/keyword-bundles` and renders the main keyword, supporting
+  keywords, intent, confidence, evidence score, and review status above its
+  recommendation cards.
+
 ## Branding
 
 - User-facing product name is **Hephaestus: SEO Engine** (renamed from Odin on

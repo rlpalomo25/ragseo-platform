@@ -86,6 +86,9 @@ export interface ZeusRecommendation {
   requires_human_review: boolean;
   recommendation_tier: "conversion_signal" | "measured_demand" | "estimated_demand";
   recommendation_reason: string;
+  keyword_type: string | null;
+  cluster_role: string | null;
+  pillar_alignment: string | null;
   flags: string | null;
   gsc_impressions: number | null;
   gsc_clicks: number | null;
@@ -117,6 +120,42 @@ export interface ZeusRecommendationsResponse {
     summary: string | null;
   } | null;
   recommendations: ZeusRecommendation[];
+}
+
+export interface ZeusKeywordBundleMember {
+  keyword: string;
+  role: "main" | "cluster";
+  evidence_score: number;
+  evidence: string[];
+  rank_score: number | null;
+  search_volume: number | null;
+}
+
+export interface ZeusKeywordBundle {
+  id: string;
+  domain: string;
+  brand: string;
+  main_keyword: string;
+  intent_family: string;
+  page_type: string;
+  page_subtype: string;
+  bundle_score: number;
+  confidence: string;
+  page_map_status: string;
+  requires_human_review: boolean;
+  method: string;
+  evidence: Record<string, unknown>;
+  members: ZeusKeywordBundleMember[];
+}
+
+export interface ZeusKeywordBundlesResponse {
+  run: {
+    id: string;
+    status: string;
+    keyword_count: number;
+    completed_at: string | null;
+  } | null;
+  bundles: ZeusKeywordBundle[];
 }
 
 export interface ZeusAnalysisStage {

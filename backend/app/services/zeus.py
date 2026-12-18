@@ -444,6 +444,16 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
         .order_by(_Signal.rank_score.desc())
         .all()
     )
+    intel_rows = (
+        db.query(IntelPack)
+        .join(IntelPackBatch, IntelPack.batch_id == IntelPackBatch.id)
+        .filter(IntelPackBatch.run_id == run.id)
+        .all()
+    )
+    intel_by_keyword = {
+        (row.keyword or "").strip().lower(): row
+        for row in intel_rows
+    }
 
     def recommendation_tier(signal: _Signal) -> tuple[str, str]:
         leads = int(signal.leads_count or 0)
@@ -468,7 +478,7 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
     for signal in all_signals:
         tier, tier_reason = recommendation_tier(signal)
         if tier != "research_only":
-            ranked.append((signal, tier, tier_reason))
+            ranked.append((signal, tier, tier_reason, intel_by_keyword.get((signal.keyword or "").strip().lower())))
     signals = ranked[: max(1, min(limit, 50))]
 
     def plan_for(keyword: str) -> dict[str, Any] | None:
@@ -519,6 +529,9 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
                 "requires_human_review": bool(s.requires_human_review),
                 "recommendation_tier": tier,
                 "recommendation_reason": tier_reason,
+                "keyword_type": intel.keyword_type if intel else None,
+                "cluster_role": intel.cluster_role if intel else None,
+                "pillar_alignment": intel.pillar_alignment if intel else None,
                 "flags": s.flags,
                 "gsc_impressions": s.gsc_impressions,
                 "gsc_clicks": s.gsc_clicks,
@@ -530,7 +543,7 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
                 "analyst_insight": s.analyst_insight,
                 "plan": plan_for(s.keyword or ""),
             }
-            for s, tier, tier_reason in signals
+            for s, tier, tier_reason, intel in signals
         ],
     }
 
