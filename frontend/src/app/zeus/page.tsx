@@ -829,6 +829,8 @@ function ZeusContent() {
   const adminReasonId = useId();
   const missionAdminReasonId = useId();
   const elapsed = useElapsed(acting);
+  const stepPanelRef = useRef<HTMLElement>(null);
+  const revealStepRef = useRef(false);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -846,6 +848,15 @@ function ZeusContent() {
   }, [jobs, selectedJobId]);
 
   const { mission, mutate } = useZeusMission(selectedJobId);
+
+  useEffect(() => {
+    if (!revealStepRef.current || !mission) return;
+    revealStepRef.current = false;
+    const panel = stepPanelRef.current;
+    if (!panel) return;
+    panel.scrollIntoView({ block: "start", behavior: "auto" });
+    panel.querySelector<HTMLElement>("#zeus-step-heading")?.focus();
+  }, [mission, selectedStep]);
 
   const runGuarded = useCallback(
     async (label: string, fn: () => Promise<unknown>) => {
@@ -1396,7 +1407,10 @@ function ZeusContent() {
                   <button
                     type="button"
                     aria-current={activeStep?.key === step.key ? "step" : undefined}
-                    onClick={() => setSelectedStep(step.key)}
+                     onClick={() => {
+                       revealStepRef.current = true;
+                       setSelectedStep(step.key);
+                     }}
                     className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-chip px-3 py-2 text-left hover:bg-raised ${
                       activeStep?.key === step.key ? "bg-raised outline outline-1 outline-line" : ""
                     }`}
@@ -1418,10 +1432,18 @@ function ZeusContent() {
 
           <div className="space-y-5">
             {activeStep && (
-              <section className="panel p-6" aria-labelledby="zeus-step-heading">
+              <section
+                ref={stepPanelRef}
+                className="panel scroll-mt-24 p-6"
+                aria-labelledby="zeus-step-heading"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 id="zeus-step-heading" className="text-lg font-semibold text-ink">
+                    <h2
+                      id="zeus-step-heading"
+                      tabIndex={-1}
+                      className="text-lg font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
                       {activeStep.god} — {activeStep.label}
                     </h2>
                     <p className="mt-0.5 text-sm text-muted">{activeStep.subtitle}</p>
