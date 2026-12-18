@@ -8,6 +8,7 @@ import pytest
 from app.models import ExecutionPlanItem
 from app.schemas.execution_plan import DECISION_AXIS_PENDING, FullExecutionPlan
 from app.services.analysis.full_plan import (
+    _OUTPUT_TEMPLATE,
     DOCTRINE_GAP_NOTE,
     FullPlanGateError,
     _mechanical_errors,
@@ -662,3 +663,25 @@ def test_approve_full_approve_and_reject_cycle(client, admin_user, db_session):
     )
     assert approved.status_code == 200
     assert approved.json()["plan_status"] == "approved"
+
+
+def test_output_template_enumerates_schema_literals():
+    # Regression (live run 9551f424, 2026-12-17): the prompt named shapes
+    # but not the allowed literal values, so the LLM invented enum values
+    # (and added language_direction to secondary CTAs) and validation
+    # discarded the whole plan. The template must enumerate every literal
+    # set the schema enforces.
+    for needle in (
+        "engineering_insight|field_experience|data_backed",
+        "credibility|proof|myth_breaking|decision_reinforcement",
+        "education|comparison|conversion",
+        '"trust_level":"low|medium|high"',
+        "never add language_direction to them",
+        "first_time_buyer",
+        "source-of-truth",
+        "mechanism_explanation",
+        "Tension Reset",
+        "comparison_diagram",
+        '"definition" | "comparison" | "failure" | "mechanism"',
+    ):
+        assert needle in _OUTPUT_TEMPLATE, needle

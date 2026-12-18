@@ -166,12 +166,12 @@ Key shapes (see SYSTEM_SCHEMAS.md Section 3 for the full canonical detail):
 - citation_resource_assignments: [{"assignment_id","section","citation_block_id","doc_113_ref": null,"usage_note"}]
 - prebuilt_citation_blocks: [{"id","type","placement_section","canon_truth_ref": null,"answer_format_pattern","exact_statement"(<=4 sentences),"doc_113_refs":[],"brand_applies_to"}]
 - schema_plan: {"required_schemas":[{"type","placement","key_properties","purpose"}],"notes"}
-- trust_callout_plan: {"points":[{"id","placement":"early|mid|late","purpose","type","content_direction"}],"minimum_required"}
-- cta_plan: {"primary_cta":{"placement","type":"soft|medium|hard","intent","language_direction"},"secondary_ctas":[...]}
+- trust_callout_plan: {"points":[{"id","placement":"early|mid|late","purpose":"credibility|proof|myth_breaking|decision_reinforcement","type":"engineering_insight|field_experience|data_backed","content_direction"}],"minimum_required"}
+- cta_plan: {"primary_cta":{"placement","type":"soft|medium|hard","intent":"education|comparison|conversion","language_direction"},"secondary_ctas":[{"placement","type","intent"}]} — secondary_ctas items carry ONLY placement/type/intent; never add language_direction to them (validation rejects extra fields)
 - aegis_guardians: [{"name","problem","mechanism","outcome"}]
 - zero_click_element: {"type","description","placement"} or null
 - multi_version_plan: {"required","versions":[{"brand","role","tone_adjustment","emphasis_shift"}]} or null
-- execution_targets: {"min_citation_blocks","min_trust_points","min_ctas","trust_level","word_count_min","word_count_max","page_type_compliance"}
+- execution_targets: {"min_citation_blocks","min_trust_points","min_ctas","trust_level":"low|medium|high","word_count_min","word_count_max","page_type_compliance"}
 - internal_linking_plan: {"links":[{"placement","target_url","anchor_text","purpose"}],"minimum_required"} (minimum_required=2)
 - entity_enforcement: {"required_entities":[{"name","type","placement","reason"}]}
 - citation_priority: {"primary","secondary":[...]}
@@ -179,6 +179,25 @@ Key shapes (see SYSTEM_SCHEMAS.md Section 3 for the full canonical detail):
 - proof_entity_ownership: {"target_entity","preferred_stat_block"} or null
 - faq_section: [{"question","source","answer_direction","strategist_added"}]
 - doctrine_gaps: [strings — include the canon-gap note the constraints below require]
+
+Allowed literal values — use EXACTLY these strings for the named fields;
+any other value fails validation and the whole plan is discarded:
+- page_classification: "source-of-truth" | "brand-conversion"
+- brand_deployment.brands[].role: "authority" | "premium" | "conversion"
+- buyer_state.primary: "first_time_buyer" | "replacement_buyer" | "diagnostic_buyer" | "comparison_buyer"
+- structure.tldr.purpose: "curiosity_hook" | "problem_statement" | "decision_brief"
+- structure.h2_sections[].narrative_role and narrative_rationale.section_progression[].role:
+  "hook" | "problem_setup" | "mechanism_explanation" | "proof" | "objection_handling" | "conversion_close"
+- structure.h2_sections[].structural_layer: "Tension" | "Mechanism" | "Proof" | "Tension Reset" | "Authority" | "Resolution" | "CTA"
+- structure.h2_sections[].emotional_stage: "Clarity" | "Concern" | "Consequence" | "Reassurance" | "Control" | "Confidence" | "Action"
+- structure.h2_sections[].section_priority: "core" | "supporting" | "required" | "optional"
+- structure.h2_sections[].required_media[].type: "comparison_diagram" | "mechanism_cutaway" | "before_after" | "infographic" | "installation_photo" | "chart" | "diagnostic_illustration"; purpose: "explain" | "prove" | "persuade" | "break_tension"
+- structure.h2_sections[].competitor_handling.approach (when present): "describe_type_not_name" | "mechanism_gap" | "cost_comparison" | "omit"
+- citation_intent_map.blocks[].type and prebuilt_citation_blocks[].type: "definition" | "comparison" | "failure" | "mechanism"
+- schema_plan.required_schemas[].type: "FAQ" | "HowTo" | "Article" | "Product" | "LocalBusiness" | "BreadcrumbList" | "VideoObject"
+- zero_click_element.type (when present): "interactive_tool" | "hyperlocal_diagnostic" | "gated_data" | "faq_block"
+- entity_enforcement.required_entities[].type: "brand" | "product" | "technology" | "concept"
+- competitor_coverage_map[].point_type (when present): "solution_alternative"
 """
 
 
