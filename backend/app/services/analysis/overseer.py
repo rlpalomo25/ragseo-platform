@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session as DBSession
 from app.config import get_settings
 from app.models import AnalysisContext, AnalysisKeywordSignal, AnalysisRun, AnalystResultCache
 from app.services.analysis.fusion import KeywordSignal, fuse_sources
-from app.services.analysis.rules import score_signal
+from app.services.analysis.rules import compute_rank_score, score_signal
 from app.services.analysis.sources import ANALYSIS_DOMAINS, collect_all_sources
 
 logger = logging.getLogger(__name__)
@@ -103,21 +103,6 @@ def _signal_to_evidence(signal: KeywordSignal) -> dict:
     if signal.calls:
         evidence["calls"] = signal.calls
     return evidence
-
-
-def _compute_rank_score(
-    revenue_signal: str, data_confidence: str, flags: list[str], impressions: int,
-) -> float:
-    """Compute rank score from analyst output (same formula as rules.py)."""
-    score = 0.0
-    score += {"high": 50, "medium": 30, "low": 10, "conflicting": 5}.get(revenue_signal, 0)
-    score += {"high": 30, "medium": 18, "low": 6}.get(data_confidence, 0)
-    score += min(len(flags) * 4, 12)
-    if impressions >= 1000:
-        score += 8
-    elif impressions >= 100:
-        score += 4
-    return min(score, 100.0)
 
 
 def _try_analyst_batch(
@@ -581,10 +566,7 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
                 if keyword in priority and "priority_keyword" not in flags:
                     flags.append("priority_keyword")
 
-                impressions = int(signal.gsc.get("impressions") or 0)
-                rank_score = _compute_rank_score(
-                    rev_signal, confidence, flags, impressions,
-                )
+                rank_score = compute_rank_score(signal, rev_signal, confidence, flags)
 
                 flags_str = ",".join(flags) if flags else None
 

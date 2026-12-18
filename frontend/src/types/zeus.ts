@@ -84,6 +84,8 @@ export interface ZeusRecommendation {
   revenue_signal_reason: string;
   data_confidence: string;
   requires_human_review: boolean;
+  recommendation_tier: "conversion_signal" | "measured_demand" | "estimated_demand";
+  recommendation_reason: string;
   flags: string | null;
   gsc_impressions: number | null;
   gsc_clicks: number | null;

@@ -155,3 +155,16 @@ class TestScoreSignal:
         assert result["requires_human_review"] is False
         assert isinstance(result["rank_score"], float)
         assert result["rank_score"] > 0
+        assert result["recommendation_tier"] == "conversion_signal"
+
+    def test_low_evidence_is_research_only(self):
+        signal = KeywordSignal(
+            keyword="test",
+            domain="example.com",
+            brand="test",
+            gsc={"impressions": 2, "clicks": 0},
+        )
+
+        result = score_signal(signal)
+
+        assert result["recommendation_tier"] == "research_only"

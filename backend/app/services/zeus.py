@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.models.agent_task import AgentTask
 from app.models.job import AgentJob, JobStage
+from app.services.analysis.rules import MIN_RECOMMENDATION_IMPRESSIONS, MIN_RECOMMENDATION_VOLUME
 
 
 def _iso(value: Any) -> str | None:
@@ -437,13 +438,38 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
 
     from app.models import AnalysisKeywordSignal as _Signal
 
-    signals = (
+    all_signals = (
         db.query(_Signal)
         .filter(_Signal.run_id == run.id)
         .order_by(_Signal.rank_score.desc())
-        .limit(max(1, min(limit, 50)))
         .all()
     )
+
+    def recommendation_tier(signal: _Signal) -> tuple[str, str]:
+        leads = int(signal.leads_count or 0)
+        calls = int(signal.calls_count or 0)
+        clicks = int(signal.gsc_clicks or 0)
+        impressions = int(signal.gsc_impressions or 0)
+        volume = signal.dataforseo_volume or signal.ahrefs_volume or signal.ubersuggest_volume
+        if leads or calls:
+            return "conversion_signal", "Keyword-level leads or calls are recorded."
+        if clicks > 0 or impressions >= MIN_RECOMMENDATION_IMPRESSIONS:
+            return "measured_demand", (
+                f"Measured search demand: {impressions} impressions and {clicks} clicks."
+            )
+        if volume is not None and volume >= MIN_RECOMMENDATION_VOLUME:
+            return "estimated_demand", f"Estimated search volume: {int(volume)}."
+        return "research_only", (
+            "Insufficient demand evidence: fewer than 25 impressions, no clicks, "
+            "and no volume estimate of at least 100."
+        )
+
+    ranked = []
+    for signal in all_signals:
+        tier, tier_reason = recommendation_tier(signal)
+        if tier != "research_only":
+            ranked.append((signal, tier, tier_reason))
+    signals = ranked[: max(1, min(limit, 50))]
 
     def plan_for(keyword: str) -> dict[str, Any] | None:
         rows = (
@@ -491,6 +517,8 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
                 "revenue_signal_reason": s.revenue_signal_reason,
                 "data_confidence": s.data_confidence,
                 "requires_human_review": bool(s.requires_human_review),
+                "recommendation_tier": tier,
+                "recommendation_reason": tier_reason,
                 "flags": s.flags,
                 "gsc_impressions": s.gsc_impressions,
                 "gsc_clicks": s.gsc_clicks,
@@ -502,7 +530,7 @@ def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
                 "analyst_insight": s.analyst_insight,
                 "plan": plan_for(s.keyword or ""),
             }
-            for s in signals
+            for s, tier, tier_reason in signals
         ],
     }
 

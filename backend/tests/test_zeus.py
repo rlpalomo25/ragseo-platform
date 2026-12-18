@@ -176,6 +176,19 @@ def test_recommendations_rank_by_score_and_link_plan(client, db_session, test_us
         [
             signal("obscure keyword", 5.0, 10),
             signal(plan.keyword.lower(), 99.0, 9000),
+            AnalysisKeywordSignal(
+                id=uuid4(),
+                run_id=run.id,
+                keyword="no demand keyword",
+                domain="mastershield.com",
+                brand="mastershield",
+                gsc_impressions=2,
+                gsc_clicks=0,
+                revenue_signal="low",
+                revenue_signal_reason="Insufficient data.",
+                data_confidence="low",
+                rank_score=100.0,
+            ),
         ]
     )
     db_session.commit()
@@ -192,6 +205,8 @@ def test_recommendations_rank_by_score_and_link_plan(client, db_session, test_us
     assert recs[0]["plan"]["execution_plan_id"] == plan.execution_plan_id
     assert recs[0]["plan"]["has_full_plan"] is True
     assert recs[1]["plan"] is None
+    assert all(item["keyword"] != "no demand keyword" for item in recs)
+    assert recs[0]["recommendation_tier"] == "measured_demand"
 
 
 def _progress_run(db_session, status="running", with_signal=False, with_summary=False):

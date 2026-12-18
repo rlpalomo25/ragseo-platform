@@ -6,9 +6,13 @@ keyword (GA4 and lead summaries are domain-level in this platform), that fact
 lowers confidence instead of being guessed at.
 """
 
+import math
 from typing import Any
 
 from app.services.analysis.fusion import KeywordSignal
+
+MIN_RECOMMENDATION_IMPRESSIONS = 25
+MIN_RECOMMENDATION_VOLUME = 100
 
 
 def _has_conversion_data(signal: KeywordSignal) -> bool:
@@ -169,11 +173,44 @@ def compute_rank_score(
     score += min(len(flags) * 4, 12)
 
     impressions = int(signal.gsc.get("impressions") or 0)
-    if impressions >= 1000:
-        score += 8
-    elif impressions >= 100:
-        score += 4
+    clicks = int(signal.gsc.get("clicks") or 0)
+    volume = (
+        signal.dataforseo.get("volume")
+        or signal.ahrefs.get("volume")
+        or signal.ubersuggest.get("volume")
+        or 0
+    )
+    # Demand and measured traffic must matter. Previously one impression at
+    # position 10 scored the same as a genuinely useful near-page-one query.
+    score += min(math.log10(max(float(volume), 0) + 1) * 5, 20)
+    score += min(math.log10(impressions + 1) * 3, 12)
+    score += min(clicks * 2, 8)
     return min(score, 100.0)
+
+
+def recommendation_tier(signal: KeywordSignal) -> tuple[str, str]:
+    """Classify whether a keyword has enough evidence to enter article recommendations."""
+    leads = int(signal.leads.get("leads") or 0)
+    calls = int(signal.calls.get("calls") or 0)
+    clicks = int(signal.gsc.get("clicks") or 0)
+    impressions = int(signal.gsc.get("impressions") or 0)
+    volume = (
+        signal.dataforseo.get("volume")
+        or signal.ahrefs.get("volume")
+        or signal.ubersuggest.get("volume")
+    )
+    if leads or calls:
+        return "conversion_signal", "Keyword-level leads or calls are recorded."
+    if clicks > 0 or impressions >= MIN_RECOMMENDATION_IMPRESSIONS:
+        return "measured_demand", (
+            f"Measured search demand: {impressions} impressions and {clicks} clicks."
+        )
+    if volume is not None and float(volume) >= MIN_RECOMMENDATION_VOLUME:
+        return "estimated_demand", f"Estimated search volume: {int(volume)}."
+    return "research_only", (
+        "Insufficient demand evidence: fewer than 25 impressions, no clicks, "
+        "and no volume estimate of at least 100."
+    )
 
 
 def score_signal(signal: KeywordSignal) -> dict[str, Any]:
@@ -190,4 +227,6 @@ def score_signal(signal: KeywordSignal) -> dict[str, Any]:
         "requires_human_review": requires_review,
         "flags": ",".join(flags) if flags else None,
         "rank_score": rank_score,
+        "recommendation_tier": recommendation_tier(signal)[0],
+        "recommendation_reason": recommendation_tier(signal)[1],
     }
