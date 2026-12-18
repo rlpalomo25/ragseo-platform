@@ -75,6 +75,48 @@ export interface ZeusStep {
   agent: "router" | "writer" | "auditor";
 }
 
+export interface ZeusRecommendation {
+  keyword: string;
+  domain: string;
+  brand: string | null;
+  rank_score: number;
+  revenue_signal: string;
+  revenue_signal_reason: string;
+  data_confidence: string;
+  requires_human_review: boolean;
+  flags: string | null;
+  gsc_impressions: number | null;
+  gsc_clicks: number | null;
+  gsc_position: number | null;
+  dataforseo_volume: number | null;
+  dataforseo_difficulty: number | null;
+  dataforseo_cpc: number | null;
+  analyst_recommendation: string | null;
+  analyst_insight: string | null;
+  plan: {
+    execution_plan_id: string;
+    run_id: string | null;
+    plan_status: string;
+    human_approval_status: string;
+    page_map_status: string | null;
+    page_map_confirmed: boolean;
+    has_full_plan: boolean;
+    brand: string | null;
+    page_type: string | null;
+  } | null;
+}
+
+export interface ZeusRecommendationsResponse {
+  run: {
+    id: string;
+    status: string;
+    keyword_count: number;
+    completed_at: string | null;
+    summary: string | null;
+  } | null;
+  recommendations: ZeusRecommendation[];
+}
+
 export interface ZeusMission {
   job: {
     id: string;

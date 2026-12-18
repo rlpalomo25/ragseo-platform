@@ -408,6 +408,94 @@ def mission_for_job(db: DBSession, job: AgentJob) -> dict[str, Any]:
     }
 
 
+def recommendations(db: DBSession, limit: int = 10) -> dict[str, Any]:
+    """Analyst-first starting point: best keywords from the latest completed run.
+
+    Ranked by the signal rank_score (revenue/confidence/flags/impressions).
+    Each entry carries its execution plan when one exists so the UI can
+    walk it straight into skeleton/full-plan approval and writer creation.
+    """
+    run = (
+        db.query(AnalysisRun)
+        .filter(AnalysisRun.status == "completed")
+        .order_by(AnalysisRun.started_at.desc())
+        .first()
+    )
+    if run is None:
+        return {"run": None, "recommendations": []}
+
+    from app.models import AnalysisKeywordSignal as _Signal
+
+    signals = (
+        db.query(_Signal)
+        .filter(_Signal.run_id == run.id)
+        .order_by(_Signal.rank_score.desc())
+        .limit(max(1, min(limit, 50)))
+        .all()
+    )
+
+    def plan_for(keyword: str) -> dict[str, Any] | None:
+        rows = (
+            db.query(ExecutionPlanItem)
+            .filter(ExecutionPlanItem.keyword == keyword)
+            .order_by(ExecutionPlanItem.created_at.desc())
+            .all()
+        )
+        plan = next(
+            (p for p in rows if (p.keyword or "").strip().lower() == keyword.strip().lower()),
+            None,
+        )
+        if plan is None and rows:
+            plan = rows[0]
+        if plan is None:
+            return None
+        batch = db.query(ExecutionPlanBatch).filter(ExecutionPlanBatch.id == plan.batch_id).first()
+        return {
+            "execution_plan_id": plan.execution_plan_id,
+            "run_id": str(batch.run_id) if batch else None,
+            "plan_status": plan.plan_status,
+            "human_approval_status": plan.human_approval_status,
+            "page_map_status": plan.page_map_status,
+            "page_map_confirmed": bool(plan.page_map_confirmed),
+            "has_full_plan": plan.full_plan_payload is not None,
+            "brand": plan.brand,
+            "page_type": plan.page_type,
+        }
+
+    return {
+        "run": {
+            "id": str(run.id),
+            "status": run.status,
+            "keyword_count": run.keyword_count,
+            "completed_at": _iso(run.completed_at),
+            "summary": run.summary,
+        },
+        "recommendations": [
+            {
+                "keyword": s.keyword,
+                "domain": s.domain,
+                "brand": s.brand,
+                "rank_score": s.rank_score,
+                "revenue_signal": s.revenue_signal,
+                "revenue_signal_reason": s.revenue_signal_reason,
+                "data_confidence": s.data_confidence,
+                "requires_human_review": bool(s.requires_human_review),
+                "flags": s.flags,
+                "gsc_impressions": s.gsc_impressions,
+                "gsc_clicks": s.gsc_clicks,
+                "gsc_position": s.gsc_position,
+                "dataforseo_volume": s.dataforseo_volume,
+                "dataforseo_difficulty": s.dataforseo_difficulty,
+                "dataforseo_cpc": s.dataforseo_cpc,
+                "analyst_recommendation": s.analyst_recommendation,
+                "analyst_insight": s.analyst_insight,
+                "plan": plan_for(s.keyword or ""),
+            }
+            for s in signals
+        ],
+    }
+
+
 def mission_context_text(db: DBSession, job_id: UUID) -> str:
     """Compact, prompt-ready summary of one job for Zeus-scoped chat."""
     job = db.query(AgentJob).filter(AgentJob.id == job_id).first()

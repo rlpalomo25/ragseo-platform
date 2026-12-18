@@ -13,14 +13,16 @@ import { useJobs, jobAction } from "@/lib/hooks/useJobs";
 import {
   useZeusJobs,
   useZeusMission,
+  useZeusRecommendations,
   zeusApproveFullPlan,
   zeusApproveSkeleton,
+  zeusCreateJobFromPlan,
   zeusGenerateFullPlan,
   zeusRejectSkeleton,
 } from "@/lib/hooks/useZeus";
 import { apiDownload } from "@/lib/api";
 import type { ChatAgentType, ChatBrand } from "@/types/chat";
-import type { ZeusMission, ZeusStep } from "@/types/zeus";
+import type { ZeusMission, ZeusRecommendation, ZeusStep } from "@/types/zeus";
 
 function stepVariant(status: string): ChipVariant {
   switch (status) {
@@ -226,6 +228,202 @@ function ZeusChat({
   );
 }
 
+function RecommendationCard({
+  rec,
+  isAdmin,
+  onChanged,
+  onJobCreated,
+}: {
+  rec: ZeusRecommendation;
+  isAdmin: boolean;
+  onChanged: () => Promise<unknown>;
+  onJobCreated: (jobId: string) => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const plan = rec.plan;
+
+  async function act(label: string, fn: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await fn();
+      setNotice(`${label} done.`);
+      await onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${label} failed.`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const needsConfirm = Boolean(
+    plan && ["review_required", "cannibalization_risk"].includes(plan.page_map_status ?? "")
+  );
+
+  return (
+    <li className="panel p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="text-base font-semibold text-ink">{rec.keyword}</h3>
+          <p className="mt-0.5 text-xs text-muted">
+            {rec.domain} · {rec.brand ?? "—"} · rank score {rec.rank_score.toFixed(1)} ·{" "}
+            {rec.revenue_signal} revenue · {rec.data_confidence} confidence
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge variant={rec.revenue_signal === "high" ? "success" : rec.revenue_signal === "medium" ? "info" : "warning"}>
+            {rec.revenue_signal}
+          </Badge>
+          {plan ? (
+            <Badge variant="info">{plan.plan_status.replace(/_/g, " ")}</Badge>
+          ) : (
+            <Badge variant="warning">no plan yet</Badge>
+          )}
+        </div>
+      </div>
+
+      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <div>
+          <dt className="text-xs font-medium text-muted">GSC impressions</dt>
+          <dd className="mt-0.5 text-ink">{rec.gsc_impressions?.toLocaleString() ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted">GSC clicks / position</dt>
+          <dd className="mt-0.5 text-ink">
+            {rec.gsc_clicks ?? "—"} / {rec.gsc_position?.toFixed(1) ?? "—"}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-muted">DataForSEO volume / difficulty</dt>
+          <dd className="mt-0.5 text-ink">
+            {rec.dataforseo_volume?.toLocaleString() ?? "—"} / {rec.dataforseo_difficulty ?? "—"}
+          </dd>
+        </div>
+      </dl>
+
+      {rec.analyst_insight && <p className="mt-3 text-sm text-ink">{rec.analyst_insight}</p>}
+      {rec.analyst_recommendation && (
+        <p className="mt-1 text-sm text-muted">{rec.analyst_recommendation}</p>
+      )}
+
+      <div className="mt-4 space-y-3 border-t border-line-soft pt-4">
+        {error && (
+          <p className="text-sm font-medium text-danger" role="alert">{error}</p>
+        )}
+        {notice && (
+          <p className="text-sm text-success" role="status">{notice}</p>
+        )}
+        {!plan && (
+          <p className="text-sm text-muted">
+            No execution plan exists for this keyword yet — it enters planning when the next
+            analysis run builds its directives.{" "}
+            <a className="text-accent underline underline-offset-2" href="/analysis">
+              Open latest analysis
+            </a>
+          </p>
+        )}
+        {plan?.plan_status === "skeleton" && (
+          <>
+            {needsConfirm && (
+              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+                <input
+                  type="checkbox"
+                  className="h-5 w-5 accent-accent"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                />
+                I confirm the Page Map resolution for this keyword
+              </label>
+            )}
+            {isAdmin ? (
+              <Button
+                loading={busy}
+                disabled={needsConfirm && !confirmed}
+                onClick={() =>
+                  act("Skeleton approval", () =>
+                    zeusApproveSkeleton(plan.run_id ?? "", plan.execution_plan_id, confirmed)
+                  )
+                }
+              >
+                Approve skeleton
+              </Button>
+            ) : (
+              <p className="text-sm text-muted">Skeleton approval requires an admin.</p>
+            )}
+          </>
+        )}
+        {plan?.plan_status === "skeleton_approved" && !plan.has_full_plan && (
+          <>
+            {isAdmin ? (
+              <Button
+                loading={busy}
+                onClick={() =>
+                  act("Full-plan generation", () =>
+                    zeusGenerateFullPlan(plan.run_id ?? "", plan.execution_plan_id)
+                  )
+                }
+              >
+                Generate full plan
+              </Button>
+            ) : (
+              <p className="text-sm text-muted">Full-plan generation requires an admin.</p>
+            )}
+          </>
+        )}
+        {plan?.plan_status === "pending_sot" && (
+          <>
+            {isAdmin ? (
+              <Button
+                loading={busy}
+                onClick={() =>
+                  act("Full-plan approval", () =>
+                    zeusApproveFullPlan(plan.run_id ?? "", plan.execution_plan_id, "approve")
+                  )
+                }
+              >
+                Approve full plan
+              </Button>
+            ) : (
+              <p className="text-sm text-muted">Full-plan approval requires an admin.</p>
+            )}
+          </>
+        )}
+        {plan?.plan_status === "skeleton_approved" && plan.has_full_plan && (
+          <p className="text-sm text-muted">
+            Full plan generated — approve it in the Analysis execution-plans view, then start the writer draft here.
+          </p>
+        )}
+        {plan?.plan_status === "approved" && (
+          <Button
+            loading={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                const created = await zeusCreateJobFromPlan(plan.run_id ?? "", plan.execution_plan_id);
+                onJobCreated(created.job_id);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : "Could not start the writer draft.");
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Start writer draft — Apollo writes
+          </Button>
+        )}
+        {plan?.plan_status === "rejected" && (
+          <p className="text-sm text-muted">This plan was rejected. Pick another keyword or re-run analysis.</p>
+        )}
+      </div>
+    </li>
+  );
+}
+
 export default function ZeusPage() {
   return (
     <AppShell
@@ -241,7 +439,8 @@ export default function ZeusPage() {
 function ZeusContent() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
-  const { jobs, isLoading: jobsLoading } = useZeusJobs(30);
+  const { jobs, isLoading: jobsLoading, mutate: mutateJobs } = useZeusJobs(30);
+  const { run: recRun, recommendations, mutate: mutateRecs } = useZeusRecommendations(10);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [selectedStep, setSelectedStep] = useState<string>("overview");
   const [pageMapConfirmed, setPageMapConfirmed] = useState(false);
@@ -292,14 +491,47 @@ function ZeusContent() {
     );
   }
 
-  if (!selectedJobId || jobs.length === 0) {
-    return (
-      <p className="panel px-5 py-8 text-sm text-muted" role="status">
-        No articles exist yet. Create one from Analysis (approved plan → Start writer draft) or the Jobs page,
-        then return to Zeus to follow it step by step.
-      </p>
-    );
-  }
+  const recommendationsSection = (
+    <section aria-labelledby="zeus-recommendations-heading" className="space-y-4">
+      <div>
+        <h2 id="zeus-recommendations-heading" className="text-lg font-semibold text-ink">
+          Clio recommends — start from the Analyst&apos;s best keywords
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          {recRun
+            ? `Ranked from the latest completed analysis (${recRun.keyword_count} keywords${
+                recRun.completed_at ? `, completed ${new Date(recRun.completed_at).toLocaleString()}` : ""
+              }). Pick one — approve its plan here, then Apollo writes.`
+            : "No completed analysis run yet. Run one from the Analysis page and its best keywords will appear here."}
+        </p>
+      </div>
+      {recommendations.length === 0 ? (
+        <p className="panel px-5 py-6 text-sm text-muted" role="status">
+          No ranked keywords available yet.
+        </p>
+      ) : (
+        <ol className="space-y-4">
+          {recommendations.map((rec) => (
+            <RecommendationCard
+              key={`${rec.domain}:${rec.keyword}`}
+              rec={rec}
+              isAdmin={isAdmin}
+              onChanged={async () => {
+                await mutateRecs();
+                await mutateJobs();
+              }}
+              onJobCreated={(jobId) => {
+                setSelectedJobId(jobId);
+                setSelectedStep("writer");
+                setNotice("Writer draft started — Apollo is writing. Follow the mission below.");
+                void mutateJobs();
+              }}
+            />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
 
   const plan = mission?.plan ?? null;
   const runId = plan?.run_id ?? "";
@@ -580,6 +812,13 @@ function ZeusContent() {
 
   return (
     <div className="space-y-5">
+      {recommendationsSection}
+      {jobs.length === 0 ? (
+        <p className="panel px-5 py-6 text-sm text-muted" role="status">
+          No articles in flight yet — pick a recommended keyword above and start its writer draft,
+          or create one from Analysis / Jobs and it will appear here.
+        </p>
+      ) : (
       <div className="max-w-xl">
         <label htmlFor="zeus-job-picker" className="block text-sm font-medium text-ink">
           Article (job)
@@ -602,8 +841,9 @@ function ZeusContent() {
           ))}
         </select>
       </div>
+      )}
 
-      {!mission ? (
+      {!selectedJobId ? null : !mission ? (
         <div className="flex justify-center py-12">
           <Spinner size="lg" />
         </div>

@@ -127,6 +127,45 @@ def test_chat_thread_job_scope_injects_mission_context(client, db_session, test_
     assert "Latest audit verdict: pass" in text
 
 
+def test_recommendations_rank_by_score_and_link_plan(client, db_session, test_user):
+    from uuid import uuid4
+
+    from app.models.analysis import AnalysisKeywordSignal
+
+    run, plan = _approved_plan(db_session)
+    run.status = "completed"
+    db_session.commit()
+
+    def signal(keyword, rank_score, impressions):
+        return AnalysisKeywordSignal(
+            id=uuid4(), run_id=run.id, keyword=keyword, domain="mastershield.com",
+            brand="mastershield", gsc_impressions=impressions, gsc_clicks=10,
+            gsc_position=6.0, dataforseo_volume=5000, dataforseo_difficulty=20.0,
+            revenue_signal="medium", revenue_signal_reason="Measured traffic exists.",
+            data_confidence="high", rank_score=rank_score,
+            analyst_insight="Strong near-page-1 candidate.",
+        )
+
+    db_session.add_all([
+        signal("obscure keyword", 5.0, 10),
+        signal(plan.keyword.lower(), 99.0, 9000),
+    ])
+    db_session.commit()
+
+    login(client, "testwriter", "secret123")
+    response = client.get("/api/zeus/recommendations?limit=10")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["run"]["id"] == str(run.id)
+    recs = body["recommendations"]
+    assert recs[0]["keyword"] == plan.keyword.lower()
+    assert recs[0]["rank_score"] == 99.0
+    assert recs[0]["analyst_insight"] == "Strong near-page-1 candidate."
+    assert recs[0]["plan"]["execution_plan_id"] == plan.execution_plan_id
+    assert recs[0]["plan"]["has_full_plan"] is True
+    assert recs[1]["plan"] is None
+
+
 def test_chat_thread_unknown_job_is_404(client, db_session, test_user):
     login(client, "testwriter", "secret123")
     response = client.post(

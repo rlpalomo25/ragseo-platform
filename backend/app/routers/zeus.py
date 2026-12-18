@@ -9,7 +9,7 @@ from app.database import get_db
 from app.dependencies import require_writer
 from app.models.job import AgentJob
 from app.models.user import User
-from app.services.zeus import mission_for_job
+from app.services.zeus import mission_for_job, recommendations
 
 router = APIRouter()
 
@@ -40,6 +40,15 @@ def list_zeus_jobs(
             for job in jobs
         ]
     }
+
+
+@router.get("/zeus/recommendations")
+def get_zeus_recommendations(
+    limit: int = Query(10, ge=1, le=50),
+    user: User = Depends(require_writer),
+    db: DBSession = Depends(get_db),
+):
+    return recommendations(db, limit=limit)
 
 
 @router.get("/zeus/jobs/{job_id}")
