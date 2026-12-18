@@ -597,7 +597,9 @@ function RecommendationCard({
     <li className="panel p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold text-ink">{rec.keyword}</h3>
+           <h3 className="inline-flex rounded-chip border border-accent/40 bg-accent/10 px-3 py-2 text-lg font-bold text-accent">
+             {rec.keyword}
+           </h3>
           <p className="mt-0.5 text-xs text-muted">
             {rec.domain} · {rec.brand ?? "—"} · rank score {rec.rank_score.toFixed(1)} ·{" "}
             {rec.revenue_signal} revenue · {rec.data_confidence} confidence
@@ -613,24 +615,32 @@ function RecommendationCard({
             <Badge variant="warning">no plan yet</Badge>
           )}
         </div>
-      </div>
+       </div>
 
-      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt className="text-xs font-medium text-muted">GSC impressions</dt>
-          <dd className="mt-0.5 text-ink">{rec.gsc_impressions?.toLocaleString() ?? "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-muted">GSC clicks / position</dt>
-          <dd className="mt-0.5 text-ink">
-            {rec.gsc_clicks ?? "—"} / {rec.gsc_position?.toFixed(1) ?? "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-muted">DataForSEO volume / difficulty</dt>
-          <dd className="mt-0.5 text-ink">
-            {rec.dataforseo_volume?.toLocaleString() ?? "—"} / {rec.dataforseo_difficulty ?? "—"}
-          </dd>
+       <p className="mt-3 rounded-chip border border-info/30 bg-info/10 px-3 py-2 text-sm text-ink" role="note">
+         <span className="font-semibold text-info">Evidence note:</span>{" "}
+         These are the stored search signals Clio used for this recommendation. The keyword is highlighted
+         above, while each metric group uses a distinct color for faster scanning.
+       </p>
+
+       <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+         <div>
+           <dt className="text-xs font-medium text-muted">GSC impressions</dt>
+           <dd className="mt-1 inline-flex rounded-chip border border-info/30 bg-info/10 px-2 py-1 font-semibold text-info">
+             {rec.gsc_impressions?.toLocaleString() ?? "—"}
+           </dd>
+         </div>
+         <div>
+           <dt className="text-xs font-medium text-muted">GSC clicks / position</dt>
+           <dd className="mt-1 inline-flex rounded-chip border border-accent/30 bg-accent/10 px-2 py-1 font-semibold text-accent">
+             {rec.gsc_clicks ?? "—"} / {rec.gsc_position?.toFixed(1) ?? "—"}
+           </dd>
+         </div>
+         <div>
+           <dt className="text-xs font-medium text-muted">DataForSEO volume / difficulty</dt>
+           <dd className="mt-1 inline-flex rounded-chip border border-success/30 bg-success/10 px-2 py-1 font-semibold text-success">
+             {rec.dataforseo_volume?.toLocaleString() ?? "—"} / {rec.dataforseo_difficulty ?? "—"}
+           </dd>
         </div>
       </dl>
 
