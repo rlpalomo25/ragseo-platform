@@ -13,7 +13,10 @@ If the LLM is unavailable (no API key, timeout, etc.), falls back to
 the deterministic rule engine so analysis never silently fails.
 """
 
+import hashlib
+import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
@@ -22,7 +25,7 @@ from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy.orm import Session as DBSession
 
 from app.config import get_settings
-from app.models import AnalysisContext, AnalysisKeywordSignal, AnalysisRun
+from app.models import AnalysisContext, AnalysisKeywordSignal, AnalysisRun, AnalystResultCache
 from app.services.analysis.fusion import KeywordSignal, fuse_sources
 from app.services.analysis.rules import score_signal
 from app.services.analysis.sources import ANALYSIS_DOMAINS, collect_all_sources
@@ -125,6 +128,7 @@ def _try_analyst_batch(
     priority: set[str],
     build_phase: int,
     domain_context: dict | None = None,
+    model: str | None = None,
 ) -> list[dict] | None:
     """Try to get analyst LLM results for a batch. Returns None on failure."""
     settings = get_settings()
@@ -143,6 +147,7 @@ def _try_analyst_batch(
             priority_keywords=priority,
             build_phase=build_phase,
             domain_context=domain_context,
+            model=model,
         )
         # Convert to dicts for the overseer
         return [r.model_dump() for r in results]
@@ -155,6 +160,159 @@ def _try_analyst_batch(
             domain, len(batch), exc,
         )
         return None
+
+
+def _analyst_cache_key(
+    *,
+    domain: str,
+    brand: str,
+    keyword: str,
+    evidence: dict,
+    is_priority: bool,
+    build_phase: int,
+    domain_context: dict | None,
+    model: str,
+) -> str:
+    """Fingerprint of every input that shapes one keyword's Analyst result."""
+    canonical = json.dumps(
+        {
+            "domain": domain,
+            "brand": brand,
+            "keyword": keyword.strip().lower(),
+            "evidence": evidence,
+            "priority": bool(is_priority),
+            "build_phase": build_phase,
+            "domain_context": domain_context or {},
+            "model": model,
+        },
+        sort_keys=True,
+        default=str,
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def _analyst_cache_lookup(
+    db: DBSession, keys: dict[str, str]
+) -> dict[str, dict]:
+    """Return {lowercase keyword: cached result} for fingerprint hits."""
+    if not keys:
+        return {}
+    rows = (
+        db.query(AnalystResultCache)
+        .filter(AnalystResultCache.cache_key.in_(list(keys.values())))
+        .all()
+    )
+    by_key = {row.cache_key: row for row in rows}
+    return {
+        keyword: by_key[key].result
+        for keyword, key in keys.items()
+        if key in by_key
+    }
+
+
+def _analyst_cache_store(
+    db: DBSession,
+    *,
+    domain: str,
+    items: dict[str, tuple[str, dict]],
+    model: str,
+) -> None:
+    """Upsert fresh Analyst results so later runs can reuse them."""
+    for keyword, (cache_key, result) in items.items():
+        row = (
+            db.query(AnalystResultCache)
+            .filter_by(cache_key=cache_key)
+            .one_or_none()
+        )
+        if row is None:
+            row = AnalystResultCache(
+                id=uuid4(), cache_key=cache_key, domain=domain,
+                keyword=keyword, model=model, result=result,
+            )
+            db.add(row)
+        else:
+            row.result = result
+            row.model = model
+            row.keyword = keyword
+    db.commit()
+
+
+def _triage_select(
+    evidence_list: list[tuple[str, Any, dict]],
+    priority: set[str],
+    cap: int,
+) -> set[str]:
+    """Pick which keywords get an LLM Analyst call when a cap is set.
+
+    Priority keywords always go first, then by measured opportunity
+    (impressions + clicks weight). Keywords not selected keep working via
+    the deterministic fallback in Step 4 — they are still stored.
+    """
+    if cap <= 0 or len(evidence_list) <= cap:
+        return {keyword for keyword, _, _ in evidence_list}
+
+    def score(item: tuple[str, Any, dict]) -> tuple[int, float]:
+        keyword, _signal, ev = item
+        gsc = ev.get("gsc") or {}
+        opportunity = float(gsc.get("impressions") or 0) + 25.0 * float(gsc.get("clicks") or 0)
+        return (1 if keyword in priority else 0, opportunity)
+
+    ranked = sorted(evidence_list, key=score, reverse=True)
+    return {keyword for keyword, _, _ in ranked[:cap]}
+
+
+def _run_analyst_batches(
+    batches: list[list[dict]],
+    *,
+    domain: str,
+    brand: str,
+    priority: set[str],
+    build_phase: int,
+    domain_context: dict | None,
+    model: str | None,
+    concurrency: int,
+    session_factory=None,
+) -> tuple[dict[str, dict], bool]:
+    """Run Analyst batches in parallel; each worker owns a DB session.
+
+    Batches are independent (same domain, disjoint keywords), so results
+    merge trivially. Returns ({lowercase keyword: result}, any_batch_failed).
+    """
+    if session_factory is None:
+        from app.database import SessionLocal
+
+        session_factory = SessionLocal
+
+    def run_one(batch: list[dict]) -> list[dict] | None:
+        result = None
+        for _attempt in range(MAX_RETRIES + 1):
+            session = session_factory()
+            try:
+                result = _try_analyst_batch(
+                    session, batch, domain, brand, priority, build_phase,
+                    domain_context, model=model,
+                )
+            finally:
+                session.close()
+            if result is not None:
+                break
+        return result
+
+    results: dict[str, dict] = {}
+    any_failed = False
+    workers = max(1, concurrency)
+    if workers == 1 or len(batches) <= 1:
+        outcomes = [run_one(batch) for batch in batches]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            outcomes = list(pool.map(run_one, batches))
+    for _batch, result in zip(batches, outcomes, strict=True):
+        if result is None:
+            any_failed = True
+            continue
+        for item in result:
+            results[item["keyword"].lower().strip()] = item
+    return results, any_failed
 
 
 def _try_run_summary(
@@ -315,35 +473,81 @@ def run_analysis(db: DBSession, started_by: str) -> AnalysisRun:
                 ev["keyword"] = keyword
                 evidence_list.append((keyword, signal, ev))
 
-            # Batch and send to analyst
-            analyst_results: dict[str, dict] = {}
-            for batch_start in range(0, len(evidence_list), BATCH_SIZE):
-                batch = [
-                    ev for _, _, ev in evidence_list[batch_start:batch_start + BATCH_SIZE]
-                ]
+            # Batch and send to analyst. Speed levers (all config-gated):
+            # triage cap -> fingerprint cache lookup -> parallel batch calls.
+            # Anything not answered here falls through to the deterministic
+            # fallback in Step 4, exactly as a failed batch did before.
+            settings = get_settings()
+            analyst_model = settings.analyst_model or settings.llm_model
+            selected = _triage_select(
+                evidence_list, priority, settings.analyst_max_keywords_per_domain
+            )
+            if len(selected) < len(evidence_list):
+                logger.info(
+                    "Analyst triage for %s: %d of %d keywords get LLM calls (cap %d)",
+                    domain, len(selected), len(evidence_list),
+                    settings.analyst_max_keywords_per_domain,
+                )
 
-                # Try analyst with retries
-                result = None
-                for attempt in range(MAX_RETRIES + 1):
-                    result = _try_analyst_batch(
-                        db, batch, domain, brand, priority, context.build_phase,
-                        domain_context,
+            cache_keys: dict[str, str] = {}
+            if settings.anthropic_api_key and settings.analyst_cache_enabled:
+                cache_keys = {
+                    keyword.lower(): _analyst_cache_key(
+                        domain=domain, brand=brand, keyword=keyword, evidence=ev,
+                        is_priority=keyword in priority,
+                        build_phase=context.build_phase,
+                        domain_context=domain_context, model=analyst_model,
                     )
-                    if result is not None:
-                        break
-                    if attempt < MAX_RETRIES:
-                        logger.info(
-                            "Retrying analyst batch %d-%d for %s (attempt %d)",
-                            batch_start, batch_start + len(batch), domain, attempt + 2,
-                        )
+                    for keyword, _signal, ev in evidence_list
+                    if keyword in selected
+                }
 
-                if result is not None:
+            analyst_results: dict[str, dict] = {}
+            if cache_keys:
+                analyst_results.update(_analyst_cache_lookup(db, cache_keys))
+                if analyst_results:
+                    logger.info(
+                        "Analyst cache hits for %s: %d/%d keywords",
+                        domain, len(analyst_results), len(cache_keys),
+                    )
+
+            miss_evidence = [
+                ev for keyword, _signal, ev in evidence_list
+                if keyword in selected and keyword.lower() not in analyst_results
+            ]
+            batches = [
+                miss_evidence[i:i + BATCH_SIZE]
+                for i in range(0, len(miss_evidence), BATCH_SIZE)
+            ]
+            if batches and settings.anthropic_api_key:
+                fresh_results, any_failed = _run_analyst_batches(
+                    batches,
+                    domain=domain, brand=brand, priority=priority,
+                    build_phase=context.build_phase,
+                    domain_context=domain_context, model=analyst_model,
+                    concurrency=settings.analyst_concurrency,
+                )
+                if fresh_results:
                     analyst_used = True
-                    for item in result:
-                        analyst_results[item["keyword"].lower().strip()] = item
-                else:
-                    if domain not in analyst_failed_domains:
-                        analyst_failed_domains.append(domain)
+                    analyst_results.update(fresh_results)
+                    if cache_keys:
+                        try:
+                            _analyst_cache_store(
+                                db, domain=domain,
+                                items={
+                                    kw: (cache_keys[kw], res)
+                                    for kw, res in fresh_results.items()
+                                    if kw in cache_keys
+                                },
+                                model=analyst_model,
+                            )
+                        except Exception as exc:  # cache is an optimisation, never fatal
+                            db.rollback()
+                            logger.warning("Analyst cache store failed for %s: %s", domain, exc)
+                if any_failed and domain not in analyst_failed_domains:
+                    analyst_failed_domains.append(domain)
+            elif batches and domain not in analyst_failed_domains:
+                analyst_failed_domains.append(domain)
 
             # ── Step 4 & 5: Store results ──
             for keyword, signal, _ in evidence_list:

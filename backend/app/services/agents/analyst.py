@@ -168,6 +168,7 @@ def analyze_keyword_batch(
     priority_keywords: set[str],
     build_phase: int,
     domain_context: dict | None = None,
+    model: str | None = None,
 ) -> list[KeywordAnalysis]:
     """Send a batch of keyword evidence to the analyst LLM.
 
@@ -247,6 +248,7 @@ Analyze each keyword and return the JSON array."""
         system_prompt=ANALYST_SYSTEM_PROMPT,
         user_message=user_message,
         max_tokens=min(len(keywords) * 400, 16000),
+        model=model,
     )
 
     # Parse the response

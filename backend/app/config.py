@@ -13,6 +13,19 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379"
     anthropic_api_key: str = ""
     llm_model: str = "claude-sonnet-5-5"  # current Sonnet (4-5 retired Nov 30, 2026)
+    # Analyst-stage speed knobs (see overseer Step 3):
+    # - analyst_model: empty -> llm_model. Set a Haiku-class model for the
+    #   classificatory Analyst batches; planning stages keep llm_model.
+    # - analyst_concurrency: independent Analyst batches run in parallel.
+    # - analyst_max_keywords_per_domain: 0 = unlimited (every keyword gets an
+    #   LLM call); >0 triages to the top-N by priority/impressions and the
+    #   remainder take the deterministic fallback.
+    # - analyst_cache_enabled: reuse Analyst results across runs when the
+    #   keyword's evidence fingerprint is unchanged.
+    analyst_model: str = ""
+    analyst_concurrency: int = 4
+    analyst_max_keywords_per_domain: int = 0
+    analyst_cache_enabled: bool = True
     llm_max_tokens: int = 8000
     # Claude 5.x models think before answering by default, and thinking tokens
     # count against max_tokens. This headroom is added to every request's

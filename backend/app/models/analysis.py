@@ -484,3 +484,26 @@ class PageMapEntry(Base):
         UniqueConstraint("domain", "normalized_url", name="uq_page_map_domain_url"),
         Index("ix_page_map_domain_status", "domain", "status"),
     )
+
+
+class AnalystResultCache(Base):
+    """One Analyst LLM result per evidence fingerprint (cross-run reuse).
+
+    The fingerprint hashes the keyword's full evidence dict plus domain,
+    priority flag, build phase, domain context and producing model, so a
+    hit means the exact same prompt inputs recur. Rows are upserted by the
+    overseer after successful batches; misses take the normal LLM path.
+    """
+
+    __tablename__ = "analyst_result_cache"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    cache_key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    domain: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
+    keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
+    model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
