@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 from app.schemas.intel_pack import IntelPackBatch
-from app.services.analysis.intel_pack import _fallback_pack
+from app.services.analysis.intel_pack import _fallback_pack, _make_pack_ids_unique
 from pydantic import ValidationError
 
 
@@ -92,6 +92,22 @@ def test_fallback_is_explicitly_review_required():
     result = _fallback_pack(Signal(), 1, date(2026, 12, 2).isoformat())
     assert result["search_volume"] == "N/A searches/month"
     assert result["requires_human_review"] is True
+
+
+def test_pack_ids_are_reassigned_when_payload_repeats_an_existing_id(db_session):
+    payload = {
+        "batch_id": "BATCH-20261202-01",
+        "batch_priority": "revenue",
+        "schema_version": "1.0",
+        "created_date": "2026-12-02",
+        "intel_packs": [_pack(1), _pack(2)],
+    }
+    payload["intel_packs"][1]["intel_pack_id"] = payload["intel_packs"][0]["intel_pack_id"]
+    validated = IntelPackBatch.model_validate(payload)
+
+    _make_pack_ids_unique(db_session, validated, "2026-12-02")
+
+    assert validated.intel_packs[0].intel_pack_id != validated.intel_packs[1].intel_pack_id
 
 
 def test_intel_pack_prompt_states_hard_field_constraints():

@@ -65,6 +65,47 @@ def _candidates(db: DBSession, run_id: str) -> list[AnalysisKeywordSignal]:
     )
 
 
+def _next_batch_number(db: DBSession, today: str) -> int:
+    """Return a batch number that is unused even when earlier batches were deleted."""
+    number = db.query(IntelPackBatch).filter(IntelPackBatch.created_date == today).count() + 1
+    while (
+        db.query(IntelPackBatch)
+        .filter(IntelPackBatch.batch_id == f"BATCH-{today.replace('-', '')}-{number:02d}")
+        .first()
+    ):
+        number += 1
+    return number
+
+
+def _make_pack_ids_unique(
+    db: DBSession, validated: IntelPackBatchSchema, today: str
+) -> None:
+    """Preserve valid LLM IDs unless they collide with an earlier run."""
+    used: set[str] = set()
+    date_token = today.replace("-", "")
+    for position, pack in enumerate(validated.intel_packs, 1):
+        candidate = pack.intel_pack_id
+        exists = (
+            db.query(IntelPack)
+            .filter(IntelPack.intel_pack_id == candidate)
+            .first()
+            is not None
+        )
+        if candidate in used or exists:
+            suffix = position
+            while True:
+                candidate = f"INT-{_slug(pack.keyword)}-{date_token}-{suffix:02d}"
+                if candidate not in used and not (
+                    db.query(IntelPack)
+                    .filter(IntelPack.intel_pack_id == candidate)
+                    .first()
+                ):
+                    break
+                suffix += 1
+            pack.intel_pack_id = candidate
+        used.add(candidate)
+
+
 def _fallback_pack(
     signal: AnalysisKeywordSignal, position: int, today: str, batch_number: int = 1
 ) -> dict:
@@ -232,9 +273,7 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
     """Generate and persist exactly two validated packs for a completed run."""
     signals = _candidates(db, run.id)
     today = date.today().isoformat()
-    batch_number = (
-        db.query(IntelPackBatch).filter(IntelPackBatch.created_date == today).count() + 1
-    )
+    batch_number = _next_batch_number(db, today)
     provenance: list[dict] = []
     fallback = False
     validation_errors: list[dict] = []
@@ -315,6 +354,9 @@ def generate_intel_pack(db: DBSession, run: AnalysisRun) -> IntelPackBatch | Non
     status = "partial" if fallback else "generated"
     if validated is None:
         status = "rejected"
+
+    if validated:
+        _make_pack_ids_unique(db, validated, today)
 
     batch = IntelPackBatch(
         id=uuid4(),
