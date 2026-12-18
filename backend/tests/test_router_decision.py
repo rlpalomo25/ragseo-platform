@@ -26,6 +26,28 @@ def _decision() -> dict:
     }
 
 
+def test_long_prose_states_fit_the_model_columns():
+    # Regression (live run 3366a5c4, 2026-12-17): the LLM writes sentences
+    # into buyer_state/evaluation_state; varchar(64) columns rejected them
+    # at insert and failed the whole run. Columns must stay TEXT.
+    from app.models.analysis import RouterDecision
+    from sqlalchemy import Text
+
+    payload = {"router_schema_version": "1.0", "decisions": [_decision()]}
+    payload["decisions"][0]["buyer_state"] = (
+        "Searcher is querying a specific brand by exact name; likely a "
+        "brand-aware homeowner seeking information about MasterShield directly."
+    )
+    payload["decisions"][0]["evaluation_state"] = (
+        "Brand-identified with category modifier; not in broad discovery "
+        "or multi-brand comparison mode."
+    )
+    batch = RouterDecisionBatch.model_validate(payload)
+    assert len(batch.decisions[0].buyer_state) > 64
+    assert isinstance(RouterDecision.__table__.c.buyer_state.type, Text)
+    assert isinstance(RouterDecision.__table__.c.evaluation_state.type, Text)
+
+
 def test_router_decision_batch_accepts_valid_decision():
     batch = RouterDecisionBatch.model_validate({
         "router_schema_version": "1.0",

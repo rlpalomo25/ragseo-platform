@@ -13,6 +13,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -291,8 +292,10 @@ class RouterDecision(Base):
     priority_position: Mapped[int] = mapped_column(Integer, nullable=False)
     keyword: Mapped[str] = mapped_column(String(1024), nullable=False)
     intent: Mapped[str] = mapped_column(String(64), nullable=False)
-    buyer_state: Mapped[str] = mapped_column(String(64), nullable=False)
-    evaluation_state: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Prose fields (LLM writes sentences); varchar(64) rejected real output
+    # and failed whole analysis runs. See migration 0036.
+    buyer_state: Mapped[str] = mapped_column(Text, nullable=False)
+    evaluation_state: Mapped[str] = mapped_column(Text, nullable=False)
     brand: Mapped[str] = mapped_column(String(64), nullable=False)
     page_type: Mapped[str] = mapped_column(String(64), nullable=False)
     deployment_mode: Mapped[str] = mapped_column(String(32), nullable=False)
