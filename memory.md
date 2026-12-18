@@ -46,8 +46,11 @@ build <services> && up -d` (see `prompts/03-push-redeploy.md`). Dev = this machi
   from user-supplied base64 blob (that blob was pasted in chat — regenerating the API
   password someday is tidy, not urgent). Installed dev+prod with backups
   (`.env.bak.20261217b` prod). Auth verified (`20000 Ok`), balance was $50.87.
-  Pulls are admin-triggered at ~$0.07/pull under the $1.00 cap; snapshot = 221 keywords
-  on both. NO beat schedule — manual pull from `/reporting/dataforseo` or the ingest card.
+  Pulls are ~$0.07/pull under the $1.00 cap; snapshot = 221 keywords
+  on both. **Daily beat added Dec 18**: `dataforseo.daily_refresh` at 05:45 UTC
+  (skips if already pulled that day, failures logged/swallowed) — manual pull from
+  `/reporting/dataforseo` still available. First scheduled-style pull verified on dev
+  Dec 18 07:15 UTC (221 keywords, $0.066).
 - **Prod Anthropic key was invalid** (different key, 401 on every LLM call — only surfaced
   when Zeus chat was tried). Replaced with the valid dev key on prod (backup
   `.env.bak.20261218b`); verified `/v1/models` 200, sonnet-5-5 + haiku-5-5 available.

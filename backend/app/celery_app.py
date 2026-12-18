@@ -81,6 +81,14 @@ celery_app.conf.update(
         },
         # Paid sources: beat entries no-op until their written approval flags
         # and kill switches are both enabled.
+        # DataForSEO: daily snapshot pull so analysis/Zeus always have fresh
+        # keyword estimates. The task no-ops unless the source is enabled and
+        # configured, skips if already pulled today, and is cost-capped by
+        # DATAFORSEO_MAX_COST_PER_REFRESH. Manual admin refresh stays available.
+        "dataforseo-daily-refresh": {
+            "task": "dataforseo.daily_refresh",
+            "schedule": crontab(minute=45, hour=5),  # daily 05:45 UTC
+        },
         "ahrefs-usage-check": {
             "task": "ahrefs.usage_check",
             "schedule": crontab(minute=0, hour=3),

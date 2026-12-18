@@ -59,6 +59,20 @@ No backend, migration, or API change; all approval gates remain enforced server-
   (“Run fresh analysis”, “Your move”, “Plan vs draft”).
 - Backend (unchanged) sanity: `pytest tests/test_zeus.py tests/test_chat.py` → **37 passed**.
 
+## DataForSEO freshness
+
+DataForSEO is pulled automatically **once a day at 05:45 UTC** by the Celery
+task `dataforseo.daily_refresh` (`backend/app/tasks.py`, beat entry
+`dataforseo-daily-refresh` in `backend/app/celery_app.py`). The task no-ops
+when the source is disabled/unconfigured, skips if a snapshot was already
+pulled that UTC day, and logs + swallows API/balance failures (yesterday's
+snapshot stays latest; the next day retries). Spend stays capped by
+`DATAFORSEO_MAX_COST_PER_REFRESH` (default $1.00; observed ~$0.07/pull).
+The manual admin refresh at `/reporting/dataforseo` remains available.
+Analysis runs and Zeus recommendations always read the newest snapshot, so
+estimates are ready at a moment's notice; a fresh pull only affects runs
+created after it (signals are frozen per run).
+
 ## Deploy (production)
 
 1. Commit + push to `origin/main`.

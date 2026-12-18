@@ -1,6 +1,6 @@
 import logging
 import os
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -17,6 +17,10 @@ from app.services.alsoasked_sync import check_account as alsoasked_check_account
 from app.services.alsoasked_sync import run_search as alsoasked_run_search
 from app.services.analysis.runner import run_analysis
 from app.services.auth_service import prune_expired_sessions
+from app.services.dataforseo_client import DataForSeoError
+from app.services.dataforseo_client import readiness as dataforseo_readiness
+from app.services.dataforseo_report import latest_snapshot as latest_dataforseo_snapshot
+from app.services.dataforseo_report import refresh as refresh_dataforseo_snapshot
 from app.services.doc_ingestion import reconcile_doctrine as reconcile_doctrine_service
 from app.services.ga4_sync import (
     capture_realtime,
@@ -275,6 +279,54 @@ def ahrefs_domain_sweep():
         for domain in settings.ahrefs_domain_list:
             results.append(sync_rank_snapshot(db, domain=domain))
     return {"results": results}
+
+
+@celery_app.task(name="dataforseo.daily_refresh")
+def dataforseo_daily_refresh():
+    """Daily DataForSEO snapshot pull (beat at 05:45 UTC).
+
+    Keeps ``latest_snapshot()`` fresh so analysis runs and Zeus recommendations
+    always have today's keyword estimates without anyone remembering the manual
+    admin refresh. No-ops when DataForSEO is disabled/unconfigured, and skips
+    when a snapshot was already pulled today (so a manual re-trigger the same
+    day does not spend twice). A failed pull — including a low account
+    balance — is logged and swallowed: yesterday's snapshot stays latest and
+    the next daily run retries. Cost is bounded by
+    ``DATAFORSEO_MAX_COST_PER_REFRESH`` in the client.
+    """
+    ready, reason = dataforseo_readiness(get_settings())
+    if not ready:
+        logger.info("DataForSEO daily refresh skipped: %s", reason)
+        return {"skipped": reason}
+    with session_scope() as db:
+        latest = latest_dataforseo_snapshot(db)
+        if latest is not None and latest.collected_at is not None:
+            collected_day = (
+                latest.collected_at.astimezone(UTC).date()
+                if latest.collected_at.tzinfo
+                else latest.collected_at.date()
+            )
+            if collected_day >= datetime.now(UTC).date():
+                logger.info("DataForSEO daily refresh skipped: snapshot %s already pulled today", latest.id)
+                return {"skipped": "already_pulled_today", "snapshot_id": str(latest.id)}
+        try:
+            snapshot = refresh_dataforseo_snapshot(db, created_by="celery-beat:daily")
+        except DataForSeoError as exc:
+            logger.error("DataForSEO daily refresh failed (%s): %s", exc.error_code, exc)
+            return {"error": str(exc), "error_code": exc.error_code}
+    keyword_count = snapshot.get("summary", {}).get("keywords", len(snapshot.get("keywords") or []))
+    logger.info(
+        "DataForSEO daily refresh stored snapshot %s (%s keywords, $%.4f)",
+        snapshot.get("snapshot_id"),
+        keyword_count,
+        snapshot.get("cost_usd") or 0.0,
+    )
+    return {
+        "snapshot_id": snapshot.get("snapshot_id"),
+        "keyword_count": keyword_count,
+        "cost_usd": snapshot.get("cost_usd"),
+        "status": snapshot.get("status"),
+    }
 
 
 @celery_app.task(name="serper.search")
