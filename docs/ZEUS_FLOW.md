@@ -1,0 +1,71 @@
+# Zeus — Article Flow & Novice-UX Changes
+
+Zeus is the mission-control view for one article: `/zeus` (recommendations) → `/zeus?job=<id>`
+(per-article journey). God names are personas over the real agents
+(Clio=Analyst, Pythia=Intel, Hermes=Router, Athena=Strategist, Daedalus=Skeleton,
+Hephaestus=Full Plan, Apollo=Writer, Artemis=Auditor, Themis=Final Judgement, Iris=Export).
+
+## Workflow
+
+```mermaid
+flowchart TD
+    A["Clio recommends<br/>GET /api/zeus/recommendations<br/>(latest completed analysis run, ranked by rank_score)"] --> B{"Plan exists?"}
+    B -- "No plan" --> C["Run fresh analysis (admin)<br/>POST /api/analysis/runs · ~10 min<br/>recommendations refresh automatically"]
+    C --> A
+    B -- "skeleton" --> D["Daedalus · Skeleton<br/>approve / reject (admin)<br/>Page Map confirmation if review_required / cannibalization_risk"]
+    D -- "approve" --> E["Hephaestus · Full Plan<br/>generate (admin, takes several minutes)<br/>→ waiting for your approval (pending_sot)"]
+    D -- "reject" --> A
+    E -- "approve" --> F["Apollo · Writer<br/>POST …/execution-plans/{id}/create-job<br/>only from an approved full plan"]
+    E -- "reject" --> D
+    F --> G["Artemis · Auditor<br/>audit vs the approved plan"]
+    G --> H["Themis · Final Judgement<br/>plan-vs-draft checklist → approve / reject & cancel article"]
+    H -- "approved" --> I["Iris · Export<br/>GET /api/jobs/{id}/export.md"]
+    H -- "rejected" --> J["Job cancelled (can be retried)"]
+```
+
+Every step has a read-only chat with that step's agent (router/writer/auditor profiles,
+`job_id`-scoped mission context). Chat can advise and the writer chat can *propose* a job;
+it can never approve or mutate an article.
+
+## Changes (2026-12-18, Zeus novice-UX a–j)
+
+All changes are frontend-only (`frontend/src/app/zeus/page.tsx`, hooks reused as-is).
+No backend, migration, or API change; all approval gates remain enforced server-side.
+
+| # | Change | Where |
+|---|--------|-------|
+| a | “Run fresh analysis” button in recommendations (admin; disabled-with-reason otherwise). Handles the backend 409 “already running” case. Recommendations already poll every 30 s, so results appear automatically. Also shows run age and a stale warning when the latest completed run is over a week old. | `ZeusContent` header, reuses `startAnalysisRun()` (`useAnalysis.ts`) |
+| b | Human status labels + plain explainers everywhere (`pending_sot` → “Waiting for your approval”, `review_required`/`cannibalization_risk` → Page Map explanations, `canonical`, job/step statuses). | `STATUS_LABELS` / `STATUS_EXPLAINERS` |
+| c | Async working states: elapsed timer + `aria-live` status on every guarded action (notably full-plan generation, which can take several minutes), with “keep this page open” copy. Buttons show the existing spinner/busy state for the whole request. | `useElapsed`, `runGuarded`, `act()` |
+| d | Admin-only actions are shown disabled with a reason (“Admins only — ask an admin…”) instead of hidden. | `AdminDisabled` |
+| e | Human rendering in `FieldList`: lists render as lists, simple objects as sentences, statuses labelled, everything else behind a collapsed “raw details” disclosure instead of a JSON dump. Validation errors render as a list. | `HumanValue` |
+| f | Real plan-vs-draft checklist in Final Judgement/Export: H1 match, per-H2 ✓ matched / ✗ missing / + extra (normalised heading compare; no guessed “renamed”). | `planVsDraftDiff` |
+| g | Chat starter questions per step (fill the input; nothing auto-sends) and persona reveal (“this is the Writer agent speaking under a persona name”). | `CHAT_STARTERS`, `ZeusChat` |
+| h | Confirmation dialog (shared `Modal`, focus-trapped) for reject skeleton, reject full plan, and reject-&-cancel article. | `askConfirm` + `Modal` |
+| i | Per-step “Your move: …” line derived from job/plan/step status, plus relative+absolute timestamps (created/last updated) in Overview. | `yourMove`, `formatRelative` |
+| j | Recommendation recency label: absolute completion time plus relative age (“3 days ago”) and stale warning. | recommendations header |
+
+## Constraints preserved
+
+- Never invent missing metrics; partial/fallback/human-review states stay visible.
+- Only an approved full plan may start a writer job; chat stays read-only advisory.
+- Secrets remain only in untracked `.env` / `secrets/`.
+
+## Verification (dev, 2026-12-18)
+
+- `docker build ./frontend` — green (Next build = lint + type gate).
+- Deployed to dev (`docker compose build frontend && up -d --force-recreate frontend`);
+  `GET /zeus` → 200; built bundle contains the new UI strings
+  (“Run fresh analysis”, “Your move”, “Plan vs draft”).
+- Backend (unchanged) sanity: `pytest tests/test_zeus.py tests/test_chat.py` → **37 passed**.
+
+## Deploy (production)
+
+1. Commit + push to `origin/main`.
+2. On the VPS (`/opt/ragseo-platform`): `git pull`, then
+   `docker compose -f docker-compose.prod.yml build frontend && up -d --force-recreate frontend`
+   (backend/worker untouched by this change, but a plain `build … && up -d` also works).
+3. Smoke: load `/zeus` — recommendations, “Run fresh analysis”, and a mission step with
+   “Your move” must render; `/docs` must still **not** serve Swagger.
+4. Operational follow-up: run a fresh prod analysis so recommendations are current
+   (prod’s latest completed run predates the Zeus recommendations feature).

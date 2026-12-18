@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { AppShell } from "@/components/layout/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Spinner } from "@/components/ui/Spinner";
+import { Modal } from "@/components/ui/Modal";
 import { StatusChip, type ChipVariant } from "@/components/ui/StatusChip";
+import { startAnalysisRun } from "@/lib/hooks/useAnalysis";
 import { useAuth } from "@/lib/hooks/useAuth";
 import { createChatThread, streamChatMessage } from "@/lib/hooks/useChat";
 import { useJobs, jobAction } from "@/lib/hooks/useJobs";
@@ -38,10 +40,137 @@ function humanize(key: string): string {
   return key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function asText(value: unknown): string {
+/** Plain-language labels for every machine status shown in Zeus. */
+const STATUS_LABELS: Record<string, string> = {
+  pending_sot: "Waiting for your approval",
+  skeleton: "Draft blueprint — not yet approved",
+  skeleton_approved: "Blueprint approved",
+  generated: "Full plan written",
+  partial: "Partly written (fallback)",
+  rejected: "Rejected",
+  approved: "Approved",
+  pending: "Not started yet",
+  running: "Working now",
+  awaiting_approval: "Waiting for your judgement",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  done: "Done",
+  active: "In progress",
+  unavailable: "Not applicable",
+  review_required: "Needs your confirmation",
+  cannibalization_risk: "May clash with an existing page",
+  matched: "Matched to an existing page",
+  new_page: "New page",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
+
+const STATUS_EXPLAINERS: Record<string, string> = {
+  pending_sot: "The full plan is written and waiting for you. Nothing is written until you approve it.",
+  review_required:
+    "This keyword could not be confidently matched to an existing page. Confirm the Page Map resolution before approving.",
+  cannibalization_risk:
+    "This keyword may compete with an existing page. Confirm the Page Map resolution before approving.",
+  skeleton: "This is only the blueprint. Approve it before a full plan can be generated.",
+  partial: "This step used fallback data because the evidence was incomplete — treat it with caution.",
+};
+
+function statusLabel(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "object") return JSON.stringify(value, null, 2);
-  return String(value);
+  const text = String(value);
+  return STATUS_LABELS[text] ?? humanize(text);
+}
+
+function formatRelative(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "—";
+  const mins = Math.max(0, Math.floor((Date.now() - then) / 60000));
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? "1 day ago" : `${days} days ago`;
+}
+
+function formatElapsed(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return m > 0 ? `${m} min ${s} sec` : `${s} sec`;
+}
+
+/** Seconds since `active` became true; resets when it goes false. */
+function useElapsed(active: boolean): number {
+  const [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!active) {
+      setSecs(0);
+      return;
+    }
+    setSecs(0);
+    const timer = setInterval(() => setSecs((n) => n + 1), 1000);
+    return () => clearInterval(timer);
+  }, [active]);
+  return secs;
+}
+
+function isStatusKey(key: string): boolean {
+  return /status|state|verdict|signal|confidence|level|type$/.test(key);
+}
+
+/** Human rendering of a value: lists as lists, simple objects as sentences, rest collapsed raw. */
+function HumanValue({ fieldKey, value }: { fieldKey: string; value: unknown }) {
+  if (value === null || value === undefined || value === "") return <span>—</span>;
+  if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>;
+  if (typeof value === "string" || typeof value === "number") {
+    return <span>{isStatusKey(fieldKey) ? statusLabel(value) : String(value)}</span>;
+  }
+  if (Array.isArray(value)) {
+    if (value.length === 0) return <span>—</span>;
+    if (value.every((v) => ["string", "number", "boolean"].includes(typeof v))) {
+      return (
+        <ul className="list-disc space-y-0.5 pl-5">
+          {value.map((v, i) => (
+            <li key={i}>{String(v)}</li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <details>
+        <summary className="cursor-pointer text-xs font-medium text-muted">Show {value.length} items</summary>
+        <ul className="mt-1 list-disc space-y-1 pl-5">
+          {value.map((v, i) => (
+            <li key={i}>
+              <HumanValue fieldKey={fieldKey} value={v} />
+            </li>
+          ))}
+        </ul>
+      </details>
+    );
+  }
+  if (typeof value === "object") {
+    const parts = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== null && v !== undefined && v !== "")
+      .map(([k, v]) =>
+        typeof v === "string" || typeof v === "number" ? `${humanize(k)}: ${String(v)}` : null
+      )
+      .filter(Boolean);
+    return (
+      <span>
+        {parts.length > 0 ? parts.join(" · ") : "Details recorded"}
+        <details className="mt-1">
+          <summary className="cursor-pointer text-xs font-medium text-muted">Show raw details</summary>
+          <pre className="scroll-region mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs text-muted">
+            {JSON.stringify(value, null, 2)}
+          </pre>
+        </details>
+      </span>
+    );
+  }
+  return <span>{String(value)}</span>;
 }
 
 function FieldList({ title, data }: { title: string; data: Record<string, unknown> | null }) {
@@ -58,13 +187,94 @@ function FieldList({ title, data }: { title: string; data: Record<string, unknow
           {entries.map(([key, value]) => (
             <div key={key} className="border-b border-line-soft pb-2">
               <dt className="text-xs font-medium text-muted">{humanize(key)}</dt>
-              <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">{asText(value)}</dd>
+              <dd className="mt-1 whitespace-pre-wrap break-words text-sm text-ink">
+                <HumanValue fieldKey={key} value={value} />
+                {typeof value === "string" && STATUS_EXPLAINERS[value] ? (
+                  <span className="mt-1 block text-xs text-muted">{STATUS_EXPLAINERS[value]}</span>
+                ) : null}
+              </dd>
             </div>
           ))}
         </dl>
       )}
     </section>
   );
+}
+
+function AdminDisabled({ label, reasonId }: { label: string; reasonId: string }) {
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <Button disabled aria-describedby={reasonId}>
+        {label}
+      </Button>
+      <span id={reasonId} className="text-xs text-muted">
+        Admins only — ask an admin to do this step.
+      </span>
+    </span>
+  );
+}
+
+function normalizeHeading(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/^\d+[.)]\s*/, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Matched / missing / extra between planned H2s and draft H2s. No fuzzy “renamed” guessing. */
+function planVsDraftDiff(planned: string[], draftHeadings: string[]) {
+  const draftByNorm = new Map(draftHeadings.map((h) => [normalizeHeading(h), h]));
+  const plannedNorms = new Set(planned.map(normalizeHeading));
+  const matched: string[] = [];
+  const missing: string[] = [];
+  for (const p of planned) {
+    const hit = draftByNorm.get(normalizeHeading(p));
+    if (hit) matched.push(p);
+    else missing.push(p);
+  }
+  const extra = draftHeadings.filter((h) => !plannedNorms.has(normalizeHeading(h)));
+  return { matched, missing, extra };
+}
+
+const CHAT_STARTERS: Record<string, string[]> = {
+  overview: ["Summarise where this article is up to", "What happens next, in order?"],
+  analyst: ["Why is this keyword ranked here?", "Which numbers drove this score?"],
+  intel: ["What evidence is weakest in this pack?", "What is missing from this evidence?"],
+  router: ["Why did the router choose this angle?", "What alternative did it reject?"],
+  strategist: ["What is this step already committed to?", "What would change your mind here?"],
+  skeleton: ["Explain this blueprint in plain English", "Which headings are locked in?"],
+  fullplan: ["What does the full plan promise?", "Any validation problems to fix?"],
+  writer: ["Did Apollo follow the plan?", "Which sections are weakest?"],
+  auditor: ["Explain the audit findings simply", "What must be fixed before approval?"],
+  approval: ["Should I approve this article?", "Check the draft against the plan"],
+  export: ["Check the draft against the plan", "Is this ready to export?"],
+};
+
+function yourMove(stepKey: string, jobStatus: string, planStatus: string | null, stepStatus: string): string {
+  if (jobStatus === "awaiting_approval")
+    return "Read the draft, compare it with the plan, then approve or reject it in Final Judgement.";
+  if (jobStatus === "running") return "Wait — the agents are working. This page updates on its own.";
+  if (jobStatus === "approved") return "Export the article when you are ready.";
+  if (jobStatus === "failed" || jobStatus === "cancelled")
+    return "Retry the job, or pick another keyword from the recommendations above.";
+  switch (stepKey) {
+    case "skeleton":
+      return planStatus === "skeleton"
+        ? "Check the blueprint — then approve or reject it (admin)."
+        : "Blueprint handled. Move on to the full plan when its step is active.";
+    case "fullplan":
+      if (planStatus === "pending_sot") return "Read the full plan, then approve or reject it (admin).";
+      if (planStatus === "skeleton_approved") return "Generate the full plan (admin) — this can take several minutes.";
+      return "Nothing for you here yet.";
+    case "writer":
+      return stepStatus === "done" ? "Read the draft." : "Wait for Apollo to finish writing.";
+    case "auditor":
+      return stepStatus === "done" ? "Read the audit verdict, then judge the article." : "Wait for the audit.";
+    default:
+      return "Read this step, ask the agent below if anything is unclear, then move to the next step.";
+  }
 }
 
 function DraftBlock({ markdown }: { markdown: string }) {
@@ -104,12 +314,14 @@ function ZeusChat({
   agent,
   god,
   label,
+  stepKey,
 }: {
   jobId: string;
   brand: string | null;
   agent: ChatAgentType;
   god: string;
   label: string;
+  stepKey?: string;
 }) {
   const threadsRef = useRef<Record<string, string>>({});
   const messagesRef = useRef<Record<string, LocalMsg[]>>({});
@@ -174,8 +386,25 @@ function ZeusChat({
   return (
     <section className="panel p-5" aria-labelledby={`zeus-chat-${agent}`}>
       <h3 id={`zeus-chat-${agent}`} className="text-sm font-semibold text-ink">
-        Ask {god} <span className="font-normal text-muted">({label} agent · this article only)</span>
+        Ask {god} <span className="font-normal text-muted">— this is the {label} agent speaking under a persona name · this article only</span>
       </h3>
+      {stepKey && CHAT_STARTERS[stepKey] ? (
+        <div className="mt-3 flex flex-wrap gap-2" aria-label={`Starter questions for ${god}`}>
+          {CHAT_STARTERS[stepKey].map((question) => (
+            <Button
+              key={question}
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setInput(question);
+                document.getElementById(`zeus-chat-input-${agent}`)?.focus();
+              }}
+            >
+              {question}
+            </Button>
+          ))}
+        </div>
+      ) : null}
       <ol className="mt-3 space-y-3" aria-label={`Conversation with ${god}`}>
         {messages.map((msg, i) => (
           <li key={i} className={msg.role === "user" ? "text-right" : ""}>
@@ -241,11 +470,15 @@ function RecommendationCard({
 }) {
   const [confirmed, setConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [busyLabel, setBusyLabel] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const reasonId = useId();
+  const elapsed = useElapsed(busy);
   const plan = rec.plan;
 
   async function act(label: string, fn: () => Promise<unknown>) {
+    setBusyLabel(label);
     setBusy(true);
     setError("");
     setNotice("");
@@ -276,10 +509,10 @@ function RecommendationCard({
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge variant={rec.revenue_signal === "high" ? "success" : rec.revenue_signal === "medium" ? "info" : "warning"}>
-            {rec.revenue_signal}
+            {statusLabel(rec.revenue_signal)} revenue
           </Badge>
           {plan ? (
-            <Badge variant="info">{plan.plan_status.replace(/_/g, " ")}</Badge>
+            <Badge variant="info">{statusLabel(plan.plan_status)}</Badge>
           ) : (
             <Badge variant="warning">no plan yet</Badge>
           )}
@@ -305,6 +538,14 @@ function RecommendationCard({
         </div>
       </dl>
 
+      {plan && STATUS_EXPLAINERS[plan.plan_status] ? (
+        <p className="mt-3 text-sm text-muted" role="status">{STATUS_EXPLAINERS[plan.plan_status]}</p>
+      ) : null}
+      {plan?.page_map_status && STATUS_EXPLAINERS[plan.page_map_status] ? (
+        <p className="mt-1 text-sm text-muted" role="status">
+          Page Map: {statusLabel(plan.page_map_status)} — {STATUS_EXPLAINERS[plan.page_map_status]}
+        </p>
+      ) : null}
       {rec.analyst_insight && <p className="mt-3 text-sm text-ink">{rec.analyst_insight}</p>}
       {rec.analyst_recommendation && (
         <p className="mt-1 text-sm text-muted">{rec.analyst_recommendation}</p>
@@ -316,6 +557,12 @@ function RecommendationCard({
         )}
         {notice && (
           <p className="text-sm text-success" role="status">{notice}</p>
+        )}
+        {busy && (
+          <p className="text-sm text-muted" role="status" aria-live="polite">
+            {busyLabel} in progress… {formatElapsed(elapsed)} elapsed. Keep this page open
+            {busyLabel.includes("Full-plan") ? " — full plans can take several minutes" : ""}.
+          </p>
         )}
         {!plan && (
           <p className="text-sm text-muted">
@@ -352,7 +599,7 @@ function RecommendationCard({
                 Approve skeleton
               </Button>
             ) : (
-              <p className="text-sm text-muted">Skeleton approval requires an admin.</p>
+              <AdminDisabled label="Approve skeleton" reasonId={reasonId} />
             )}
           </>
         )}
@@ -370,7 +617,7 @@ function RecommendationCard({
                 Generate full plan
               </Button>
             ) : (
-              <p className="text-sm text-muted">Full-plan generation requires an admin.</p>
+              <AdminDisabled label="Generate full plan" reasonId={reasonId} />
             )}
           </>
         )}
@@ -388,7 +635,7 @@ function RecommendationCard({
                 Approve full plan
               </Button>
             ) : (
-              <p className="text-sm text-muted">Full-plan approval requires an admin.</p>
+              <AdminDisabled label="Approve full plan" reasonId={reasonId} />
             )}
           </>
         )}
@@ -447,6 +694,20 @@ function ZeusContent() {
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [acting, setActing] = useState(false);
+  const [actingLabel, setActingLabel] = useState("");
+  const [confirmRequest, setConfirmRequest] = useState<{
+    title: string;
+    body: string;
+    confirmLabel: string;
+    label: string;
+    run: () => Promise<unknown>;
+  } | null>(null);
+  const [runFreshBusy, setRunFreshBusy] = useState(false);
+  const [runFreshError, setRunFreshError] = useState("");
+  const [runFreshNotice, setRunFreshNotice] = useState("");
+  const adminReasonId = useId();
+  const missionAdminReasonId = useId();
+  const elapsed = useElapsed(acting);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -467,6 +728,7 @@ function ZeusContent() {
 
   const runGuarded = useCallback(
     async (label: string, fn: () => Promise<unknown>) => {
+      setActingLabel(label);
       setActing(true);
       setActionError("");
       setNotice("");
@@ -482,6 +744,34 @@ function ZeusContent() {
     },
     [mutate]
   );
+
+  function askConfirm(request: NonNullable<typeof confirmRequest>) {
+    setConfirmRequest(request);
+  }
+
+  async function onRunFreshAnalysis() {
+    setRunFreshBusy(true);
+    setRunFreshError("");
+    setRunFreshNotice("");
+    try {
+      await startAnalysisRun();
+      setRunFreshNotice(
+        "Analysis queued — it takes roughly 10 minutes. Recommendations on this page refresh automatically when it finishes."
+      );
+      await mutateRecs();
+    } catch (err) {
+      setRunFreshError(
+        err instanceof Error ? err.message : "Could not start a fresh analysis. An admin is required."
+      );
+    } finally {
+      setRunFreshBusy(false);
+    }
+  }
+
+  const recRunAgeDays = recRun?.completed_at
+    ? Math.floor((Date.now() - new Date(recRun.completed_at).getTime()) / 86400000)
+    : null;
+  const recRunStale = recRunAgeDays !== null && recRunAgeDays > 7;
 
   if (jobsLoading) {
     return (
@@ -500,10 +790,29 @@ function ZeusContent() {
         <p className="mt-1 text-sm text-muted">
           {recRun
             ? `Ranked from the latest completed analysis (${recRun.keyword_count} keywords${
-                recRun.completed_at ? `, completed ${new Date(recRun.completed_at).toLocaleString()}` : ""
-              }). Pick one — approve its plan here, then Apollo writes.`
-            : "No completed analysis run yet. Run one from the Analysis page and its best keywords will appear here."}
+                recRun.completed_at
+                  ? `, completed ${new Date(recRun.completed_at).toLocaleString()} (${formatRelative(recRun.completed_at)})`
+                  : ""
+              }). Pick one — approve its plan here, then Apollo writes.${
+                recRunStale ? " This run is over a week old, so its rankings may be stale." : ""
+              }`
+            : "No completed analysis run yet. Run one and its best keywords will appear here."}
         </p>
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          {isAdmin ? (
+            <Button loading={runFreshBusy} onClick={onRunFreshAnalysis}>
+              Run fresh analysis
+            </Button>
+          ) : (
+            <AdminDisabled label="Run fresh analysis" reasonId={adminReasonId} />
+          )}
+          {runFreshNotice && (
+            <p className="text-sm text-success" role="status">{runFreshNotice}</p>
+          )}
+          {runFreshError && (
+            <p className="text-sm font-medium text-danger" role="alert">{runFreshError}</p>
+          )}
+        </div>
       </div>
       {recommendations.length === 0 ? (
         <p className="panel px-5 py-6 text-sm text-muted" role="status">
@@ -566,7 +875,12 @@ function ZeusContent() {
                 request: mission.job.request,
                 notes: mission.job.notes,
                 revisions: `${mission.job.revision_count} / ${mission.job.max_revisions}`,
-                created: mission.job.created_at ? new Date(mission.job.created_at).toLocaleString() : null,
+                created: mission.job.created_at
+                  ? `${new Date(mission.job.created_at).toLocaleString()} (${formatRelative(mission.job.created_at)})`
+                  : null,
+                last_updated: mission.job.updated_at
+                  ? `${new Date(mission.job.updated_at).toLocaleString()} (${formatRelative(mission.job.updated_at)})`
+                  : null,
                 linked_plan: plan?.execution_plan_id ?? "none (free-text job)",
               }}
             />
@@ -622,7 +936,7 @@ function ZeusContent() {
                 h2_order: plan.skeleton.h2_sections.join(" → "),
               }}
             />
-            {plan.plan_status === "skeleton" && isAdmin && (
+            {plan.plan_status === "skeleton" && (
               <div className="space-y-3 border-t border-line-soft pt-4">
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink">
                   <input
@@ -633,29 +947,49 @@ function ZeusContent() {
                   />
                   I confirm the Page Map resolution for this keyword
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    loading={acting}
-                    disabled={
-                      ["review_required", "cannibalization_risk"].includes(plan.page_map_status ?? "") &&
-                      !pageMapConfirmed
-                    }
-                    onClick={() =>
-                      runGuarded("Skeleton approval", () =>
-                        zeusApproveSkeleton(runId, plan.execution_plan_id, pageMapConfirmed)
-                      )
-                    }
-                  >
-                    Approve skeleton
-                  </Button>
-                  <Button
-                    variant="danger"
-                    loading={acting}
-                    onClick={() => runGuarded("Skeleton rejection", () => zeusRejectSkeleton(runId, plan.execution_plan_id))}
-                  >
-                    Reject skeleton
-                  </Button>
-                </div>
+                {plan.page_map_status && STATUS_EXPLAINERS[plan.page_map_status] ? (
+                  <p className="text-sm text-muted" role="status">
+                    Page Map: {statusLabel(plan.page_map_status)} — {STATUS_EXPLAINERS[plan.page_map_status]}
+                  </p>
+                ) : null}
+                {isAdmin ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      loading={acting}
+                      disabled={
+                        ["review_required", "cannibalization_risk"].includes(plan.page_map_status ?? "") &&
+                        !pageMapConfirmed
+                      }
+                      onClick={() =>
+                        runGuarded("Skeleton approval", () =>
+                          zeusApproveSkeleton(runId, plan.execution_plan_id, pageMapConfirmed)
+                        )
+                      }
+                    >
+                      Approve skeleton
+                    </Button>
+                    <Button
+                      variant="danger"
+                      loading={acting}
+                      onClick={() =>
+                        askConfirm({
+                          title: "Reject this skeleton?",
+                          body: `The blueprint for “${plan.keyword}” will be rejected and cannot be approved. You can pick another keyword or re-run analysis instead.`,
+                          confirmLabel: "Reject skeleton",
+                          label: "Skeleton rejection",
+                          run: () => zeusRejectSkeleton(runId, plan.execution_plan_id),
+                        })
+                      }
+                    >
+                      Reject skeleton
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <AdminDisabled label="Approve skeleton" reasonId={`${missionAdminReasonId}-sk-approve`} />
+                    <AdminDisabled label="Reject skeleton" reasonId={`${missionAdminReasonId}-sk-reject`} />
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -677,27 +1011,50 @@ function ZeusContent() {
                   ? new Date(plan.full_plan.generated_at).toLocaleString()
                   : null,
                 validation_errors: plan.full_plan.validation_errors.length
-                  ? JSON.stringify(plan.full_plan.validation_errors, null, 2)
+                  ? plan.full_plan.validation_errors.map((e) => (typeof e === "string" ? e : JSON.stringify(e)))
                   : null,
               }}
             />
-            {isAdmin && plan.plan_status === "skeleton_approved" && !plan.full_plan.generated && (
-              <Button
-                loading={acting}
-                onClick={() => runGuarded("Full-plan generation", () => zeusGenerateFullPlan(runId, plan.execution_plan_id))}
-              >
-                Generate full plan
-              </Button>
+            {plan.plan_status === "skeleton_approved" && !plan.full_plan.generated && (
+              isAdmin ? (
+                <Button
+                  loading={acting}
+                  onClick={() => runGuarded("Full-plan generation", () => zeusGenerateFullPlan(runId, plan.execution_plan_id))}
+                >
+                  Generate full plan
+                </Button>
+              ) : (
+                <AdminDisabled label="Generate full plan" reasonId={`${missionAdminReasonId}-gen`} />
+              )
             )}
-            {isAdmin && plan.plan_status === "pending_sot" && (
-              <div className="flex flex-wrap gap-2">
-                <Button loading={acting} onClick={() => runGuarded("Full-plan approval", () => zeusApproveFullPlan(runId, plan.execution_plan_id, "approve"))}>
-                  Approve full plan
-                </Button>
-                <Button variant="danger" loading={acting} onClick={() => runGuarded("Full-plan rejection", () => zeusApproveFullPlan(runId, plan.execution_plan_id, "reject"))}>
-                  Reject full plan
-                </Button>
-              </div>
+            {plan.plan_status === "pending_sot" && (
+              isAdmin ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button loading={acting} onClick={() => runGuarded("Full-plan approval", () => zeusApproveFullPlan(runId, plan.execution_plan_id, "approve"))}>
+                    Approve full plan
+                  </Button>
+                  <Button
+                    variant="danger"
+                    loading={acting}
+                    onClick={() =>
+                      askConfirm({
+                        title: "Reject this full plan?",
+                        body: "The full plan will be rejected and returned to the approved skeleton, so a new full plan can be generated. The skeleton itself stays approved.",
+                        confirmLabel: "Reject full plan",
+                        label: "Full-plan rejection",
+                        run: () => zeusApproveFullPlan(runId, plan.execution_plan_id, "reject"),
+                      })
+                    }
+                  >
+                    Reject full plan
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <AdminDisabled label="Approve full plan" reasonId={`${missionAdminReasonId}-approve`} />
+                  <AdminDisabled label="Reject full plan" reasonId={`${missionAdminReasonId}-reject`} />
+                </div>
+              )
             )}
           </div>
         );
@@ -713,7 +1070,7 @@ function ZeusContent() {
             <div className="flex flex-wrap items-center gap-3">
               <h3 className="text-sm font-semibold text-ink">Verdict</h3>
               <StatusChip variant={mission.audit.verdict === "fail" ? "danger" : mission.audit.verdict === "pass" ? "success" : "info"}>
-                {mission.audit.verdict.replace(/_/g, " ")}
+                {statusLabel(mission.audit.verdict)}
               </StatusChip>
             </div>
             {mission.audit.summary && <p className="text-sm text-ink">{mission.audit.summary}</p>}
@@ -755,7 +1112,7 @@ function ZeusContent() {
                         {(plan.full_plan.h2_sections.length ? plan.full_plan.h2_sections : plan.skeleton.h2_sections).join("\n") || "—"}
                       </dd>
                     </div>
-                    <div><dt className="text-xs font-medium text-muted">Primary CTA</dt><dd className="mt-0.5 text-ink">{asText(plan.full_plan.primary_cta ?? null)}</dd></div>
+                    <div><dt className="text-xs font-medium text-muted">Primary CTA</dt><dd className="mt-0.5 text-ink"><HumanValue fieldKey="primary_cta" value={plan.full_plan.primary_cta} /></dd></div>
                   </dl>
                 ) : (
                   <p className="mt-2 text-sm text-muted">No linked plan for this job.</p>
@@ -765,10 +1122,43 @@ function ZeusContent() {
                 <h3 className="text-sm font-semibold text-ink">The draft (what Apollo wrote)</h3>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div><dt className="text-xs font-medium text-muted">Draft H2 headings</dt><dd className="mt-0.5 whitespace-pre-wrap text-ink">{draftHeadings.join("\n") || "—"}</dd></div>
-                  <div><dt className="text-xs font-medium text-muted">Audit verdict</dt><dd className="mt-0.5 text-ink">{mission.audit.verdict?.replace(/_/g, " ") ?? "none yet"}</dd></div>
+                  <div><dt className="text-xs font-medium text-muted">Audit verdict</dt><dd className="mt-0.5 text-ink">{statusLabel(mission.audit.verdict)}</dd></div>
                 </dl>
               </section>
             </div>
+            {plan && mission.draft.markdown ? (
+              <section aria-label="Plan versus draft checklist" className="border-t border-line-soft pt-4">
+                <h3 className="text-sm font-semibold text-ink">Plan vs draft — checklist</h3>
+                {(() => {
+                  const planned = plan.full_plan.h2_sections.length ? plan.full_plan.h2_sections : plan.skeleton.h2_sections;
+                  const diff = planVsDraftDiff(planned, draftHeadings);
+                  const draftH1 = (mission.draft.markdown ?? "").split("\n").find((l) => l.startsWith("# "))?.replace(/^#\s+/, "").trim() ?? null;
+                  const plannedH1 = plan.full_plan.h1 ?? plan.skeleton.h1;
+                  const h1Ok = !plannedH1 || !draftH1 || normalizeHeading(plannedH1) === normalizeHeading(draftH1);
+                  return (
+                    <ul className="mt-3 space-y-1 text-sm">
+                      <li>
+                        <span className={h1Ok ? "font-medium text-success" : "font-medium text-danger"}>
+                          {h1Ok ? "✓" : "✗"} H1 {h1Ok ? "matches the plan" : `differs — plan: “${plannedH1}”, draft: “${draftH1 ?? "none"}”`}
+                        </span>
+                      </li>
+                      {diff.matched.map((h) => (
+                        <li key={`m-${h}`}><span className="font-medium text-success">✓</span> <span className="text-ink">{h}</span> <span className="text-muted">(in both)</span></li>
+                      ))}
+                      {diff.missing.map((h) => (
+                        <li key={`x-${h}`}><span className="font-medium text-danger">✗</span> <span className="text-ink">{h}</span> <span className="text-muted">(planned, missing from draft)</span></li>
+                      ))}
+                      {diff.extra.map((h) => (
+                        <li key={`e-${h}`}><span aria-hidden="true">+</span> <span className="text-ink">{h}</span> <span className="text-muted">(in draft, not in plan)</span></li>
+                      ))}
+                      {diff.matched.length === 0 && diff.missing.length === 0 && diff.extra.length === 0 ? (
+                        <li className="text-muted">No planned sections to compare yet.</li>
+                      ) : null}
+                    </ul>
+                  );
+                })()}
+              </section>
+            ) : null}
             <section aria-label="Final document preview">
               <h3 className="text-sm font-semibold text-ink">Final document — read before creation</h3>
               {mission.draft.markdown ? (
@@ -783,7 +1173,19 @@ function ZeusContent() {
                   <Button loading={acting} onClick={() => runGuarded("Article approval", () => jobAction(mission.job.id, "approve"))}>
                     Approve article
                   </Button>
-                  <Button variant="danger" loading={acting} onClick={() => runGuarded("Article rejection", () => jobAction(mission.job.id, "cancel"))}>
+                  <Button
+                    variant="danger"
+                    loading={acting}
+                    onClick={() =>
+                      askConfirm({
+                        title: "Reject and cancel this article?",
+                        body: "The draft will be cancelled and will not be approved or exported. This cannot be undone from here (a cancelled job can be retried).",
+                        confirmLabel: "Reject & cancel",
+                        label: "Article rejection",
+                        run: () => jobAction(mission.job.id, "cancel"),
+                      })
+                    }
+                  >
                     Reject &amp; cancel
                   </Button>
                 </>
@@ -836,7 +1238,7 @@ function ZeusContent() {
         >
           {jobs.map((job) => (
             <option key={job.id} value={job.id}>
-              {job.title} — {job.status}
+              {job.title} — {statusLabel(job.status)}
             </option>
           ))}
         </select>
@@ -870,7 +1272,7 @@ function ZeusContent() {
                       </span>
                     </span>
                     <StatusChip variant={stepVariant(step.status)}>
-                      {step.status === "unavailable" ? "n/a" : step.status}
+                      {statusLabel(step.status)}
                     </StatusChip>
                   </button>
                 </li>
@@ -887,9 +1289,12 @@ function ZeusContent() {
                       {activeStep.god} — {activeStep.label}
                     </h2>
                     <p className="mt-0.5 text-sm text-muted">{activeStep.subtitle}</p>
+                    <p className="mt-1 text-sm font-medium text-ink" role="status">
+                      Your move: {yourMove(activeStep.key, mission.job.status, plan?.plan_status ?? null, activeStep.status)}
+                    </p>
                   </div>
                   <Badge variant={activeStep.status === "done" ? "success" : activeStep.status === "failed" ? "danger" : "warning"}>
-                    {activeStep.status === "unavailable" ? "not applicable" : activeStep.status}
+                    {statusLabel(activeStep.status)}
                   </Badge>
                 </div>
                 {actionError && (
@@ -897,6 +1302,12 @@ function ZeusContent() {
                 )}
                 {notice && (
                   <p className="mt-4 text-sm text-success" role="status">{notice}</p>
+                )}
+                {acting && (
+                  <p className="mt-4 text-sm text-muted" role="status" aria-live="polite">
+                    {actingLabel} in progress… {formatElapsed(elapsed)} elapsed. Keep this page open
+                    {actingLabel.includes("Full-plan") ? " — full plans can take several minutes and the button will look busy the whole time" : ""}.
+                  </p>
                 )}
                 <div className="mt-5">{renderStep(activeStep)}</div>
               </section>
@@ -910,11 +1321,38 @@ function ZeusContent() {
                 agent={activeStep.agent}
                 god={activeStep.god}
                 label={activeStep.label}
+                stepKey={activeStep.key}
               />
             )}
           </div>
         </div>
       )}
+      <Modal
+        open={confirmRequest !== null}
+        onClose={() => setConfirmRequest(null)}
+        title={confirmRequest?.title ?? "Confirm"}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-ink">{confirmRequest?.body}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setConfirmRequest(null)}>
+              Keep it — cancel this
+            </Button>
+            <Button
+              variant="danger"
+              loading={acting}
+              onClick={async () => {
+                if (!confirmRequest) return;
+                const request = confirmRequest;
+                setConfirmRequest(null);
+                await runGuarded(request.label, request.run);
+              }}
+            >
+              {confirmRequest?.confirmLabel ?? "Confirm"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

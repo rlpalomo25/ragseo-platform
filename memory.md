@@ -113,7 +113,7 @@ cluster double-wired (Serper/AlsoAsked) — Serper suffices; AI-visibility parti
    time. (No passwords are recorded here.)
 2. Ahrefs valid key / AlsoAsked Pro / DataForSEO already live / Ubersuggest optional —
    account items only the user can supply.
-3. **Zeus novice-UX fixes** (analyzed Dec 18, NOT implemented): (a) "Run fresh analysis"
+3. ~~**Zeus novice-UX fixes**~~ ✅ **SHIPPED Dec 18** (frontend-only `zeus/page.tsx`; flow doc `docs/ZEUS_FLOW.md`): (a) "Run fresh analysis"
    button inside Zeus recommendations (prod recs currently dead-end), (b) human labels for
    statuses (`pending_sot`, page_map, canonical) + plain explainers, (c) async working
    states for Generate-full-plan (elapsed + completion notice; button looks broken for
