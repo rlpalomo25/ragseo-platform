@@ -10,6 +10,130 @@ Router/Writer data context) — **done and validated 2026-09-10**; and in-app se
 writers can manage doctrine without an ops deploy — **Markdown export shipped (`0fa1b6b`), doctrine
  upload shipped 2026-10-01 (validated, committed and deployed 2026-10-01 night)**.
 
+## Dec 2026 state — READ THIS FIRST (supersedes every snapshot below)
+
+**Updated 2026-12-18. `main` = `5e53314` on GitHub/local/dev/prod (prod repo pulled to the
+same commit; runtime includes everything below). Working tree clean. Backend suite was
+660 passed (2026-12-17) before the Zeus additions (36 zeus/chat tests pass on top).
+All secrets live ONLY in each machine's untracked `.env` / `secrets/` — never in this
+file or git. Prod SSH: `root@157.230.2.51`, repo `/opt/ragseo-platform`, read-only GitHub
+deploy key on the VPS. Deploy = git pull + `docker compose -f docker-compose.prod.yml
+build <services> && up -d` (see `prompts/03-push-redeploy.md`). Dev = this machine,
+`docker compose` (ports 8000/6969).
+
+### What shipped Dec 16–18
+- **All data sources configured on prod** (were all disabled/empty): the prod `.env` had
+  zero source credentials and `secrets/` was empty. Copied source config from dev `.env`
+  (40 vars, backup `.env.bak.20261216`) + `google-oauth-client.json`, its `.token.json`,
+  `visby-oauth.json` into prod `secrets/`. ALSO fixed `docker-compose.prod.yml` missing
+  `SERP_*` + 6 Ahrefs env pass-throughs (`b5fc75f`).
+- **GSC**: seeded properties + 28-day backfill on prod; MMGG added as
+  **`sc-domain:micromeshgutterguards.com`** (URL-prefix form 403s; domain property works).
+  `GSC_PROPERTIES` both machines now lists mastershield, kleangutter, sc-domain MMGG.
+- **GA4**: seeded 5 connections + 28-day backfill on prod (140 daily rows).
+- **SERP/Drive**: verified prod reads folder "Keyword Research" (216 files, 61 parsed runs).
+- **Visby MCP fixed properly**: stored refresh token was dead (400). Re-consented twice;
+  root bug was the provider's refresh omitting the RFC 8707 `resource` param and sending
+  `scope` (endpoint rejects that). Fixed in `visby_oauth.py`, mirrored in new
+  `ubersuggest_oauth.py` + `scripts/ubersuggest_oauth.py` consent script (live-verified:
+  initialize + tools/list, 21 tools, `list_workspaces` OK). **Refresh tokens rotate
+  single-use**, so providers now PERSIST rotated tokens back to the token file
+  (`_persist`), and `secrets/` mounts are rw in both compose files (`02fe6dc`).
+  Dev and prod have **separate dedicated OAuth clients** (prod `307c6437…`, dev
+  `a121bd94…`) so their rotations don't invalidate each other — do NOT copy one
+  machine's visby token file over the other's. Monday 07:00 sweep should now work.
+- **DataForSEO LIVE** (user created account, $50 top-up): API login/password decoded
+  from user-supplied base64 blob (that blob was pasted in chat — regenerating the API
+  password someday is tidy, not urgent). Installed dev+prod with backups
+  (`.env.bak.20261217b` prod). Auth verified (`20000 Ok`), balance was $50.87.
+  Pulls are admin-triggered at ~$0.07/pull under the $1.00 cap; snapshot = 221 keywords
+  on both. NO beat schedule — manual pull from `/reporting/dataforseo` or the ingest card.
+- **Prod Anthropic key was invalid** (different key, 401 on every LLM call — only surfaced
+  when Zeus chat was tried). Replaced with the valid dev key on prod (backup
+  `.env.bak.20261218b`); verified `/v1/models` 200, sonnet-5-5 + haiku-5-5 available.
+- **Backup cron INSTALLED on VPS** (was the long-standing 🔴): proof run OK
+  (20.8 MB dump + content tar), crontab `15 2 * * *` with explicit PATH, cron active,
+  14-day retention in-script. **`OFFBOX NOT CONFIGURED`** — backups are on-host only
+  until the user picks a destination for `OFFBOX_CMD` (e.g. rclone gdrive).
+- **Manual data import REMOVED from the UI** (user decision, UI-only): `/exports` page
+  deleted (404), `ExternalDataCard` deleted, CSV upload sections removed from
+  Ubersuggest/Visby cards, upload hooks removed. Backend upload endpoints
+  (`/ingest/external/upload|delete`, `/ubersuggest/csv`, `/visby/csv`) intentionally
+  KEPT for scripts/internal use. Doctrine upload untouched. RUNBOOK updated.
+- **Pipeline speedup (levers 1–4), dev+prod**: Analyst batches parallel
+  (`ANALYST_CONCURRENCY=4`, per-worker DB sessions), cross-run evidence-fingerprint
+  cache (`analyst_result_cache`, migration 0037), triage cap
+  (`ANALYST_MAX_KEYWORDS_PER_DOMAIN=150`; triaged-out keywords take deterministic
+  fallback but still store signals), `ANALYST_MODEL=claude-haiku-5-5` for Analyst only
+  (planning stages keep Sonnet). Measured: full run **44.0 → 9.1 min**, all stages
+  generated. Watch quality drift (Haiku judgments differ: high-revenue counts changed).
+- **Break fixes from the Dec 17 full-run test** (660-test suite green; live run found):
+  (1) Router Decision died on `varchar(64)` buyer_state/evaluation_state vs LLM prose →
+  migration **0036** widens to TEXT (`8cc68d5`). (2) Full-plan generation failed validation
+  (invented enum literals + forbidden `language_direction` on secondary CTAs; prompt never
+  enumerated literals) → prompt now enumerates every schema literal set (`aa744bf`).
+  NOTE: full-plan generation has NOT been re-run live since the prompt fix — first prod
+  run will be its proof. Pre-existing fallback skeletons are correctly hard-blocked.
+- **All article-writing attempts cleaned** on dev+prod at user request (jobs/stages/tasks/
+  job-scoped chats: dev 2 jobs, prod 16 jobs). Pre-clean dumps kept: dev
+  `/tmp/opencode/pre-clean-dev-20261218.dump`, prod `backups/pre-clean-20261218.dump`.
+  Analysis runs/plans/source data untouched.
+- **ZEUS built** (`ec1c852` + recommendations `5e53314`): sidebar section "Zeus"
+  (Mission control / Final judgement / Export) → `/zeus` per-article mission view.
+  Backend: `GET /api/zeus/jobs|jobs/{id}` (stages + linked plan skeleton/full-plan +
+  analysis artifacts + draft + audit + derived steps), `GET /api/zeus/recommendations`
+  (latest completed run signals ranked by rank_score, plan-linked). Chat threads gained
+  `job_id` (migration 0038): Zeus per-step chat (Clio/Pythia/Hermes/Athena → router
+  profile; Apollo → writer; Artemis/Themis/Iris → auditor) injects mission context
+  (stages/plan/audit/draft) and inherits job brand. Steps: Clio·Analyst, Pythia·Intel,
+  Hermes·Router, Athena·Strategist, Daedalus·Skeleton, Hephaestus·Full Plan,
+  Apollo·Writer, Artemis·Auditor, Themis·Final Judgement, Iris·Export. Approvals
+  (skeleton/full-plan/article) work in-view; final step shows rendered draft beside
+  planned structure. **Zeus now STARTS from recommendations**: "Clio recommends" cards
+  walk a keyword skeleton→full plan→writer draft without typing a topic. Dev top rec
+  (Dec 18 run `8cc0742d`): "micromesh gutter guards" score 60 with skeleton plan.
+  Prod's latest completed run is older (129 keywords, `1ffdd27a`) — run a fresh prod
+  analysis to populate current recommendations/plans there.
+
+### Source status summary (Dec 18)
+Working: GSC (incl. MMGG sc-domain), GA4, SERP Drive, Visby MCP, Serper (dev-verified;
+prod never queued yet), DataForSEO (pull on demand).
+Broken/blocked on user-supplied account items: **Ahrefs** 401 dead key (0 data anywhere;
+Backlinks/KBT files in `09042026/` are Moz/Ubersuggest formats — do NOT import as Ahrefs),
+**AlsoAsked** 402 needs Pro plan (Serper covers PAA meanwhile), **Ubersuggest** no
+subscription (OAuth code ready; CSV-only alternative needs just enabled+terms_approved env).
+Redundancy verdict (analysis in `docs/SOURCES-PENDING.md`, updated Dec 16): keyword-estimate
+cluster triple-wired (Ahrefs/Ubersuggest/DataForSEO) — DataForSEO is the keeper; questions
+cluster double-wired (Serper/AlsoAsked) — Serper suffices; AI-visibility partial overlap
+(Visby vs SERP Drive). Currently $0 duplicate spend because duplicates are off/broken.
+
+### Still open (next actions)
+1. **User-parked: root password rotation** — user said "forget 1 until I say so" (Dec 17).
+   Do NOT nag about it; it was re-used for SSH on Dec 17–18 by explicit instruction at the
+   time. (No passwords are recorded here.)
+2. Ahrefs valid key / AlsoAsked Pro / DataForSEO already live / Ubersuggest optional —
+   account items only the user can supply.
+3. **Zeus novice-UX fixes** (analyzed Dec 18, NOT implemented): (a) "Run fresh analysis"
+   button inside Zeus recommendations (prod recs currently dead-end), (b) human labels for
+   statuses (`pending_sot`, page_map, canonical) + plain explainers, (c) async working
+   states for Generate-full-plan (elapsed + completion notice; button looks broken for
+   ~9 min today), (d) admin actions shown disabled-with-reason instead of hidden,
+   (e) human rendering instead of JSON dumps in FieldList, (f) real plan-vs-draft diff
+   checklist (matched/missing/renamed) instead of two lists, (g) chat starter questions +
+   reveal the real bot behind each god persona, (h) confirm dialogs for reject/cancel,
+   (i) per-step "Your move: …" line and timestamps, (j) recommendation recency label.
+4. Backup `OFFBOX_CMD` destination (user choice) — cron already installed.
+5. Page Map curation (35 review cases from old run `4f6eb194…` — prefer fresh run first);
+   writer-live verification on prod (needs an approved plan; first prod analysis run);
+   Doc 354/SOT (`faq_section` QA answers) still unimplemented.
+6. Branch leftovers: `lightweight-cleanup` worktree (1 docs commit not on main),
+   old `Writer` branch. Two stale Serper WIP stashes — superseded, don't pop blindly.
+
+### Standing constraints (unchanged)
+Never invent missing metrics; GA4 stays domain-level; preserve partial/fallback/human-review
+states; only approved full plans may start writer jobs; chat is read-only advisory (writer
+may only propose, confirm re-reads stored plan id); secrets only in untracked `.env`/`secrets/`.
+
 ## Where things stand right now (updated 2026-10-28, read this first)
 | | |
 |---|---|

@@ -1,5 +1,12 @@
 # Data sources — pending review and resolution paths
 
+> **Superseded in part (2026-12-18):** DataForSEO is now live, Visby MCP is fixed
+> (dedicated dev/prod OAuth clients, refresh-with-`resource` + token write-back),
+> GSC MMGG is live via `sc-domain:`, and prod's Anthropic key was replaced with the
+> valid dev key. See the Dec 2026 section at the top of `memory.md` for current
+> state; the account-action items below (Ahrefs key, AlsoAsked Pro, Ubersuggest
+> subscription) remain open.
+
 **Date:** 2026-12-16
 **Scope:** every external data source in the platform, its live state on dev + prod,
 what is blocking it, and the exact steps to close each gap. Verified against code
