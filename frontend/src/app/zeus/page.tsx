@@ -13,6 +13,7 @@ import { useAuth } from "@/lib/hooks/useAuth";
 import { createChatThread, streamChatMessage } from "@/lib/hooks/useChat";
 import { useJobs, jobAction } from "@/lib/hooks/useJobs";
 import {
+  useZeusAnalysisProgress,
   useZeusJobs,
   useZeusMission,
   useZeusRecommendations,
@@ -24,7 +25,12 @@ import {
 } from "@/lib/hooks/useZeus";
 import { apiDownload } from "@/lib/api";
 import type { ChatAgentType, ChatBrand } from "@/types/chat";
-import type { ZeusMission, ZeusRecommendation, ZeusStep } from "@/types/zeus";
+import type {
+  ZeusAnalysisProgress,
+  ZeusMission,
+  ZeusRecommendation,
+  ZeusStep,
+} from "@/types/zeus";
 
 function stepVariant(status: string): ChipVariant {
   switch (status) {
@@ -457,6 +463,81 @@ function ZeusChat({
   );
 }
 
+const ANALYSIS_STAGE_MARKERS: Record<string, { symbol: string; text: string; variant: ChipVariant }> = {
+  done: { symbol: "✓", text: "Done", variant: "success" },
+  active: { symbol: "●", text: "Working", variant: "info" },
+  pending: { symbol: "○", text: "Waiting", variant: "neutral" },
+  failed: { symbol: "✗", text: "Failed", variant: "danger" },
+  unavailable: { symbol: "—", text: "Not available", variant: "warning" },
+};
+
+function AnalysisProgressCard({ progress }: { progress: ZeusAnalysisProgress | null }) {
+  const run = progress?.run ?? null;
+  const isActive = run?.status === "running" || run?.status === "queued";
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isActive) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isActive]);
+  if (!run || !progress) {
+    return (
+      <section className="panel px-5 py-4 text-sm text-muted" aria-label="Analysis progress" role="status">
+        No analysis run yet — when one starts (the “Run fresh analysis” button below, or the
+        Analysis page) its stage-by-stage progress will appear here.
+      </section>
+    );
+  }
+  const elapsedSecs = isActive && run.started_at
+    ? Math.max(0, Math.floor((now - new Date(run.started_at).getTime()) / 1000))
+    : run.elapsed_seconds;
+  return (
+    <section className="panel px-5 py-4" aria-labelledby="zeus-analysis-progress-heading">
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id="zeus-analysis-progress-heading" className="text-base font-semibold text-ink">
+          Analysis run progress
+        </h2>
+        <StatusChip
+          variant={
+            run.status === "completed" ? "success" : run.status === "failed" ? "danger" : "info"
+          }
+        >
+          {statusLabel(run.status)}
+        </StatusChip>
+        <span className="text-sm text-muted">
+          Started {run.started_at ? `${new Date(run.started_at).toLocaleString()} (${formatRelative(run.started_at)})` : "—"}
+          {elapsedSecs !== null ? ` · ${isActive ? "running for" : "took"} ${formatElapsed(elapsedSecs)}` : ""}
+        </span>
+      </div>
+      {isActive ? (
+        <p className="mt-1 text-sm text-muted" role="status">
+          This page updates on its own every few seconds. Recommendations below refresh when the run completes.
+        </p>
+      ) : null}
+      {run.error_message ? (
+        <p className="mt-1 text-sm font-medium text-danger" role="alert">{run.error_message}</p>
+      ) : null}
+      <ol className="mt-3 space-y-1.5" aria-label="Analysis stages">
+        {progress.stages.map((stage) => {
+          const marker = ANALYSIS_STAGE_MARKERS[stage.status] ?? ANALYSIS_STAGE_MARKERS.pending;
+          return (
+            <li key={stage.key} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+              <span aria-hidden="true" className="w-4 text-center font-semibold text-ink">{marker.symbol}</span>
+              <span className={stage.status === "done" ? "text-ink" : "text-muted"}>{stage.label}</span>
+              <StatusChip variant={marker.variant}>{marker.text}</StatusChip>
+              <span className="text-xs text-muted">{stage.detail}</span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-2 text-xs text-muted">
+        {progress.stages_done} of {progress.stages_total} stages done
+        {run.signal_count > 0 ? ` · ${run.signal_count} keywords stored so far` : ""}
+      </p>
+    </section>
+  );
+}
+
 function RecommendationCard({
   rec,
   isAdmin,
@@ -688,6 +769,18 @@ function ZeusContent() {
   const isAdmin = user?.role === "admin";
   const { jobs, isLoading: jobsLoading, mutate: mutateJobs } = useZeusJobs(30);
   const { run: recRun, recommendations, mutate: mutateRecs } = useZeusRecommendations(10);
+  const { progress: analysisProgress } = useZeusAnalysisProgress();
+  const prevAnalysisStatus = useRef<string | null>(null);
+  useEffect(() => {
+    const status = analysisProgress?.run?.status ?? null;
+    const wasActive =
+      prevAnalysisStatus.current === "running" || prevAnalysisStatus.current === "queued";
+    if (wasActive && status === "completed") {
+      void mutateRecs();
+      void mutateJobs();
+    }
+    prevAnalysisStatus.current = status;
+  }, [analysisProgress?.run?.status, mutateRecs, mutateJobs]);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [selectedStep, setSelectedStep] = useState<string>("overview");
   const [pageMapConfirmed, setPageMapConfirmed] = useState(false);
@@ -1214,6 +1307,7 @@ function ZeusContent() {
 
   return (
     <div className="space-y-5">
+      <AnalysisProgressCard progress={analysisProgress} />
       {recommendationsSection}
       {jobs.length === 0 ? (
         <p className="panel px-5 py-6 text-sm text-muted" role="status">

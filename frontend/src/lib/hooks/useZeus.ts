@@ -2,7 +2,12 @@
 
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
-import type { ZeusJobSummary, ZeusMission, ZeusRecommendationsResponse } from "@/types/zeus";
+import type {
+  ZeusAnalysisProgress,
+  ZeusJobSummary,
+  ZeusMission,
+  ZeusRecommendationsResponse,
+} from "@/types/zeus";
 
 const fetcher = <T,>(url: string) => apiFetch<T>(url);
 
@@ -40,6 +45,21 @@ export function useZeusRecommendations(limit = 10) {
     { refreshInterval: 30000, revalidateOnFocus: false }
   );
   return { run: data?.run ?? null, recommendations: data?.recommendations ?? [], isLoading, mutate };
+}
+
+export function useZeusAnalysisProgress() {
+  const { data, isLoading, mutate } = useSWR<ZeusAnalysisProgress>(
+    `/api/zeus/analysis-progress`,
+    fetcher,
+    {
+      revalidateOnFocus: false,
+      refreshInterval: (progress) => {
+        const status = progress?.run?.status;
+        return status === "running" || status === "queued" ? 4000 : 30000;
+      },
+    }
+  );
+  return { progress: data ?? null, isLoading, mutate };
 }
 
 export async function zeusCreateJobFromPlan(

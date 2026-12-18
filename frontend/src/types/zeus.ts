@@ -117,6 +117,31 @@ export interface ZeusRecommendationsResponse {
   recommendations: ZeusRecommendation[];
 }
 
+export interface ZeusAnalysisStage {
+  key: string;
+  label: string;
+  status: "done" | "active" | "pending" | "failed" | "unavailable";
+  detail: string;
+}
+
+export interface ZeusAnalysisProgress {
+  run: {
+    id: string;
+    status: string;
+    started_at: string | null;
+    completed_at: string | null;
+    started_by: string;
+    keyword_count: number;
+    signal_count: number;
+    error_message: string | null;
+    summary: string | null;
+    elapsed_seconds: number | null;
+  } | null;
+  stages: ZeusAnalysisStage[];
+  stages_done: number;
+  stages_total: number;
+}
+
 export interface ZeusMission {
   job: {
     id: string;

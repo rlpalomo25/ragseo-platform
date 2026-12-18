@@ -73,6 +73,20 @@ Analysis runs and Zeus recommendations always read the newest snapshot, so
 estimates are ready at a moment's notice; a fresh pull only affects runs
 created after it (signals are frozen per run).
 
+## Analysis progress on Zeus
+
+The top of `/zeus` shows the active (or latest) analysis run stage by stage:
+Analyst scoring → Executive summary → Intel Pack → Router Decision →
+Strategist → Execution Plan skeletons, with a live elapsed timer while
+running. Backed by `GET /api/zeus/analysis-progress`
+(`backend/app/services/analysis/progress.py`), which derives each stage
+honestly from committed artifacts (keyword signals, summary, batches):
+done / active / pending / failed (stage the run died in) / unavailable
+(completed run, generator skipped). Zeus polls it every 4 s during a run
+and refreshes recommendations automatically when the run completes.
+Note the Analyst stage stores all keywords in one commit at the end, so
+it shows as “working” with no partial counts until scoring finishes.
+
 ## Deploy (production)
 
 1. Commit + push to `origin/main`.

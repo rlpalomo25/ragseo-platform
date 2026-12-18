@@ -9,6 +9,7 @@ from app.database import get_db
 from app.dependencies import require_writer
 from app.models.job import AgentJob
 from app.models.user import User
+from app.services.analysis.progress import latest_progress
 from app.services.zeus import mission_for_job, recommendations
 
 router = APIRouter()
@@ -20,12 +21,7 @@ def list_zeus_jobs(
     user: User = Depends(require_writer),
     db: DBSession = Depends(get_db),
 ):
-    jobs = (
-        db.query(AgentJob)
-        .order_by(AgentJob.created_at.desc())
-        .limit(limit)
-        .all()
-    )
+    jobs = db.query(AgentJob).order_by(AgentJob.created_at.desc()).limit(limit).all()
     return {
         "jobs": [
             {
@@ -49,6 +45,15 @@ def get_zeus_recommendations(
     db: DBSession = Depends(get_db),
 ):
     return recommendations(db, limit=limit)
+
+
+@router.get("/zeus/analysis-progress")
+def get_zeus_analysis_progress(
+    user: User = Depends(require_writer),
+    db: DBSession = Depends(get_db),
+):
+    """Live stage-by-stage progress of the active (or latest) analysis run."""
+    return latest_progress(db)
 
 
 @router.get("/zeus/jobs/{job_id}")
