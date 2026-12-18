@@ -14,6 +14,15 @@ interface NavDefinition {
 
 const navGroups: NavDefinition[] = [
   {
+    label: "Zeus",
+    icon: "eye",
+    items: [
+      { href: "/zeus", label: "Mission control", icon: "dashboard" },
+      { href: "/zeus?step=approval", label: "Final judgement", icon: "check" },
+      { href: "/zeus?step=export", label: "Export", icon: "download" },
+    ],
+  },
+  {
     label: "Writer",
     icon: "write",
     items: [

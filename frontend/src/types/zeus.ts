@@ -1,0 +1,110 @@
+export type ZeusStepStatus = "done" | "active" | "pending" | "failed" | "unavailable";
+
+export interface ZeusJobSummary {
+  id: string;
+  title: string;
+  brand: string | null;
+  content_type: string | null;
+  status: string;
+  source_plan_id: string | null;
+  created_at: string | null;
+}
+
+export interface ZeusStage {
+  id: string;
+  sequence: number;
+  agent_type: string;
+  status: string;
+  task_status: string | null;
+  feedback: string | null;
+  error_message: string | null;
+  output_data: Record<string, unknown> | null;
+}
+
+export interface ZeusPlan {
+  run_id: string | null;
+  execution_plan_id: string;
+  keyword: string;
+  brand: string | null;
+  page_type: string | null;
+  page_subtype: string | null;
+  plan_status: string;
+  human_approval_status: string;
+  page_map_status: string | null;
+  page_map_confirmed: boolean;
+  canonical_url: string | null;
+  skeleton: {
+    h1: string | null;
+    win_vector: string | null;
+    content_angle: string | null;
+    intent_verdict: string | null;
+    h2_sections: string[];
+  };
+  full_plan: {
+    generated: boolean;
+    h1: string | null;
+    h2_sections: string[];
+    primary_cta: Record<string, unknown> | null;
+    trust_level: string | null;
+    generated_at: string | null;
+    validation_errors: unknown[];
+  };
+}
+
+export interface ZeusAnalysis {
+  run: {
+    id: string;
+    status: string;
+    summary: string | null;
+    keyword_count: number;
+    started_at: string | null;
+    completed_at: string | null;
+  } | null;
+  analyst_signal: Record<string, unknown> | null;
+  intel_pack: Record<string, unknown> | null;
+  router_decision: Record<string, unknown> | null;
+  strategic_directive: Record<string, unknown> | null;
+}
+
+export interface ZeusStep {
+  key: string;
+  god: string;
+  label: string;
+  subtitle: string;
+  status: ZeusStepStatus;
+  agent: "router" | "writer" | "auditor";
+}
+
+export interface ZeusMission {
+  job: {
+    id: string;
+    title: string;
+    brand: string | null;
+    content_type: string | null;
+    status: string;
+    request: string;
+    notes: string | null;
+    revision_count: number;
+    max_revisions: number;
+    source_plan_id: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+  };
+  stages: ZeusStage[];
+  plan: ZeusPlan | null;
+  analysis: ZeusAnalysis | null;
+  draft: {
+    markdown: string | null;
+    title: string | null;
+    meta_title: string | null;
+    provenance: Record<string, unknown>[];
+  };
+  audit: {
+    verdict: string | null;
+    summary: string | null;
+    findings: Record<string, unknown>[];
+    gate_ledger: Record<string, unknown>[];
+    counts: Record<string, unknown> | null;
+  };
+  steps: ZeusStep[];
+}

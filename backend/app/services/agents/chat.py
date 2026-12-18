@@ -306,7 +306,16 @@ def build_chat_context(
     # turns here let a brand mentioned three messages ago keep scoping every
     # later turn (and flip scope as the window moved).
     detected = detect_brand(query)
-    if thread.brand in REAL_BRANDS:
+    job_brand = None
+    if getattr(thread, "job_id", None):
+        from app.models.job import AgentJob
+
+        job_row = db.query(AgentJob).filter(AgentJob.id == thread.job_id).first()
+        if job_row is not None and job_row.brand in REAL_BRANDS:
+            job_brand = job_row.brand
+    if job_brand in REAL_BRANDS:
+        brand, brand_source = job_brand, "job"
+    elif thread.brand in REAL_BRANDS:
         brand, brand_source = thread.brand, "thread"
     elif detected in REAL_BRANDS:
         brand, brand_source = detected, "message"
@@ -354,6 +363,19 @@ def build_chat_context(
             "### Eligible Approved Plans (the only plans you may propose)",
             json.dumps(plans, indent=2, sort_keys=True),
         ]
+    if getattr(thread, "job_id", None):
+        try:
+            from app.services.zeus import mission_context_text
+
+            job_context = mission_context_text(db, thread.job_id)
+        except Exception:
+            job_context = ""
+        if job_context:
+            blocks += [
+                "### Zeus Mission Context (this article's job — discuss only this "
+                "article's data; do not invent stage outputs)",
+                job_context,
+            ]
 
     reference_context = "\n\n".join(blocks)
     context_status = {
@@ -363,6 +385,7 @@ def build_chat_context(
         "market_data": bool(market_context),
         "learning": bool(learning_context),
         "approved_plans": len(plans),
+        "job_id": str(thread.job_id) if getattr(thread, "job_id", None) else None,
         "insufficient_evidence": not provenance and not sources,
     }
     return ChatContext(
@@ -858,6 +881,7 @@ def serialize_thread(thread: ChatThread, message_count: int | None = None) -> di
         "id": str(thread.id),
         "agent_type": thread.agent_type,
         "brand": thread.brand,
+        "job_id": str(thread.job_id) if getattr(thread, "job_id", None) else None,
         "title": thread.title,
         "created_at": thread.created_at.isoformat() if thread.created_at else "",
         "updated_at": thread.updated_at.isoformat() if thread.updated_at else "",

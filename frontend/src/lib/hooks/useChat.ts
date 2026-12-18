@@ -34,11 +34,12 @@ export async function fetchChatThread(id: string): Promise<ChatThreadDetail> {
 
 export async function createChatThread(
   agentType: ChatAgentType,
-  brand?: ChatBrand | null
+  brand?: ChatBrand | null,
+  jobId?: string | null
 ): Promise<ChatThread> {
   return apiFetch<ChatThread>("/api/chat/threads", {
     method: "POST",
-    body: JSON.stringify({ agent_type: agentType, brand: brand || null }),
+    body: JSON.stringify({ agent_type: agentType, brand: brand || null, job_id: jobId || null }),
   });
 }
 

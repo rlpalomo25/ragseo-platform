@@ -30,6 +30,13 @@ class ChatThread(Base):
     # Optional thread-level brand scope so follow-up turns stay on the same
     # brand instead of relying on brand detection from each short message.
     brand = Column(String(50), nullable=True)
+    # Optional Zeus mission scope: the article job this conversation is about.
+    job_id = Column(
+        Uuid(as_uuid=True),
+        ForeignKey("agent_jobs.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
     title = Column(String(200), nullable=False, default="New chat")
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     updated_at = Column(

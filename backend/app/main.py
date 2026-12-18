@@ -25,6 +25,7 @@ from app.routers import (
     ubersuggest,
     users,
     visby,
+    zeus,
 )
 from app.routers import settings as settings_router
 
@@ -79,6 +80,7 @@ app.include_router(dataforseo.router, prefix="/api", tags=["dataforseo"])
 app.include_router(visby.router, prefix="/api", tags=["visby"])
 app.include_router(serp.router, prefix="/api", tags=["serp"])
 app.include_router(analysis.router, prefix="/api", tags=["analysis"])
+app.include_router(zeus.router, prefix="/api", tags=["zeus"])
 
 
 @app.get("/api/health")

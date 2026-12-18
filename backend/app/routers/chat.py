@@ -29,6 +29,7 @@ class ThreadCreate(BaseModel):
     agent_type: str = "writer"
     brand: str | None = None
     title: str | None = None
+    job_id: UUID | None = None  # Zeus mission scope (optional)
 
 
 class MessageCreate(BaseModel):
@@ -81,10 +82,21 @@ def create_thread(
     if body.brand is not None and body.brand not in chat_service.REAL_BRANDS:
         raise HTTPException(status_code=400, detail=f"Unknown brand '{body.brand}'")
 
+    job_brand: str | None = None
+    if body.job_id is not None:
+        from app.models.job import AgentJob
+
+        job = db.query(AgentJob).filter(AgentJob.id == body.job_id).first()
+        if job is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        if job.brand in chat_service.REAL_BRANDS:
+            job_brand = job.brand
+
     thread = ChatThread(
         user_id=user.id,
         agent_type=body.agent_type,
-        brand=body.brand,
+        brand=body.brand or job_brand,
+        job_id=body.job_id,
         title=(body.title or "New chat")[:200],
     )
     db.add(thread)

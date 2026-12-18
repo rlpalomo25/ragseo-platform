@@ -12,7 +12,8 @@ export interface ChatCitation {
 
 export interface ChatContextStatus {
   brand?: string | null;
-  brand_source?: "thread" | "message" | "none";
+  brand_source?: "thread" | "message" | "job" | "none";
+  job_id?: string | null;
   doctrine_docs?: string[];
   market_data?: boolean;
   learning?: boolean;
@@ -55,6 +56,7 @@ export interface ChatThread {
   id: string;
   agent_type: ChatAgentType;
   brand: string | null;
+  job_id?: string | null;
   title: string;
   created_at: string;
   updated_at: string;
