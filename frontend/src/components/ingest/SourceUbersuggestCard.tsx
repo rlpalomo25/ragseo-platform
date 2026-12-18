@@ -7,29 +7,24 @@ import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
 import {
   queueUbersuggestReport,
-  uploadUbersuggestCsv,
   useUbersuggestStatus,
 } from "@/lib/hooks/useVendorSources";
 
 const MCP_REPORTS = ["keyword_ideas", "top_pages", "backlinks", "domain_keywords"];
-const CSV_REPORTS = ["keyword_ideas", "top_pages", "backlinks_overview"];
 
 export function SourceUbersuggestCard() {
   const { data, error, isLoading } = useUbersuggestStatus();
   const selectId = useId();
   const [domain, setDomain] = useState("");
   const [reportType, setReportType] = useState(MCP_REPORTS[0]);
-  const [csvReportType, setCsvReportType] = useState(CSV_REPORTS[0]);
-  const [csvFile, setCsvFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState<"report" | "csv" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const ready = Boolean(data?.enabled && data.approved && data.mcp_configured && domain.trim());
-  const csvReady = Boolean(data?.enabled && data.approved && domain.trim() && csvFile);
 
   const queueReport = async () => {
     if (!ready) return;
-    setBusy("report");
+    setBusy(true);
     setNotice("");
     setActionError("");
     try {
@@ -38,26 +33,7 @@ export function SourceUbersuggestCard() {
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Could not queue Ubersuggest report");
     } finally {
-      setBusy(null);
-    }
-  };
-
-  const uploadCsv = async () => {
-    if (!csvReady || !csvFile) return;
-    setBusy("csv");
-    setNotice("");
-    setActionError("");
-    try {
-      const form = new FormData();
-      form.append("domain", domain.trim());
-      form.append("report_type", csvReportType);
-      form.append("file", csvFile);
-      const result = await uploadUbersuggestCsv(form);
-      setNotice(`Imported ${result.imported} estimated rows from paid CSV.`);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Could not import Ubersuggest CSV");
-    } finally {
-      setBusy(null);
+      setBusy(false);
     }
   };
 
@@ -65,7 +41,7 @@ export function SourceUbersuggestCard() {
     <section className="panel p-6" aria-labelledby="ubersuggest-heading">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 id="ubersuggest-heading" className="text-lg font-semibold text-ink">Ubersuggest (MCP / CSV)</h3>
+          <h3 id="ubersuggest-heading" className="text-lg font-semibold text-ink">Ubersuggest (MCP)</h3>
           <p className="mt-1 text-sm text-muted">
             Official MCP and paid CSV exports only. All values are estimates, never measured KPIs.
           </p>
@@ -104,7 +80,7 @@ export function SourceUbersuggestCard() {
               value={domain}
               onChange={(event) => setDomain(event.target.value)}
               placeholder="example.com"
-              hint="Used for both MCP reports and CSV imports."
+              hint="Used for MCP reports."
             />
             <div className="space-y-1.5">
               <label htmlFor={selectId} className="block text-sm font-medium text-ink">MCP report</label>
@@ -117,38 +93,9 @@ export function SourceUbersuggestCard() {
                 {MCP_REPORTS.map((value) => <option key={value} value={value}>{value}</option>)}
               </select>
             </div>
-            <Button onClick={queueReport} loading={busy === "report"} disabled={!ready} variant="secondary">
+            <Button onClick={queueReport} loading={busy} disabled={!ready} variant="secondary">
               Queue MCP report
             </Button>
-
-            <div className="border-t border-line-soft pt-3">
-              <p className="eyebrow">Paid CSV export</p>
-              <div className="mt-2 space-y-1.5">
-                <label htmlFor={`${selectId}-csv`} className="block text-sm font-medium text-ink">CSV report type</label>
-                <select
-                  id={`${selectId}-csv`}
-                  value={csvReportType}
-                  onChange={(event) => setCsvReportType(event.target.value)}
-                  className="block w-full rounded-chip border border-line bg-canvas px-3 py-2 text-sm text-ink focus:border-accent"
-                >
-                  {CSV_REPORTS.map((value) => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </div>
-              <div className="mt-2">
-                <Input
-                  label="CSV file"
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(event) => setCsvFile(event.target.files?.[0] ?? null)}
-                  hint="Hash-deduped; unrecognised headers fail loudly. Max 20 MB."
-                />
-              </div>
-              <div className="mt-3">
-                <Button onClick={uploadCsv} loading={busy === "csv"} disabled={!csvReady} variant="secondary">
-                  Import CSV
-                </Button>
-              </div>
-            </div>
           </div>
           {actionError && <p className="mt-3 text-sm font-medium text-danger" role="alert">{actionError}</p>}
           {notice && <p className="mt-3 text-sm text-success" role="status">{notice}</p>}

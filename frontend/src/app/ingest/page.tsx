@@ -6,7 +6,6 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { ExternalDataCard } from "@/components/ingest/ExternalDataCard";
 import { SourceGscCard } from "@/components/ingest/SourceGscCard";
 import { SourceGa4Card } from "@/components/ingest/SourceGa4Card";
 import { SourceAhrefsCard } from "@/components/ingest/SourceAhrefsCard";
@@ -104,7 +103,6 @@ function IngestContent() {
 
           <FileTable files={data.files} />
 
-          <ExternalDataCard />
           <SourceGscCard />
           <SourceGa4Card />
           <SourceAhrefsCard />

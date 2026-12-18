@@ -1,7 +1,7 @@
 "use client";
 
 import useSWR from "swr";
-import { apiFetch, apiUpload } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
 import type {
   AhrefsStatus,
   AlsoAskedAccount,
@@ -91,10 +91,6 @@ export function queueUbersuggestReport(body: {
   return queueVendorTask("/api/ubersuggest/report", body);
 }
 
-export function uploadUbersuggestCsv(formData: FormData): Promise<{ imported: number; file_hash: string }> {
-  return apiUpload("/api/ubersuggest/csv", formData);
-}
-
 export function useVisbyStatus() {
   return useSWR<VisbyStatus>("/api/visby/status", fetcher, {
     refreshInterval: 120000,
@@ -106,6 +102,3 @@ export function queueVisbySummary(body: { domain: string; project_id: string }):
   return queueVendorTask("/api/visby/summary", body);
 }
 
-export function uploadVisbyCsv(formData: FormData): Promise<{ imported: number; file_hash: string }> {
-  return apiUpload("/api/visby/csv", formData);
-}

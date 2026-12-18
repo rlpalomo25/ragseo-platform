@@ -15,8 +15,9 @@ Start with MasterShield.
 
 ## Make an article
 
-1. **Weekly Exports** (`/exports`): upload this week's GSC, GA4 and calls files, then click **Upload & Import**.
-   Every file should import with 0 errors.
+1. Market data arrives automatically: GSC/GA4 sync daily via Celery beat, SERP reads the
+   Drive folder, DataForSEO pulls on demand from its report page. Manual file import was
+   removed from the dashboard (2026-12-18); there is no upload step.
 2. **Analysis** (`/analysis`): click **Run analysis** and wait for the run to finish (it can take up to an hour;
    a second click while it runs is refused).
 3. Open the run. Check **Intel Pack**, **Router Decision** and **Strategic Directives**. If a stage says
